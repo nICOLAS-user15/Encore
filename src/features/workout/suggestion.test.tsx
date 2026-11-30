@@ -9,7 +9,7 @@ import { importTestProgram } from '../../test/fixtures'
 import { listRoutinesWithExercises } from '../routines/routineQueries'
 import {
   addSet,
-  applyLoadSuggestion,
+  applyPlannedValues,
   finishWorkout,
   startWorkout,
   toggleSetCompleted,
@@ -59,11 +59,11 @@ describe('applyLoadSuggestion (in the database)', () => {
       (set) => set.exerciseId === bench && set.type === 'normal',
     )
     await toggleSetCompleted(db, first.id) // the 1st was already done: does not change
+    const plan = (await listWorkoutSets(db, workout.id))
+      .filter((set) => set.exerciseId === bench)
+      .map((set) => ({ id: set.id, weightKg: 27.5, reps: 6 }))
 
-    const changed = await applyLoadSuggestion(db, workout.id, bench, {
-      weightKg: 27.5,
-      reps: 6,
-    })
+    const changed = await applyPlannedValues(db, plan)
 
     expect(changed).toBe(2)
     const after = await listWorkoutSets(db, workout.id)

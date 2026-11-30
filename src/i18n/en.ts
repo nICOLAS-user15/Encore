@@ -156,6 +156,8 @@ export const en: Messages = {
       label: 'Suggestion',
       increase: 'Add weight',
       moreReps: '+1 rep',
+      decrease: 'Lower the load',
+      resume: 'Back to the load',
       apply: 'Apply',
       applyTo: (name) => `Apply suggestion to ${name}`,
       applied: 'Applied',

@@ -182,6 +182,10 @@ export const pt = {
       label: 'Sugestão',
       increase: 'Subir carga',
       moreReps: '+1 rep',
+      /** Two sessions in a row under the bottom of the range. */
+      decrease: 'Reduzir carga',
+      /** Right after a deload: back to the load from before it. */
+      resume: 'Voltar à carga',
       apply: 'Aplicar',
       applyTo: (name: string) => `Aplicar sugestão em ${name}`,
       applied: 'Aplicada',

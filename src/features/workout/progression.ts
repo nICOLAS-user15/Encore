@@ -1,19 +1,28 @@
-import type { SetEntry } from '../../db/types'
+import type { ID, SetEntry } from '../../db/types'
 
 /*
  * Double progression: the classic method for training with a rep range
  * (e.g. 6–10).
  *
  * 1. With the same load, try to do more reps each workout.
- * 2. When ALL sets reach the top of the range (10, 10, 10), raise the load
+ * 2. When ALL planned sets reach the top of the range (10, 10, 10), raise the load
  *    by the smallest available step and go back to the start of the range (6).
+ *
+ * On top of it, what a coach would add:
+ * - a session cut short (fewer sets at the load than planned) never raises the load;
+ * - two sessions in a row under the bottom of the range lower it one step;
+ * - right after a deload, the suggestion goes back to the load from before it;
+ * - bodyweight with added load (vest, belt) progresses like any load (2.5 kg steps).
  *
  * Pure functions: the screen decides what to show, and the tests cover each case.
  */
 
 export type LoadSuggestion = {
-  /** `increase` = raise the load; `reps` = same load, aim for +1 rep. */
-  kind: 'increase' | 'reps'
+  /**
+   * `increase` = raise the load; `reps` = same load, aim for +1 rep; `decrease` = one
+   * step down (two sessions under the range); `resume` = back to the load before a deload.
+   */
+  kind: 'increase' | 'reps' | 'decrease' | 'resume'
   weightKg: number
   reps: number
 }
@@ -22,44 +31,116 @@ export type RepRange = { min: number; max: number }
 
 type SetLike = Pick<SetEntry, 'type' | 'weightKg' | 'reps'>
 
+/** Step of an added load on a bodyweight exercise (a 2.5 kg plate on the belt). */
+export const ADDED_LOAD_STEP_KG = 2.5
+/** A session under this fraction of the heaviest load before it was a deload. */
+export const DELOAD_THRESHOLD = 0.95
+
 /** Avoids floating-point noise (e.g. 0.1 + 0.2). */
 function roundKg(value: number): number {
   return Math.round(value * 100) / 100
 }
 
+/** The planned sets' top load, the sets at it and the fewest reps among them. */
+export function topOf(sets: SetLike[]): {
+  weightKg: number
+  sets: number
+  fewestReps: number
+} | null {
+  const planned = sets.filter((set) => set.type === 'normal')
+  if (planned.length === 0) {
+    return null
+  }
+  const weightKg = Math.max(...planned.map((set) => set.weightKg))
+  const atTop = planned.filter((set) => set.weightKg === weightKg)
+  return {
+    weightKg,
+    sets: atTop.length,
+    fewestReps: Math.min(...atTop.map((set) => set.reps)),
+  }
+}
+
 /**
- * Suggestion for today, based on the sets completed last time.
+ * Suggestion for today, based on the sets completed last time (one session).
  *
  * @param lastSets sets from last time (warm-up already filtered out)
  * @param range rep range of the routine
- * @param stepKg smallest load step of the equipment; `null` = bodyweight,
- *   where progression is reps only (no range ceiling)
+ * @param stepKg smallest load step of the equipment; `null` = bodyweight: reps only (no
+ *   range ceiling) without added load, 2.5 kg steps with it
+ * @param targetSets planned sets: the load only goes up when at least this many sets
+ *   were done at the top load (a session cut short, or a set where the load had to
+ *   drop, is not "all sets at the top")
  * @returns `null` if there is no basis (no planned set from last time)
  */
 export function suggestNextLoad(
   lastSets: SetLike[],
   range: RepRange,
   stepKg: number | null,
+  targetSets = 1,
 ): LoadSuggestion | null {
   // Only the planned sets: the "encore" is extra and does not drive progression.
-  const planned = lastSets.filter((set) => set.type === 'normal')
-  if (planned.length === 0) {
+  const top = topOf(lastSets)
+  if (!top) {
     return null
   }
 
-  // We look at the sets at the highest load (lighter back-off sets do not count).
-  const topWeight = Math.max(...planned.map((set) => set.weightKg))
-  const fewestReps = Math.min(
-    ...planned.filter((set) => set.weightKg === topWeight).map((set) => set.reps),
-  )
+  if (stepKg === null && top.weightKg === 0) {
+    return { kind: 'reps', weightKg: 0, reps: top.fewestReps + 1 }
+  }
+  const step = stepKg ?? ADDED_LOAD_STEP_KG
+  if (top.fewestReps >= range.max && top.sets >= targetSets) {
+    return { kind: 'increase', weightKg: roundKg(top.weightKg + step), reps: range.min }
+  }
+  return {
+    kind: 'reps',
+    weightKg: top.weightKg,
+    reps: Math.min(top.fewestReps + 1, range.max),
+  }
+}
 
-  if (stepKg === null) {
-    return { kind: 'reps', weightKg: topWeight, reps: fewestReps + 1 }
+/**
+ * The suggestion from the last sessions of the exercise (oldest first, each with its
+ * completed sets), adding to `suggestNextLoad` what one session cannot tell:
+ * - the last session was a deload (clearly lighter than before): back to the last load
+ *   before it, with its reps (instead of climbing again from 10% down);
+ * - the last TWO sessions at the same load stayed under the bottom of the range: one
+ *   step down, at the bottom of the range (one bad day never lowers the load).
+ */
+export function suggestLoad(
+  sessions: SetLike[][],
+  range: RepRange,
+  stepKg: number | null,
+  targetSets = 1,
+): LoadSuggestion | null {
+  const tops = sessions.map(topOf)
+  const last = tops.at(-1)
+  if (!last) {
+    return null
   }
-  if (fewestReps >= range.max) {
-    return { kind: 'increase', weightKg: roundKg(topWeight + stepKg), reps: range.min }
+
+  const earlier = tops.slice(0, -1).filter((top) => top !== null)
+  const heaviest = Math.max(0, ...earlier.map((top) => top.weightKg))
+  if (last.weightKg < heaviest * DELOAD_THRESHOLD) {
+    const before = earlier.findLast((top) => top.weightKg >= heaviest * DELOAD_THRESHOLD)
+    if (before) {
+      return { kind: 'resume', weightKg: before.weightKg, reps: before.fewestReps }
+    }
   }
-  return { kind: 'reps', weightKg: topWeight, reps: Math.min(fewestReps + 1, range.max) }
+
+  const previous = earlier.at(-1)
+  const step = stepKg ?? (last.weightKg > 0 ? ADDED_LOAD_STEP_KG : null)
+  if (
+    step !== null &&
+    previous &&
+    previous.weightKg === last.weightKg &&
+    previous.fewestReps < range.min &&
+    last.fewestReps < range.min &&
+    last.weightKg - step > 0
+  ) {
+    return { kind: 'decrease', weightKg: roundKg(last.weightKg - step), reps: range.min }
+  }
+
+  return suggestNextLoad(sessions.at(-1) ?? [], range, stepKg, targetSets)
 }
 
 /** Planned sets not yet done: these are the ones "Aplicar" changes. */
@@ -69,12 +150,64 @@ export function pendingPlannedSets<T extends SetLike & Pick<SetEntry, 'completed
   return sets.filter((set) => set.type === 'normal' && set.completedAt === null)
 }
 
-/** Is the suggestion already in the pending sets? (then the "Aplicar" button disappears) */
-export function isSuggestionApplied(
-  sets: Array<SetLike & Pick<SetEntry, 'completedAt'>>,
-  suggestion: Pick<LoadSuggestion, 'weightKg' | 'reps'>,
+/** What "Aplicar" writes on one pending set. */
+export type PlannedValues = { id: ID; weightKg: number; reps: number }
+
+/**
+ * "Aplicar", set by set. Each of today's planned sets is paired with the SAME set last
+ * time (Nth planned ↔ Nth planned, like the "Última:" line):
+ * - a set that was at last time's top load gets the suggestion: on "+1 rep" it is +1 on
+ *   ITS OWN reps (12, 10, 8 → 12, 11, 9, not 9, 9, 9), capped at the top of the range;
+ *   on a load change it gets the new load and reps;
+ * - a lighter (back-off) set stays as it is: a top set of 100 × 6 must not drag the
+ *   90 × 8 back-offs to 100;
+ * - a set with no counterpart (more sets today) gets the suggestion.
+ * Only pending sets are returned; completed ones are never touched.
+ *
+ * @param repCeiling top of the range for "+1 rep" (`null` = no ceiling: bodyweight)
+ */
+export function planSuggestion<T extends SetLike & Pick<SetEntry, 'id' | 'completedAt'>>(
+  today: T[],
+  lastSets: SetLike[],
+  suggestion: Pick<LoadSuggestion, 'weightKg' | 'reps'> & { kind: string },
+  repCeiling: number | null,
+): PlannedValues[] {
+  const lastPlanned = lastSets.filter((set) => set.type === 'normal')
+  const lastTop = topOf(lastSets)?.weightKg ?? 0
+  const plan: PlannedValues[] = []
+
+  today
+    .filter((set) => set.type === 'normal')
+    .forEach((set, index) => {
+      if (set.completedAt !== null) {
+        return
+      }
+      const counterpart = lastPlanned[index]
+      if (!counterpart) {
+        plan.push({ id: set.id, weightKg: suggestion.weightKg, reps: suggestion.reps })
+      } else if (counterpart.weightKg < lastTop) {
+        plan.push({ id: set.id, weightKg: set.weightKg, reps: set.reps })
+      } else if (suggestion.kind === 'reps') {
+        const reps = counterpart.reps + 1
+        plan.push({
+          id: set.id,
+          weightKg: suggestion.weightKg,
+          reps: repCeiling === null ? reps : Math.min(reps, repCeiling),
+        })
+      } else {
+        plan.push({ id: set.id, weightKg: suggestion.weightKg, reps: suggestion.reps })
+      }
+    })
+  return plan
+}
+
+/** Is the plan already in the sets? (then the "Aplicar" button disappears) */
+export function isPlanApplied(
+  sets: Array<Pick<SetEntry, 'id' | 'weightKg' | 'reps'>>,
+  plan: PlannedValues[],
 ): boolean {
-  return pendingPlannedSets(sets).every(
-    (set) => set.weightKg === suggestion.weightKg && set.reps === suggestion.reps,
-  )
+  return plan.every((values) => {
+    const set = sets.find((item) => item.id === values.id)
+    return set?.weightKg === values.weightKg && set.reps === values.reps
+  })
 }

@@ -85,6 +85,16 @@ describe('warm-up: rules', () => {
     })
     expect(warmupValues([])).toEqual({ weightKg: 0, reps: 0 })
   })
+
+  it("rounds down to the equipment's own step", () => {
+    // A 45 kg machine with a 5 kg stack: half is 22.5, which the stack does not have.
+    expect(warmupValues([makeSet({ weightKg: 45, reps: 10 })], 5)).toEqual({
+      weightKg: 20,
+      reps: 10,
+    })
+    // Dumbbells in 2 kg steps: 15 → 7.5 → 6.
+    expect(warmupValues([makeSet({ weightKg: 15, reps: 10 })], 2).weightKg).toBe(6)
+  })
 })
 
 describe('warm-up: in the database', () => {

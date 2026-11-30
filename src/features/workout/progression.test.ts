@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { SetType } from '../../db/types'
-import { isSuggestionApplied, pendingPlannedSets, suggestNextLoad } from './progression'
+import {
+  isPlanApplied,
+  pendingPlannedSets,
+  planSuggestion,
+  suggestLoad,
+  suggestNextLoad,
+} from './progression'
 
 /** Short set: [load, reps] ("normal" type unless another is given). */
 function sets(...values: Array<[number, number, SetType?]>) {
@@ -87,9 +93,142 @@ describe('pending sets and "already applied"', () => {
   it('"Aplicar" only changes the planned sets still pending', () => {
     expect(pendingPlannedSets(today)).toHaveLength(2)
   })
+})
 
-  it('recognizes when the pending sets already have the suggestion', () => {
-    expect(isSuggestionApplied(today, { weightKg: 27.5, reps: 6 })).toBe(true)
-    expect(isSuggestionApplied(today, { weightKg: 25, reps: 9 })).toBe(false)
+const RANGE_8_12 = { min: 8, max: 12 }
+
+describe('suggestNextLoad: what one session can tell', () => {
+  it('a session cut short (fewer sets at the load than planned) does not raise the load', () => {
+    expect(suggestNextLoad(sets([60, 12]), RANGE_8_12, 2.5, 3)).toEqual({
+      kind: 'reps',
+      weightKg: 60,
+      reps: 12,
+    })
+  })
+
+  it('a set where the load had to drop is not "all sets at the top"', () => {
+    expect(
+      suggestNextLoad(sets([60, 12], [60, 12], [57.5, 12]), RANGE_8_12, 2.5, 3),
+    ).toMatchObject({ kind: 'reps', weightKg: 60 })
+    expect(
+      suggestNextLoad(sets([60, 12], [60, 12], [60, 12]), RANGE_8_12, 2.5, 3),
+    ).toEqual({
+      kind: 'increase',
+      weightKg: 62.5,
+      reps: 8,
+    })
+  })
+
+  it('bodyweight with added load progresses like any load (2.5 kg steps)', () => {
+    expect(suggestNextLoad(sets([10, 10], [10, 10]), RANGE_6_10, null, 2)).toEqual({
+      kind: 'increase',
+      weightKg: 12.5,
+      reps: 6,
+    })
+    // ...and with no added load, reps only, as before.
+    expect(suggestNextLoad(sets([0, 14]), RANGE_6_10, null)).toMatchObject({ reps: 15 })
+  })
+})
+
+describe('suggestLoad: what the last sessions tell', () => {
+  it('two sessions in a row under the range lower the load one step', () => {
+    const twice = [sets([60, 6], [60, 6], [60, 5]), sets([60, 7], [60, 6], [60, 6])]
+    expect(suggestLoad(twice, RANGE_8_12, 2.5, 3)).toEqual({
+      kind: 'decrease',
+      weightKg: 57.5,
+      reps: 8,
+    })
+    // One bad day alone does not: +1 rep at the same load.
+    expect(
+      suggestLoad([sets([60, 9], [60, 9], [60, 9]), twice[0]], RANGE_8_12, 2.5, 3),
+    ).toMatchObject({ kind: 'reps', weightKg: 60 })
+  })
+
+  it('right after a deload, back to the load from before it', () => {
+    const sessions = [
+      sets([100, 8], [100, 8]),
+      sets([100, 8], [100, 7]),
+      sets([90, 8], [90, 8]),
+    ]
+
+    expect(suggestLoad(sessions, RANGE_6_10, 2.5, 2)).toEqual({
+      kind: 'resume',
+      weightKg: 100,
+      reps: 7,
+    })
+  })
+
+  it('otherwise it is double progression on the last session', () => {
+    expect(suggestLoad([sets([25, 10], [25, 10])], RANGE_6_10, 2.5, 2)).toMatchObject({
+      kind: 'increase',
+      weightKg: 27.5,
+    })
+    expect(suggestLoad([], RANGE_6_10, 2.5)).toBeNull()
+  })
+})
+
+describe('"Aplicar" set by set', () => {
+  /** Today's planned sets, all pending, with ids s0, s1... */
+  function today(...values: Array<[number, number]>) {
+    return values.map(([weightKg, reps], index) => ({
+      id: `s${index}`,
+      type: 'normal' as const,
+      weightKg,
+      reps,
+      completedAt: null,
+    }))
+  }
+
+  it('"+1 rep" is on each set\'s own reps, capped at the top of the range', () => {
+    const plan = planSuggestion(
+      today([60, 12], [60, 10], [60, 8]),
+      sets([60, 12], [60, 10], [60, 8]),
+      { kind: 'reps', weightKg: 60, reps: 9 },
+      12,
+    )
+
+    expect(plan.map((values) => values.reps)).toEqual([12, 11, 9])
+  })
+
+  it('back-off sets keep their load; the top set gets the suggestion', () => {
+    const plan = planSuggestion(
+      today([100, 6], [90, 8], [90, 8]),
+      sets([100, 6], [90, 8], [90, 8]),
+      { kind: 'reps', weightKg: 100, reps: 7 },
+      8,
+    )
+
+    expect(plan.map((values) => [values.weightKg, values.reps])).toEqual([
+      [100, 7],
+      [90, 8],
+      [90, 8],
+    ])
+  })
+
+  it('a load change goes to the top sets; completed sets are never in the plan', () => {
+    const sets3 = today([25, 10], [25, 10], [25, 10])
+    sets3[0] = { ...sets3[0], completedAt: 1 as never }
+    const plan = planSuggestion(
+      sets3,
+      sets([25, 10], [25, 10], [25, 10]),
+      {
+        kind: 'increase',
+        weightKg: 27.5,
+        reps: 6,
+      },
+      10,
+    )
+
+    expect(plan).toEqual([
+      { id: 's1', weightKg: 27.5, reps: 6 },
+      { id: 's2', weightKg: 27.5, reps: 6 },
+    ])
+    expect(isPlanApplied(sets3, plan)).toBe(false)
+    expect(
+      isPlanApplied(
+        sets3.map((set) => (set.id === 's0' ? set : { ...set, weightKg: 27.5, reps: 6 })),
+        plan,
+      ),
+    ).toBe(true)
   })
 })

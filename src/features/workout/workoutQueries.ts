@@ -62,25 +62,83 @@ export type LastPerformance = {
 }
 
 /**
- * What was done in this exercise last time (completed sets of the most
- * recent workout that contains it). `excludeWorkoutId` ignores the current workout.
+ * The finished workouts of a routine that have this exercise, newest first (by start),
+ * without `excludeWorkoutId`, each with its completed sets of the exercise that pass
+ * `keep`. Walks the routine's workouts through the `routineId` index and stops after
+ * `count`: a routine has a few hundred workouts after years, never the whole history.
+ */
+async function routineSessions(
+  db: EncoreDB,
+  exerciseId: ID,
+  routineId: ID,
+  excludeWorkoutId: ID | undefined,
+  count: number,
+  keep: (set: SetEntry) => boolean,
+): Promise<Array<{ workout: Workout; sets: SetEntry[] }>> {
+  const workouts = (await db.workouts.where('routineId').equals(routineId).toArray())
+    .filter(
+      (workout) =>
+        isActive(workout) && workout.endedAt !== null && workout.id !== excludeWorkoutId,
+    )
+    .sort((a, b) => b.startedAt - a.startedAt)
+  const sessions: Array<{ workout: Workout; sets: SetEntry[] }> = []
+  for (const workout of workouts) {
+    const sets = (await listWorkoutSets(db, workout.id)).filter(
+      (set) => set.exerciseId === exerciseId && set.completedAt !== null && keep(set),
+    )
+    if (sets.length > 0) {
+      sessions.push({ workout, sets })
+      if (sessions.length >= count) {
+        break
+      }
+    }
+  }
+  return sessions
+}
+
+/**
+ * What was done in this exercise last time (completed sets of the most recent workout
+ * that contains it). `excludeWorkoutId` ignores the current workout.
+ *
+ * With a `routineId`, "last time" is the last time IN THAT ROUTINE: an exercise done in
+ * Upper A (6–8 reps, heavy) and Upper B (10–12, light) must not fill one day with the
+ * other's numbers. Only when the routine never had it does it fall back to the most
+ * recent time anywhere (so a newly added exercise still comes pre-filled).
  */
 export async function getLastPerformance(
   db: EncoreDB,
   exerciseId: ID,
   excludeWorkoutId?: ID,
+  routineId: ID | null = null,
 ): Promise<LastPerformance | null> {
+  // Warm-up does not count as "last time".
+  const working = (set: SetEntry) => set.type !== 'warmup'
+
+  if (routineId !== null) {
+    const [last] = await routineSessions(
+      db,
+      exerciseId,
+      routineId,
+      excludeWorkoutId,
+      1,
+      working,
+    )
+    if (last) {
+      return {
+        workoutId: last.workout.id,
+        date: Math.max(...last.sets.map((set) => set.completedAt ?? 0)),
+        sets: last.sets,
+      }
+    }
+  }
+
   // [exerciseId+completedAt] index in reverse = most recent first.
   // Uncompleted sets (completedAt null) are not even in the index.
   const mostRecent = await db.setEntries
     .where('[exerciseId+completedAt]')
     .between([exerciseId, Dexie.minKey], [exerciseId, Dexie.maxKey])
     .reverse()
-    // Warm-up does not count as "last time".
-    .filter(
-      (set) =>
-        isActive(set) && set.workoutId !== excludeWorkoutId && set.type !== 'warmup',
-    )
+    .filter((set) => isActive(set) && set.workoutId !== excludeWorkoutId && working(set))
     .first()
 
   if (!mostRecent) {
@@ -92,10 +150,7 @@ export async function getLastPerformance(
     workoutId: mostRecent.workoutId,
     date: mostRecent.completedAt ?? mostRecent.updatedAt,
     sets: workoutSets.filter(
-      (set) =>
-        set.exerciseId === exerciseId &&
-        set.completedAt !== null &&
-        set.type !== 'warmup',
+      (set) => set.exerciseId === exerciseId && set.completedAt !== null && working(set),
     ),
   }
 }
@@ -113,12 +168,8 @@ export async function getExerciseNote(
   return workout && isActive(workout) ? exerciseNoteOf(workout, exerciseId) : ''
 }
 
-/**
- * The completed planned sets of the last `count` workouts that had this exercise, one
- * array per workout, oldest first (plateau detection). Walks the [exerciseId+completedAt]
- * index backwards and stops as soon as it has them: years of history are never read.
- */
-export async function listRecentSessionSets(
+/** The planned sets of the last `count` workouts that had this exercise, in any routine. */
+async function recentSessionSetsAnywhere(
   db: EncoreDB,
   exerciseId: ID,
   excludeWorkoutId: ID,
@@ -139,4 +190,35 @@ export async function listRecentSessionSets(
       byWorkout.set(set.workoutId, [set, ...(byWorkout.get(set.workoutId) ?? [])])
     })
   return [...byWorkout.values()].reverse()
+}
+
+/**
+ * The completed planned sets of the last `count` workouts that had this exercise, one
+ * array per workout, oldest first (load suggestion and plateau detection).
+ *
+ * Like "last time", with a `routineId` only that routine's workouts count (a light day
+ * must not be judged against the heavy one); a routine that never had the exercise falls
+ * back to any routine.
+ */
+export async function listRecentSessionSets(
+  db: EncoreDB,
+  exerciseId: ID,
+  excludeWorkoutId: ID,
+  count: number,
+  routineId: ID | null = null,
+): Promise<SetEntry[][]> {
+  if (routineId !== null) {
+    const sessions = await routineSessions(
+      db,
+      exerciseId,
+      routineId,
+      excludeWorkoutId,
+      count,
+      (set) => set.type === 'normal',
+    )
+    if (sessions.length > 0) {
+      return sessions.map((session) => session.sets).reverse()
+    }
+  }
+  return recentSessionSetsAnywhere(db, exerciseId, excludeWorkoutId, count)
 }

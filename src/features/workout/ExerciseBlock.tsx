@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { db } from '../../db/db'
 import type { ID, RoutineExercise, SetEntry, Timestamp } from '../../db/types'
 import { useI18n } from '../../i18n/context'
+import type { Messages } from '../../i18n/pt'
 import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
 import { MoreIcon } from '../../ui/icons'
@@ -10,10 +11,16 @@ import { Sheet } from '../../ui/Sheet'
 import { useAction, useToast } from '../../ui/toastContext'
 import { getExerciseBest } from '../records/recordsQueries'
 import { recordSetIds } from '../records/recordsStats'
-import { isSuggestionApplied, pendingPlannedSets, suggestNextLoad } from './progression'
+import {
+  isPlanApplied,
+  pendingPlannedSets,
+  planSuggestion,
+  suggestLoad,
+  type LoadSuggestion,
+} from './progression'
 import { ExerciseNoteEditor } from './ExerciseNoteEditor'
 import { SetRow } from './SetRow'
-import { addSet, applyLoadSuggestion, setExerciseNote } from './workoutActions'
+import { addSet, applyPlannedValues, setExerciseNote } from './workoutActions'
 import { detectPlateau } from './plateau'
 import {
   getExerciseNote,
@@ -26,6 +33,8 @@ type ExerciseBlockProps = {
   workoutId: ID
   /** When the workout started: only sets done before it count for records. */
   workoutStartedAt: Timestamp
+  /** Routine of the workout (`null` = free workout): "last time" comes from the same one. */
+  routineId: ID | null
   exerciseId: ID
   name: string
   sets: SetEntry[]
@@ -69,10 +78,25 @@ function usePlateauDismissal(workoutId: ID, exerciseId: ID): [boolean, () => voi
   return [dismissed, dismiss]
 }
 
+/** The words after "Sugestão ·" for each kind of suggestion. */
+function suggestionLabel(kind: LoadSuggestion['kind'], t: Messages): string {
+  switch (kind) {
+    case 'increase':
+      return t.workout.suggestion.increase
+    case 'reps':
+      return t.workout.suggestion.moreReps
+    case 'decrease':
+      return t.workout.suggestion.decrease
+    case 'resume':
+      return t.workout.suggestion.resume
+  }
+}
+
 /** An exercise in the active workout: target, "last time", load suggestion and the sets. */
 export function ExerciseBlock({
   workoutId,
   workoutStartedAt,
+  routineId,
   exerciseId,
   name,
   sets,
@@ -90,8 +114,8 @@ export function ExerciseBlock({
   const run = useAction()
   // `undefined` = loading; `null` = never done before.
   const last = useLiveQuery(
-    () => getLastPerformance(db, exerciseId, workoutId),
-    [exerciseId, workoutId],
+    () => getLastPerformance(db, exerciseId, workoutId, routineId),
+    [exerciseId, workoutId, routineId],
   )
 
   // The note left last time ('' = none): the reminder that matters before the first set.
@@ -123,41 +147,51 @@ export function ExerciseBlock({
     )
   }
 
-  // Progression suggestion: needs history (last time) and the routine's range.
-  const suggestion =
-    last && target
-      ? suggestNextLoad(
-          last.sets,
-          { min: target.targetRepsMin, max: target.targetRepsMax },
-          progressionStepKg,
-        )
-      : null
   const pending = pendingPlannedSets(sets)
 
-  // Plateau: the last sessions stalled. A deload takes the suggestion's place (same Aplicar).
+  // The last sessions of this exercise (same routine first): progression and plateau.
   const recentSessions = useLiveQuery(
-    () => listRecentSessionSets(db, exerciseId, workoutId, PLATEAU_LOOKBACK),
-    [exerciseId, workoutId],
+    () => listRecentSessionSets(db, exerciseId, workoutId, PLATEAU_LOOKBACK, routineId),
+    [exerciseId, workoutId, routineId],
   )
+  // Progression suggestion: needs history and the routine's range.
+  const suggestion =
+    recentSessions && target
+      ? suggestLoad(
+          recentSessions,
+          { min: target.targetRepsMin, max: target.targetRepsMax },
+          progressionStepKg,
+          target.targetSets,
+        )
+      : null
+
   const [plateauDismissed, dismissPlateau] = usePlateauDismissal(workoutId, exerciseId)
   const plateau =
     recentSessions && !plateauDismissed
       ? detectPlateau(recentSessions, progressionStepKg)
       : null
-  let shown: { label: string; weightKg: number; reps: number } | null = null
+  // A deload takes the suggestion's place (same Aplicar).
+  let shown: { label: string; kind: string; weightKg: number; reps: number } | null = null
   if (plateau?.kind === 'deload') {
     shown = { label: t.workout.plateau.deload, ...plateau }
   } else if (suggestion) {
     shown = {
-      label: `${t.workout.suggestion.label} · ${
-        suggestion.kind === 'increase'
-          ? t.workout.suggestion.increase
-          : t.workout.suggestion.moreReps
-      }`,
-      weightKg: suggestion.weightKg,
-      reps: suggestion.reps,
+      label: `${t.workout.suggestion.label} · ${suggestionLabel(suggestion.kind, t)}`,
+      ...suggestion,
     }
   }
+  // "Aplicar", set by set (back-off sets keep their load; "+1 rep" is on each set's own reps).
+  const plan =
+    shown && target
+      ? planSuggestion(
+          sets,
+          recentSessions?.at(-1) ?? [],
+          shown,
+          progressionStepKg === null && shown.weightKg === 0
+            ? null
+            : target.targetRepsMax,
+        )
+      : []
 
   return (
     <Card className="flex flex-col gap-3">
@@ -238,21 +272,14 @@ export function ExerciseBlock({
           </p>
           {/* With no pending sets there is nothing to apply: shows nothing on the right. */}
           {pending.length > 0 &&
-            (isSuggestionApplied(sets, shown) ? (
+            (isPlanApplied(sets, plan) ? (
               <span className="shrink-0 text-xs font-semibold tracking-widest text-muted uppercase">
                 {t.workout.suggestion.applied}
               </span>
             ) : (
               <Button
                 aria-label={t.workout.suggestion.applyTo(name)}
-                onClick={() =>
-                  void run(() =>
-                    applyLoadSuggestion(db, workoutId, exerciseId, {
-                      weightKg: shown.weightKg,
-                      reps: shown.reps,
-                    }),
-                  )
-                }
+                onClick={() => void run(() => applyPlannedValues(db, plan))}
               >
                 {t.workout.suggestion.apply}
               </Button>
@@ -306,7 +333,15 @@ export function ExerciseBlock({
             fullWidth
             onClick={() => {
               setMenuOpen(false)
-              void run(() => addSet(db, workoutId, exerciseId, 'warmup'))
+              void run(() =>
+                addSet(
+                  db,
+                  workoutId,
+                  exerciseId,
+                  'warmup',
+                  progressionStepKg ?? undefined,
+                ),
+              )
             }}
           >
             {t.workout.addWarmup}

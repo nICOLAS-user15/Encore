@@ -86,3 +86,39 @@ describe('detectPlateau', () => {
     expect(detectPlateau(sessions, 2.5)).toMatchObject({ kind: 'deload' })
   })
 })
+
+describe('detectPlateau judges like double progression', () => {
+  it('a healthy load jump (fewer reps, lower 1RM estimate) is progress, not a plateau', () => {
+    const sessions = [
+      session(60, 10),
+      session(60, 11),
+      session(60, 12),
+      session(62.5, 8),
+      session(62.5, 9),
+      session(62.5, 10),
+    ]
+
+    expect(detectPlateau(sessions, 2.5)).toBeNull()
+  })
+
+  it('right after a deload it does not ask for another one', () => {
+    const sessions = [
+      session(100, 8),
+      session(100, 8),
+      session(100, 7),
+      session(100, 8),
+      session(90, 8),
+    ]
+
+    expect(detectPlateau(sessions, 2.5)).toBeNull()
+  })
+
+  it('never suggests a deload down to nothing', () => {
+    const light = [session(5, 10), session(5, 10), session(5, 10), session(5, 10)]
+
+    expect(detectPlateau(light, 5)).toBeNull()
+    // 10 kg with a 5 kg step: one step down.
+    const ten = [session(10, 10), session(10, 10), session(10, 10), session(10, 10)]
+    expect(detectPlateau(ten, 5)).toMatchObject({ kind: 'deload', weightKg: 5 })
+  })
+})

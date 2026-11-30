@@ -263,6 +263,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
             key={group.exerciseId}
             workoutId={workout.id}
             workoutStartedAt={workout.startedAt}
+            routineId={workout.routineId}
             exerciseId={group.exerciseId}
             name={nameOf(group.exerciseId)}
             sets={group.sets}

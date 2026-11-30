@@ -575,3 +575,50 @@ describe('recent sessions of an exercise', () => {
     expect(sessions.map((sets) => sets.map((set) => set.weightKg))).toEqual([[45], [50]])
   })
 })
+
+describe('"last time" from the same routine', () => {
+  it('Upper A is pre-filled from the last Upper A, not from Upper B', async () => {
+    const routines = await listRoutinesWithExercises(db)
+    const upperB = routines.find((entry) => entry.routine.name === 'Upper B')!.routine.id
+
+    // Upper A, heavy: bench 85 × 8.
+    const heavy = await startWorkout(db, upperA)
+    const [heavySet] = await listWorkoutSets(db, heavy.id)
+    await updateSet(db, heavySet.id, { weightKg: 85, reps: 8 })
+    await toggleSetCompleted(db, heavySet.id)
+    await finishWorkout(db, heavy.id)
+
+    // Upper B, light and more recent: bench 70 × 12.
+    const light = await startWorkout(db, upperB)
+    const lightSet = await addExerciseToWorkout(db, light.id, benchPress)
+    await updateSet(db, lightSet.id, { weightKg: 70, reps: 12 })
+    await toggleSetCompleted(db, lightSet.id)
+    await finishWorkout(db, light.id)
+
+    const next = await startWorkout(db, upperA)
+    const [first] = await listWorkoutSets(db, next.id)
+    expect(first).toMatchObject({ exerciseId: benchPress, weightKg: 85, reps: 8 })
+    expect((await getLastPerformance(db, benchPress, next.id, upperA))?.workoutId).toBe(
+      heavy.id,
+    )
+    // A free workout (no routine) takes the most recent time anywhere.
+    expect((await getLastPerformance(db, benchPress, next.id))?.workoutId).toBe(light.id)
+    // So do the recent sessions behind the suggestion and the plateau check.
+    const sessions = await listRecentSessionSets(db, benchPress, next.id, 8, upperA)
+    expect(sessions.map((sets) => sets.map((set) => set.weightKg))).toEqual([[85]])
+  })
+
+  it('a routine that never had the exercise falls back to any routine', async () => {
+    const routines = await listRoutinesWithExercises(db)
+    const upperB = routines.find((entry) => entry.routine.name === 'Upper B')!.routine.id
+    const heavy = await startWorkout(db, upperA)
+    const [heavySet] = await listWorkoutSets(db, heavy.id)
+    await toggleSetCompleted(db, heavySet.id)
+    await finishWorkout(db, heavy.id)
+
+    const light = await startWorkout(db, upperB)
+    const added = await addExerciseToWorkout(db, light.id, benchPress)
+
+    expect(added.weightKg).toBe(heavySet.weightKg)
+  })
+})

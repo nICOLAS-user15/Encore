@@ -16,7 +16,7 @@ import {
   listWorkoutSets,
   type LastPerformance,
 } from './workoutQueries'
-import { pendingPlannedSets } from './progression'
+import { pendingPlannedSets, type PlannedValues } from './progression'
 import {
   hasWorkoutBegun,
   isWorkingSet,
@@ -114,7 +114,13 @@ export async function startWorkout(db: EncoreDB, routineId: ID | null): Promise<
         const items = await listRoutineExercises(db, routineId)
         let position = 0
         for (const item of items) {
-          const last = await getLastPerformance(db, item.exerciseId, workout.id)
+          // "Last time" in THIS routine (Upper A is not pre-filled with Upper B's numbers).
+          const last = await getLastPerformance(
+            db,
+            item.exerciseId,
+            workout.id,
+            routineId,
+          )
           const fallback: SetValues = {
             weightKg: item.referenceWeightKg ?? 0,
             reps: item.referenceReps ?? item.targetRepsMin,
@@ -184,8 +190,15 @@ export async function addExerciseToWorkout(
   workoutId: ID,
   exerciseId: ID,
 ): Promise<SetEntry> {
-  return db.transaction('rw', db.setEntries, async () => {
-    const last = await getLastPerformance(db, exerciseId, workoutId)
+  // `workouts` too: "last time" looks at the routine of the workout.
+  return db.transaction('rw', [db.workouts, db.setEntries], async () => {
+    const workout = await db.workouts.get(workoutId)
+    const last = await getLastPerformance(
+      db,
+      exerciseId,
+      workoutId,
+      workout?.routineId ?? null,
+    )
     const position = await nextPosition(db, workoutId)
     return createSet(
       db,
@@ -207,13 +220,16 @@ export async function addSet(
   workoutId: ID,
   exerciseId: ID,
   type: SetType,
+  /** The equipment's load step: a warm-up load is rounded down to it (default 2.5 kg). */
+  stepKg = 2.5,
 ): Promise<SetEntry> {
   return db.transaction('rw', db.setEntries, async () => {
     const sets = (await listWorkoutSets(db, workoutId)).filter(
       (set) => set.exerciseId === exerciseId,
     )
     // Warm-up: half the load of the first working set; normal/encore: a copy of the last one.
-    const values = type === 'warmup' ? warmupValues(sets) : lastWorkingValues(sets)
+    const values =
+      type === 'warmup' ? warmupValues(sets, stepKg) : lastWorkingValues(sets)
     const position = await nextPosition(db, workoutId)
     return createSet(db, workoutId, exerciseId, position, values, type)
   })
@@ -277,25 +293,30 @@ export async function setSetRir(
 }
 
 /**
- * "Aplicar" button of the load suggestion: writes load and reps to all the
- * planned sets still pending for this exercise. Warm-up, encore and
- * already completed sets stay as they are. Returns how many sets changed.
+ * "Aplicar" button of the load suggestion: writes each pending planned set's own values
+ * (`planSuggestion` decides them set by set). A set completed meanwhile, a warm-up or an
+ * encore is never touched. Returns how many sets changed.
  */
-export async function applyLoadSuggestion(
+export async function applyPlannedValues(
   db: EncoreDB,
-  workoutId: ID,
-  exerciseId: ID,
-  values: SetValues,
+  plan: PlannedValues[],
 ): Promise<number> {
   return db.transaction('rw', db.setEntries, async () => {
-    const sets = await listWorkoutSets(db, workoutId)
-    const targets = pendingPlannedSets(
-      sets.filter((set) => set.exerciseId === exerciseId),
-    )
-    for (const set of targets) {
-      await updateRecord(db.setEntries, set.id, values)
+    let changed = 0
+    for (const values of plan) {
+      const set = await db.setEntries.get(values.id)
+      if (!set || !isActive(set) || set.type !== 'normal' || set.completedAt !== null) {
+        continue
+      }
+      if (set.weightKg !== values.weightKg || set.reps !== values.reps) {
+        await updateRecord(db.setEntries, set.id, {
+          weightKg: values.weightKg,
+          reps: values.reps,
+        })
+        changed++
+      }
     }
-    return targets.length
+    return changed
   })
 }
 

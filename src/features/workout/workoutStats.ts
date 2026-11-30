@@ -98,9 +98,13 @@ export function numberSets(sets: SetEntry[]): Array<number | null> {
 
 /**
  * Suggested load for a warm-up: half of the first working set,
- * rounded down to multiples of 2.5 kg, with the same reps.
+ * rounded down to the equipment's load step, with the same reps.
  */
-export function warmupValues(sets: Array<Pick<SetEntry, 'type' | 'weightKg' | 'reps'>>): {
+export function warmupValues(
+  sets: Array<Pick<SetEntry, 'type' | 'weightKg' | 'reps'>>,
+  /** The equipment's load step (a 5 kg stack has no 22.5 kg). */
+  stepKg = 2.5,
+): {
   weightKg: number
   reps: number
 } {
@@ -109,7 +113,8 @@ export function warmupValues(sets: Array<Pick<SetEntry, 'type' | 'weightKg' | 'r
     return { weightKg: 0, reps: 0 }
   }
   return {
-    weightKg: Math.floor(firstWorking.weightKg / 2 / 2.5) * 2.5,
+    weightKg:
+      Math.round(Math.floor(firstWorking.weightKg / 2 / stepKg) * stepKg * 100) / 100,
     reps: firstWorking.reps,
   }
 }

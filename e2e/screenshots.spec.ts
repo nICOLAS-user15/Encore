@@ -34,6 +34,8 @@ test('capture the README screenshots', async ({ page }, testInfo) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Legs' })).toBeVisible()
   // The "last time" line and the suggestion load a moment later.
   await expect(page.getByText(/^Last time/).first()).toBeVisible()
+  // The suggestion comes from its own query (the last sessions), a moment later.
+  await expect(page.getByText(/^Suggestion/).first()).toBeVisible()
   await page.screenshot({
     path: path.join(IMAGES, 'workout.png'),
     animations: 'disabled',
