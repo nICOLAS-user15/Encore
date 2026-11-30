@@ -47,18 +47,15 @@ export function plannedDays(plan: WeekPlan): number {
   return plan.filter((id) => id !== null).length
 }
 
-/** Midnight (local) of a weekday of the week that contains `now`. */
-function dayOfThisWeek(now: Timestamp, weekday: number): Timestamp {
-  const date = new Date(startOfWeek(now))
-  date.setDate(date.getDate() + weekday)
-  return date.getTime()
-}
-
 /**
  * The workout skipped this week: the LAST planned day before today (since Monday) whose
- * routine was not done on that day or after it. Only that one is offered ("Repor"),
- * not a backlog. `null` when nothing was skipped, or when the skipped routine is today's
- * own (doing today's workout covers it).
+ * routine was not done. Only that one is offered ("Repor"), not a backlog. `null` when
+ * nothing was skipped, or when the skipped routine is today's own (doing today's
+ * workout covers it).
+ *
+ * "Done" counts this week's workouts of that routine on ANY day: swapping two days
+ * (Lower on Monday, Upper on Tuesday) is not a skip. A routine planned twice (Monday and
+ * Thursday) needs two workouts by Thursday.
  *
  * @param finished finished workouts (any order; only routine and start are read)
  */
@@ -68,16 +65,17 @@ export function missedThisWeek(
   finished: ReadonlyArray<Pick<Workout, 'routineId' | 'startedAt'>>,
 ): { routineId: ID; weekday: number } | null {
   const today = weekdayIndex(now)
+  const weekStart = startOfWeek(now)
   for (let weekday = today - 1; weekday >= 0; weekday--) {
     const routineId = plan[weekday]
     if (routineId === null) {
       continue
     }
-    const since = dayOfThisWeek(now, weekday)
-    const done = finished.some(
-      (workout) => workout.routineId === routineId && workout.startedAt >= since,
-    )
-    if (done || routineId === todayRoutineId(plan, now)) {
+    const planned = plan.slice(0, weekday + 1).filter((id) => id === routineId).length
+    const done = finished.filter(
+      (workout) => workout.routineId === routineId && workout.startedAt >= weekStart,
+    ).length
+    if (done >= planned || routineId === todayRoutineId(plan, now)) {
       return null
     }
     return { routineId, weekday }

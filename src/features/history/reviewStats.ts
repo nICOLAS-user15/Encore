@@ -49,16 +49,27 @@ function bestsByExercise(summaries: WorkoutSummary[]): Map<ID, number[]> {
   return result
 }
 
-function mostImproved(summaries: WorkoutSummary[]): PeriodReview['mostImproved'] {
+/** Sessions an exercise needs in the period to compete for "most improved". */
+const MIN_IMPROVED_SESSIONS = 3
+
+/**
+ * The period's best estimated 1RM against the best BEFORE the period. Comparing the
+ * period's first and last session would crown a month that opened with a deload
+ * (90 × 8 → 100 × 8 is not progress) or a brand-new exercise (beginner jumps); so an
+ * exercise needs history before the period and at least 3 sessions in it.
+ */
+function mostImproved(
+  summaries: WorkoutSummary[],
+  bestBefore: ReadonlyMap<ID, number>,
+): PeriodReview['mostImproved'] {
   let winner: PeriodReview['mostImproved'] = null
   for (const [exerciseId, bests] of bestsByExercise(summaries)) {
-    const first = bests[0]
-    const last = bests[bests.length - 1]
-    // Needs two sessions with a load (bodyweight has no 1RM to compare).
-    if (bests.length < 2 || first <= 0) {
+    const before = bestBefore.get(exerciseId) ?? 0
+    // Bodyweight has no 1RM to compare; a new exercise has nothing before.
+    if (bests.length < MIN_IMPROVED_SESSIONS || before <= 0) {
       continue
     }
-    const percent = Math.round(((last - first) / first) * 100)
+    const percent = Math.round(((Math.max(...bests) - before) / before) * 100)
     if (percent > 0 && (winner === null || percent > winner.percent)) {
       winner = { exerciseId, percent }
     }
@@ -100,6 +111,8 @@ export function reviewOf(
   summaries: WorkoutSummary[],
   period: { start: Timestamp; end: Timestamp },
   now: Timestamp,
+  /** Best estimated 1RM of each exercise before the period (from `getPeriodWorkouts`). */
+  bestBefore: ReadonlyMap<ID, number> = new Map(),
 ): PeriodReview {
   const elapsed = Math.max(0, Math.min(period.end, now) - period.start)
   const weeks = Math.max(1, elapsed / WEEK_MS)
@@ -109,7 +122,7 @@ export function reviewOf(
     sets: summaries.reduce((sum, s) => sum + completedWorkingSets(s.sets).length, 0),
     volumeKg: summaries.reduce((sum, s) => sum + totalVolumeKg(s.sets), 0),
     perWeek: Math.round((summaries.length / weeks) * 10) / 10,
-    mostImproved: mostImproved(summaries),
+    mostImproved: mostImproved(summaries, bestBefore),
     mostDone: mostDone(summaries),
   }
 }

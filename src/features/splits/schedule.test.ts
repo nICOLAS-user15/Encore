@@ -106,3 +106,26 @@ describe('upcomingPlannedDays', () => {
     ])
   })
 })
+
+describe('missedThisWeek with days swapped or repeated', () => {
+  it('swapping two days is not a skip', () => {
+    // Plan: Mon Upper A, Tue Lower A. Done: Lower A on Monday, Upper A on Tuesday.
+    const finished = [
+      { routineId: 'la', startedAt: at(23) },
+      { routineId: 'ua', startedAt: at(24) },
+    ]
+
+    expect(missedThisWeek(UPPER_LOWER, at(25), finished)).toBeNull()
+  })
+
+  it('a routine planned twice needs two workouts', () => {
+    // Upper A on Monday and Thursday; on Friday only Monday's was done.
+    const twice: WeekPlan = ['ua', null, null, 'ua', 'lb', null, null]
+    const finished = [{ routineId: 'ua', startedAt: at(23) }]
+
+    expect(missedThisWeek(twice, at(27, 7), finished)).toEqual({
+      routineId: 'ua',
+      weekday: 3,
+    })
+  })
+})

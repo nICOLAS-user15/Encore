@@ -50,7 +50,7 @@ export function ReviewScreen() {
 
   let content = <SkeletonList />
   if (data && exerciseMap) {
-    const review = reviewOf(data.summaries, span, now)
+    const review = reviewOf(data.summaries, span, now, data.bestBefore)
     const nameOf = (id: string) => exerciseName(exerciseMap.get(id))
     content =
       review.workouts === 0 ? (

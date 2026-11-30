@@ -65,7 +65,7 @@ describe('reviewOf', () => {
     ).toBe(2)
   })
 
-  it('finds the exercise that improved the most and the one done the most', () => {
+  it('finds the exercise done the most', () => {
     const review = reviewOf(
       [
         workout(2, [{ weightKg: 100 }, { exerciseId: 'squat', weightKg: 100 }]),
@@ -76,8 +76,28 @@ describe('reviewOf', () => {
       END,
     )
 
-    expect(review.mostImproved).toEqual({ exerciseId: 'bench', percent: 10 })
     expect(review.mostDone).toEqual({ exerciseId: 'squat', sessions: 3 })
+  })
+
+  it('"most improved" = the period\'s best against the best before it, with 3+ sessions', () => {
+    // Bench: 100 × 5 (e1RM 116.7) before the period; 110 × 5 (128.3) inside: +10%.
+    const before = new Map([
+      ['bench', 116.7],
+      ['squat', 116.7],
+    ])
+    const sessions = [
+      workout(2, [{ weightKg: 100 }, { exerciseId: 'squat', weightKg: 90 }]),
+      workout(9, [{ weightKg: 105 }, { exerciseId: 'squat', weightKg: 100 }]),
+      workout(16, [{ weightKg: 110 }]),
+    ]
+
+    const review = reviewOf(sessions, { start: START, end: END }, END, before)
+
+    // Squat opened with a lighter session and only got back to its old best: not improved,
+    // and it had only 2 sessions anyway.
+    expect(review.mostImproved).toEqual({ exerciseId: 'bench', percent: 10 })
+    // A new exercise (nothing before) never competes.
+    expect(reviewOf(sessions, { start: START, end: END }, END).mostImproved).toBeNull()
   })
 
   it('no improvement and bodyweight work give no "most improved"', () => {

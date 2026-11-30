@@ -25,6 +25,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- "Last time" now comes from the same routine: an exercise in both Upper A (heavy) and Upper B (light) no longer fills one day with the other's numbers. The pre-filled sets, the "last time" lines, the suggestion and the plateau check all follow it.
+- Load suggestions are more realistic: the load only goes up when all planned sets reached the top of the range; two sessions in a row under the range suggest lowering the load one step; right after a deload it suggests going back to the load from before; and bodyweight exercises with added load progress in 2.5 kg steps.
+- "Apply" works set by set: lighter back-off sets keep their load, and "+1 rep" adds to each set's own reps (12, 10, 8 → 12, 11, 9).
+- Warm-up loads are rounded to your equipment's step (no 22.5 kg on a 5 kg stack).
+- The month/year review's "most improved" compares the period's best with your best before it, so a month that opens with a deload or a brand-new exercise no longer looks like a big jump.
 - The app loads less code when it opens: secondary screens (settings, body weight, routine editor, progress, reviews) load when first visited, and still work offline.
 - Progress and body weight charts can show the last 3 months, the last year or everything, so they stay readable after years of data.
 - History is grouped by month and loads 20 workouts at a time ("Load more"), so it stays quick after years of training.
@@ -35,6 +40,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- The plateau notice no longer fires after a normal load jump (fewer reps at a heavier load is progress), no longer asks for another deload right after one, and never suggests a deload down to 0 kg.
+- "You skipped" no longer appears when you swapped two days of your plan.
+- The month review counts records set after midnight and in the same order as the workout screen.
 - A quick double tap no longer duplicates things: starting a workout, adding or creating an exercise, logging body weight or creating a split now happens once, and deleting a workout twice followed by "Undo" no longer brings it back without its sets.
 - Typing a new maximum in a rep range (e.g. 10 in 8–12) no longer changes the minimum.
 - Restoring a backup on a new phone keeps the day notes of every exercise, and a workout left open in the file comes in properly finished (or discarded if nothing was done) instead of an empty workout in the history.

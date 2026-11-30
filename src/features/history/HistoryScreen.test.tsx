@@ -405,7 +405,7 @@ describe('sets per muscle over 8 weeks', () => {
 })
 
 describe('month and year review', () => {
-  it('counts the month, its records and the most improved exercise', async () => {
+  it('counts the month, its records and the exercise done the most', async () => {
     const [upperA] = await listRoutinesWithExercises(db)
     for (const weightKg of [25, 30]) {
       const workout = await startWorkout(db, upperA.routine.id)
@@ -422,10 +422,12 @@ describe('month and year review', () => {
     const workouts = await screen.findByText('Treinos')
     expect(workouts.nextElementSibling).toHaveTextContent('2')
     expect(screen.getByText('Recordes').nextElementSibling).toHaveTextContent('1')
-    // 25 × 8 → 30 × 8: estimated 1RM 31.7 → 38 kg.
-    expect(
-      screen.getByText('Mais evoluiu (1RM estimado)').nextElementSibling,
-    ).toHaveTextContent('Supino reto com barra · +20%')
+    // 25 × 8 → 30 × 8 is a record, but "Mais evoluiu" needs history before the period
+    // and 3+ sessions in it (reviewStats.test.ts covers the rule): not shown here.
+    expect(screen.queryByText('Mais evoluiu (1RM estimado)')).not.toBeInTheDocument()
+    expect(screen.getByText('Mais feito').nextElementSibling).toHaveTextContent(
+      'Supino reto com barra',
+    )
 
     // The year includes the month; the future cannot be browsed.
     fireEvent.click(screen.getByRole('button', { name: 'Ano' }))
