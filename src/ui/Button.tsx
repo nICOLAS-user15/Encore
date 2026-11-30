@@ -15,8 +15,9 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
+  // Disabled: neutral, not a muddy 40% red (it is not the screen's action until it can be).
   primary:
-    'border-accent bg-accent text-text shadow-glow active:border-accent-pressed active:bg-accent-pressed active:shadow-edge',
+    'border-accent bg-accent text-text shadow-glow active:border-accent-pressed active:bg-accent-pressed active:shadow-edge disabled:border-line-strong disabled:bg-surface disabled:text-muted disabled:shadow-none disabled:opacity-100',
   secondary: 'border-line-strong bg-surface text-text shadow-edge active:border-text',
   ghost: 'border-transparent bg-transparent text-muted active:text-text',
   destructive: 'border-text bg-text text-background active:border-muted active:bg-muted',

@@ -1,8 +1,8 @@
 import { useI18n } from '../../i18n/context'
 import { MAX_NOTES_LENGTH } from '../../lib/text'
-import { cn } from '../../lib/cn'
 import { formatClock } from '../../lib/time'
 import { Button } from '../../ui/Button'
+import { ChoiceButton } from '../../ui/ChoiceButton'
 import { NumberStepper } from '../../ui/NumberStepper'
 import { Sheet } from '../../ui/Sheet'
 import { TextField } from '../../ui/TextField'
@@ -104,22 +104,16 @@ function RoutineItemForm({ item, onChange, onRemove, onClose }: RoutineItemFormP
         <div className="flex flex-wrap gap-2">
           {/* `null` = follows the Settings default (shown in parentheses). */}
           {[null, ...REST_OPTIONS].map((seconds) => (
-            <button
+            <ChoiceButton
               key={seconds ?? 'default'}
-              type="button"
-              aria-pressed={item.restSeconds === seconds}
+              selected={item.restSeconds === seconds}
               onClick={() => onChange({ restSeconds: seconds })}
-              className={cn(
-                'min-h-12 min-w-14 rounded-sm border-2 px-3 font-display text-lg font-semibold tabular-nums',
-                item.restSeconds === seconds
-                  ? 'border-text bg-text text-background'
-                  : 'border-line-strong text-muted',
-              )}
+              className="min-w-14 normal-case"
             >
               {seconds === null
                 ? t.routines.restDefault(formatClock(settings.restSeconds * 1000))
                 : formatClock(seconds * 1000)}
-            </button>
+            </ChoiceButton>
           ))}
         </div>
         <p className="mt-2 text-sm text-muted">{t.routines.restHint}</p>

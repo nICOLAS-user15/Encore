@@ -99,15 +99,14 @@ export function StartWorkout() {
         description={t.workout.noRoutinesDescription}
         action={
           <div className="flex flex-wrap gap-3">
-            <Button variant="primary" onClick={() => void start(null)}>
-              {t.workout.freeWorkout}
-            </Button>
+            {/* An empty app: building the first routine is THE action (the red one). */}
             <Link
               to="/rotinas"
-              className="inline-flex min-h-12 items-center px-1 font-display text-lg font-semibold tracking-wide text-muted uppercase underline underline-offset-4"
+              className="inline-flex min-h-12 items-center justify-center rounded-sm border-2 border-accent bg-accent px-5 font-display text-lg font-semibold tracking-wide text-text uppercase shadow-glow active:border-accent-pressed active:bg-accent-pressed"
             >
               {t.workout.seeRoutines}
             </Link>
+            <Button onClick={() => void start(null)}>{t.workout.freeWorkout}</Button>
           </div>
         }
       />
@@ -279,10 +278,11 @@ function ContinueCard({ info, name, now }: ContinueCardProps) {
     <Link
       to={`/treino/${workout.id}`}
       aria-label={t.workout.continueTo(name)}
-      className="mb-3 flex min-h-20 items-center justify-between gap-4 rounded-sm border-2 border-accent bg-accent px-4 py-3 transition active:scale-[0.98] active:border-accent-pressed active:bg-accent-pressed"
+      className="press flex min-h-20 items-center justify-between gap-3 rounded-sm border-2 border-accent bg-accent px-4 py-3 shadow-glow active:border-accent-pressed active:bg-accent-pressed"
     >
-      <span className="min-w-0">
-        <span className="block text-xs font-semibold tracking-widest uppercase">
+      {/* The name gets the room: at 320px the label used to draw over the clock. */}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-xs font-semibold tracking-widest uppercase">
           {t.workout.inProgress}
         </span>
         <span className="block truncate font-display text-3xl leading-none font-bold uppercase">
@@ -295,9 +295,7 @@ function ContinueCard({ info, name, now }: ContinueCardProps) {
             {formatClock(elapsed)}
           </span>
         )}
-        <span className="font-display text-lg font-semibold uppercase">
-          {t.workout.continue}
-        </span>
+        {/* "Continuar" is in the accessible name; on screen the arrow says it. */}
         <ArrowRightIcon />
       </span>
     </Link>

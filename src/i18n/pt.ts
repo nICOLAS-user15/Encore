@@ -97,10 +97,11 @@ export const pt = {
     continue: 'Continuar',
     continueTo: (name: string) => `Continuar treino ${name}`,
     backToWorkout: (name: string) => `Voltar ao treino ${name}`,
-    noRoutinesTitle: 'Nenhum treino em andamento',
+    /** The Workout tab of an app with no routine yet (first run). */
+    noRoutinesTitle: 'Monte seu primeiro treino',
     noRoutinesDescription:
-      'Comece um treino livre, ou carregue suas rotinas na aba Rotinas.',
-    seeRoutines: 'Ver rotinas',
+      'Crie uma rotina com os exercícios, as séries e a faixa de repetições de cada um. Ou comece um treino livre e escolha os exercícios na hora.',
+    seeRoutines: 'Criar rotina',
     /** `days` = days since the last backup; `null` = never done. */
     backupReminder: (days: number | null) =>
       days === null
@@ -120,6 +121,8 @@ export const pt = {
     emptyDescription: 'Adicione o primeiro exercício para começar a registrar as séries.',
     addExercise: '+ Adicionar exercício',
     finish: 'Finalizar treino',
+    /** On the timer card, which already says what it is about. */
+    finishShort: 'Finalizar',
     progress: (done: number, total: number) =>
       `Progresso do treino: ${done} de ${total} séries`,
     setDeleted: 'Série excluída',
@@ -132,12 +135,14 @@ export const pt = {
     /** Accessible-name suffix of a set with a previous counterpart. */
     previousSetLabel: (summary: string) => `última vez ${summary}`,
     addSet: '+ Série',
-    addEncore: '+ Encore',
-    encore: 'Encore',
+    /** Accessible name of a per-exercise button: the visible text first, then the exercise. */
+    forExercise: (action: string, exercise: string) => `${action}: ${exercise}`,
+    addEncore: '+ Extra',
+    encore: 'Extra',
     addWarmup: '+ Aquecimento',
     warmup: 'Aquecimento',
     /** Short label in place of the warm-up set number. */
-    warmupShort: 'AQ',
+    warmupShort: 'Aquec.',
     removeExercise: 'Remover exercício',
     moreOptions: (name: string) => `Mais opções: ${name}`,
     /** Reps in reserve (RIR): how many more reps were left. 3 means "3 or more". */
@@ -170,8 +175,10 @@ export const pt = {
     // needs to know which one it is.
     editSet: (label: number | string, details: string) =>
       `Editar série ${label}: ${details}`,
-    completeSet: (label: number | string) => `Concluir série ${label}`,
-    undoSet: (label: number | string) => `Desfazer série ${label}`,
+    completeSet: (label: number | string, exercise: string) =>
+      `Concluir série ${label} de ${exercise}`,
+    undoSet: (label: number | string, exercise: string) =>
+      `Desfazer série ${label} de ${exercise}`,
     setTitle: (name: string, n: number) => `${name} · Série ${n}`,
     warmupTitle: (name: string) => `${name} · Aquecimento`,
     weight: 'Carga',
@@ -204,6 +211,7 @@ export const pt = {
     timer: {
       label: 'Cronômetro',
       start: 'Iniciar cronômetro',
+      startShort: 'Iniciar',
       notStarted: 'Cronômetro não iniciado',
       running: 'Cronômetro rodando',
       stopped: 'Cronômetro parado',
@@ -490,6 +498,11 @@ export const pt = {
           ? 'Mesmo volume da última vez.'
           : `${percent > 0 ? '+' : '−'}${Math.abs(percent)}% de volume em relação à última vez.`,
       firstTime: 'Primeira vez deste treino: agora você tem uma marca para bater.',
+      /** Exercises with a heavier top load, or more reps at it, than last time. */
+      progressed: (n: number, total: number) =>
+        n === 0
+          ? `Nenhum dos ${total} exercícios progrediu desta vez.`
+          : `${n} de ${total} ${total === 1 ? 'exercício progrediu' : 'exercícios progrediram'} em relação à última vez.`,
     },
   },
   settings: {

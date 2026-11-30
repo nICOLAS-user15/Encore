@@ -51,7 +51,8 @@ export function BottomNav({ items, label }: BottomNavProps) {
               }
             >
               {item.icon}
-              <span className="text-xs font-semibold tracking-wider uppercase">
+              {/* tracking-wide: at 320px "EXERCÍCIOS" and "HISTÓRICO" touched. */}
+              <span className="text-xs font-semibold tracking-wide uppercase">
                 {item.label}
               </span>
             </NavLink>

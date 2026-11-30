@@ -1,3 +1,4 @@
+import { topOf } from '../workout/progression'
 import type { SetEntry, Workout } from '../../db/types'
 import {
   completedWorkingSets,
@@ -56,4 +57,48 @@ export function volumeChangePercent(
     return null
   }
   return Math.round(((totalVolumeKg(today.sets) - before) / before) * 100)
+}
+
+/**
+ * How many exercises made progress against the previous time of the routine, judged
+ * like double progression (the same rule as the plateau check): a heavier top load, or
+ * at the same top load more reps summed over the sets at it. Only exercises done in
+ * both workouts count (`total`). A load jump (60 × 12 → 62.5 × 8) is progress, even
+ * though the volume dropped: that is why the post-workout headline uses this, not volume.
+ */
+export function exercisesProgressed(
+  current: { sets: SetEntry[] },
+  previous: { sets: SetEntry[] },
+): { progressed: number; total: number } {
+  const byExercise = (sets: SetEntry[]) => {
+    const map = new Map<string, typeof sets>()
+    for (const set of completedWorkingSets(sets)) {
+      map.set(set.exerciseId, [...(map.get(set.exerciseId) ?? []), set])
+    }
+    return map
+  }
+  const before = byExercise(previous.sets)
+  let progressed = 0
+  let total = 0
+  for (const [exerciseId, sets] of byExercise(current.sets)) {
+    const old = before.get(exerciseId)
+    const now = topOf(sets)
+    const then = old ? topOf(old) : null
+    if (!now || !then) {
+      continue
+    }
+    total++
+    const repsAt = (list: typeof sets, weightKg: number) =>
+      list
+        .filter((set) => set.type === 'normal' && set.weightKg === weightKg)
+        .reduce((sum, set) => sum + set.reps, 0)
+    if (
+      now.weightKg > then.weightKg ||
+      (now.weightKg === then.weightKg &&
+        repsAt(sets, now.weightKg) > repsAt(old ?? [], then.weightKg))
+    ) {
+      progressed++
+    }
+  }
+  return { progressed, total }
 }

@@ -11,9 +11,16 @@ type ScreenHeaderProps = {
   size?: 'large' | 'compact'
 }
 
+/** Titles longer than this step down one size, so they wrap less and never get cut. */
+const LONG_TITLE = 12
+
 /**
  * Big screen title. The bar with menu/back sits above it, in AppLayout
  * (which also handles the notch safe area).
+ *
+ * The title wraps instead of being cut ("CONFIGURAÇ…" lost its meaning, and `leading-none`
+ * clipped the tilde of Õ); long titles take a smaller size. The eyebrow line is always
+ * there on large headers, so the title does not jump when switching tabs.
  */
 export function ScreenHeader({
   title,
@@ -25,15 +32,21 @@ export function ScreenHeader({
     <header className="border-b-4 border-text px-4">
       <div className="flex items-end justify-between gap-4 pt-2 pb-3">
         <div className="min-w-0">
-          {eyebrow && (
-            <p className="text-xs font-semibold tracking-widest text-muted uppercase">
+          {(eyebrow || size === 'large') && (
+            <p className="min-h-4 truncate text-xs font-semibold tracking-widest text-muted uppercase">
               {eyebrow}
             </p>
           )}
           <h1
             className={cn(
-              'truncate font-display leading-none font-bold uppercase',
-              size === 'large' ? 'text-5xl' : 'text-4xl',
+              'font-display leading-tight font-bold break-words text-balance uppercase',
+              size === 'large'
+                ? title.length > LONG_TITLE
+                  ? 'text-4xl'
+                  : 'text-5xl'
+                : title.length > LONG_TITLE
+                  ? 'text-3xl'
+                  : 'text-4xl',
             )}
           >
             {title}

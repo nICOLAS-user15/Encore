@@ -7,6 +7,7 @@ import { monthKey, monthSpan } from '../../lib/calendar'
 import { useNow } from '../../lib/useNow'
 import { Button } from '../../ui/Button'
 import { EmptyState } from '../../ui/EmptyState'
+import { NavRow } from '../../ui/NavRow'
 import { CalendarIcon } from '../../ui/icons'
 import { ScreenHeader } from '../../ui/ScreenHeader'
 import { SkeletonList } from '../../ui/Skeleton'
@@ -68,13 +69,9 @@ export function HistoryScreen() {
   } else if (starts && summaries) {
     content = (
       <div className="flex flex-col gap-4">
-        <Link
-          to="/historico/resumo"
-          className="press flex min-h-12 items-center justify-between gap-3 rounded-sm border-2 border-line bg-surface px-4 py-3 font-display text-xl font-bold uppercase shadow-card active:border-text"
-        >
+        <NavRow to="/historico/resumo" className="bg-surface shadow-card">
           {t.history.review.open}
-          <span aria-hidden="true">→</span>
-        </Link>
+        </NavRow>
         <TrainingCalendar
           workouts={monthWorkouts ?? []}
           now={now}
@@ -86,13 +83,7 @@ export function HistoryScreen() {
           <WeeklyVolumeCard
             volumes={weeklyVolumeByMuscle(weekSummaries, exerciseMap, now)}
           >
-            <Link
-              to="/historico/volume"
-              className="flex min-h-12 items-center justify-between gap-3 rounded-sm border-2 border-line-strong px-3 text-sm font-semibold tracking-wide uppercase active:border-text"
-            >
-              {t.history.trend.open}
-              <span aria-hidden="true">→</span>
-            </Link>
+            <NavRow to="/historico/volume">{t.history.trend.open}</NavRow>
           </WeeklyVolumeCard>
         )}
         <WorkoutList summaries={summaries} starts={starts} />

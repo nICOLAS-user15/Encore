@@ -1,5 +1,5 @@
 import { useI18n } from '../../i18n/context'
-import { cn } from '../../lib/cn'
+import { ChoiceButton } from '../../ui/ChoiceButton'
 import { RIR_OPTIONS } from './workoutStats'
 
 type RirPickerProps = {
@@ -22,22 +22,14 @@ export function RirPicker({ value, onChange }: RirPickerProps) {
       </p>
       <div className="grid grid-cols-4 gap-1">
         {RIR_OPTIONS.map((option) => (
-          <button
+          <ChoiceButton
             key={option}
-            type="button"
-            aria-pressed={value === option}
-            aria-label={t.workout.rir.value(option)}
+            selected={value === option}
+            label={t.workout.rir.value(option)}
             onClick={() => onChange(value === option ? null : option)}
-            className={cn(
-              'min-h-12 rounded-sm border-2 font-display text-lg font-semibold tabular-nums',
-              // Selected = inverted (no accent: it is not the screen's main action).
-              value === option
-                ? 'border-text bg-text text-background'
-                : 'border-line-strong text-muted',
-            )}
           >
             {option === RIR_OPTIONS.at(-1) ? `${option}+` : option}
-          </button>
+          </ChoiceButton>
         ))}
       </div>
     </div>

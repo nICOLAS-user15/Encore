@@ -4,6 +4,7 @@ import { useI18n } from '../../i18n/context'
 import { cn } from '../../lib/cn'
 import { formatClock } from '../../lib/time'
 import { ScreenHeader } from '../../ui/ScreenHeader'
+import { ChoiceButton } from '../../ui/ChoiceButton'
 import { Section } from '../../ui/Section'
 import { useAction } from '../../ui/toastContext'
 import { BackupSection } from './BackupSection'
@@ -92,7 +93,7 @@ export function SettingsScreen() {
             {LOADED_EQUIPMENT.map((equipment) => (
               <div key={equipment} role="group" aria-label={t.equipment[equipment]}>
                 <p className="mb-1 font-medium">{t.equipment[equipment]}</p>
-                <div className="grid grid-cols-6 gap-1">
+                <div className="grid grid-cols-3 gap-1">
                   {WEIGHT_STEP_OPTIONS.map((step) => (
                     <OptionButton
                       key={step}
@@ -225,18 +226,8 @@ type OptionButtonProps = {
 
 function OptionButton({ active, onClick, children, lang }: OptionButtonProps) {
   return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      lang={lang}
-      className={cn(
-        'min-h-12 rounded-sm border-2 px-1 font-display text-lg font-semibold tabular-nums',
-        // Selected = inverted colors (no accent: it is not a main action).
-        active ? 'border-text bg-text text-background' : 'border-line-strong text-muted',
-      )}
-    >
+    <ChoiceButton selected={active} onClick={onClick} lang={lang} className="px-1">
       {children}
-    </button>
+    </ChoiceButton>
   )
 }

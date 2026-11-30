@@ -9,17 +9,26 @@ import { daysSince, offersPostWorkoutBackup } from '../settings/backupReminder'
 import { exportMessage } from '../settings/exportMessage'
 import { useBackupExport } from '../settings/useBackupExport'
 import { useSettings } from '../settings/useSettings'
-import { volumeChangePercent } from './compareWorkouts'
+import { RecordBadge } from '../records/RecordBadge'
+import { exercisesProgressed, volumeChangePercent } from './compareWorkouts'
 import { getPreviousSummary, type WorkoutSummary } from './historyQueries'
 
 /**
  * Post-workout summary: the top of the workout detail right after "Finalizar treino".
- * One headline (volume against last time, or "first time") and "Pronto", the screen's
- * only red button, back to the Workout tab. The numbers, records and comparison stay
- * in the cards below it; this is the moment of "done", not another table. When the last
- * backup is a week old (or never happened), it also offers one: the phone is in hand.
+ * The headline is PROGRESS: records set, and how many exercises moved forward against
+ * the last time of the routine. Volume is only the second line: after a load jump the
+ * volume drops (fewer reps), and "−31%" was the wrong thing to say about a good day.
+ * "Pronto", the screen's only red button, goes back to the Workout tab. When the last
+ * backup is a week old (or never happened), a backup is offered below it.
  */
-export function FinishedBanner({ summary }: { summary: WorkoutSummary }) {
+export function FinishedBanner({
+  summary,
+  records,
+}: {
+  summary: WorkoutSummary
+  /** Personal records set in this workout (the detail screen counts them). */
+  records: number
+}) {
   const { t } = useI18n()
   const navigate = useNavigate()
   const previous = useLiveQuery(
@@ -27,12 +36,15 @@ export function FinishedBanner({ summary }: { summary: WorkoutSummary }) {
     [summary.workout.id, summary.workout.startedAt, summary.workout.routineId],
   )
 
-  let headline: string | null = null
+  let progress: string | null = null
+  let volume: string | null = null
   if (previous) {
+    const { progressed, total } = exercisesProgressed(summary, previous)
+    progress = total > 0 ? t.history.finished.progressed(progressed, total) : null
     const percent = volumeChangePercent(summary, previous)
-    headline = percent === null ? null : t.history.finished.volumeChange(percent)
+    volume = percent === null ? null : t.history.finished.volumeChange(percent)
   } else if (previous === null && summary.workout.routineId !== null) {
-    headline = t.history.finished.firstTime
+    progress = t.history.finished.firstTime
   }
 
   return (
@@ -42,15 +54,22 @@ export function FinishedBanner({ summary }: { summary: WorkoutSummary }) {
     >
       <h2
         id="finished-title"
-        className="font-display text-4xl leading-none font-bold uppercase"
+        className="font-display text-4xl leading-tight font-bold uppercase"
       >
         {t.history.finished.title}
       </h2>
-      {headline && <p className="text-lg">{headline}</p>}
-      <BackupOffer />
+      {records > 0 && (
+        <p className="flex items-center gap-2 font-display text-2xl leading-tight font-bold uppercase">
+          <RecordBadge />
+          {t.records.inWorkout(records)}
+        </p>
+      )}
+      {progress && <p className="text-lg">{progress}</p>}
+      {volume && <p className="text-sm text-muted">{volume}</p>}
       <Button variant="primary" fullWidth onClick={() => void navigate('/treino')}>
         {t.common.done}
       </Button>
+      <BackupOffer />
     </section>
   )
 }

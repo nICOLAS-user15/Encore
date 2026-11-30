@@ -3,10 +3,10 @@ import { useState, type ReactNode } from 'react'
 import { db } from '../../db/db'
 import { useI18n } from '../../i18n/context'
 import { monthSpan, yearSpan } from '../../lib/calendar'
-import { cn } from '../../lib/cn'
 import { useNow } from '../../lib/useNow'
 import { AnimatedNumber } from '../../ui/AnimatedNumber'
 import { Card } from '../../ui/Card'
+import { ChoiceButton } from '../../ui/ChoiceButton'
 import { ArrowLeftIcon, ArrowRightIcon } from '../../ui/icons'
 import { ScreenHeader } from '../../ui/ScreenHeader'
 import { SkeletonList } from '../../ui/Skeleton'
@@ -111,20 +111,13 @@ export function ReviewScreen() {
           className="grid grid-cols-2 gap-1"
         >
           {(['month', 'year'] as const).map((option) => (
-            <button
+            <ChoiceButton
               key={option}
-              type="button"
-              aria-pressed={scope === option}
+              selected={scope === option}
               onClick={() => changeScope(option)}
-              className={cn(
-                'min-h-12 rounded-sm border-2 font-display text-lg font-semibold uppercase',
-                scope === option
-                  ? 'border-text bg-text text-background'
-                  : 'border-line-strong text-muted',
-              )}
             >
               {option === 'month' ? t.history.review.month : t.history.review.year}
-            </button>
+            </ChoiceButton>
           ))}
         </div>
         <div className="flex items-center justify-between gap-2">

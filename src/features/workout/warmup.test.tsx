@@ -137,7 +137,7 @@ describe('warm-up: on screen', () => {
     await importTestProgram(appDb)
   })
 
-  it('"+ Aquecimento" creates the "AQ" set at the top of the exercise', async () => {
+  it('"+ Aquecimento" creates the "Aquec." set at the top of the exercise', async () => {
     const router = createMemoryRouter(routes, { initialEntries: ['/treino'] })
     render(<RouterProvider router={router} />)
     fireEvent.click(await screen.findByRole('button', { name: /Upper A/ }))
@@ -149,7 +149,7 @@ describe('warm-up: on screen', () => {
     const menu = await screen.findByRole('dialog', { name: 'Supino reto com barra' })
     fireEvent.click(within(menu).getByRole('button', { name: '+ Aquecimento' }))
 
-    const warmupRow = await screen.findByRole('button', { name: /^Editar série AQ/ })
+    const warmupRow = await screen.findByRole('button', { name: /^Editar série Aquec./ })
     expect(warmupRow).toHaveTextContent('12,5 kg × 8')
     // Still the first in the exercise list, before set 1.
     const list = warmupRow.closest('ol')

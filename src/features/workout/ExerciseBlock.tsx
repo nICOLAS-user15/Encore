@@ -133,13 +133,14 @@ export function ExerciseBlock({
   const recordIds = best === undefined ? new Set<ID>() : recordSetIds(sets, best)
   useNewRecordNotice(best === undefined ? null : recordIds, name)
 
-  // Working set numbers (1, 2, 3); warm-up stays null and becomes "AQ".
+  // Working set numbers (1, 2, 3); warm-up stays null and becomes "Aquec.".
   const numbers = numberSets(sets)
   // Last time's same set, under each set's numbers (none while loading or never done).
   const previousById = previousSetsById(sets, last?.sets ?? [])
 
   let previous: string | null = null
-  if (last) {
+  // When every set already shows its own "Última:", the card line would only repeat it.
+  if (last && previousById.size < sets.filter((set) => set.type !== 'warmup').length) {
     previous = t.workout.lastTime(format.setsSummary(last.sets))
   } else if (last === null && target && target.referenceWeightKg !== null) {
     previous = t.workout.reference(
@@ -305,11 +306,13 @@ export function ExerciseBlock({
 
       <div className="grid grid-cols-2 gap-2">
         <Button
+          aria-label={t.workout.forExercise(t.workout.addSet, name)}
           onClick={() => void run(() => addSet(db, workoutId, exerciseId, 'normal'))}
         >
           {t.workout.addSet}
         </Button>
         <Button
+          aria-label={t.workout.forExercise(t.workout.addEncore, name)}
           onClick={() => void run(() => addSet(db, workoutId, exerciseId, 'encore'))}
         >
           {t.workout.addEncore}

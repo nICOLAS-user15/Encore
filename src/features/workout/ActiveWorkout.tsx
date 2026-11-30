@@ -9,6 +9,7 @@ import { ConfirmSheet } from '../../ui/ConfirmSheet'
 import { EmptyState } from '../../ui/EmptyState'
 import { BarbellIcon } from '../../ui/icons'
 import { ScreenHeader } from '../../ui/ScreenHeader'
+import { SkeletonList } from '../../ui/Skeleton'
 import { useAction, useToast } from '../../ui/toastContext'
 import { useSingleFlight } from '../../ui/useSingleFlight'
 import { ExercisePicker } from '../exercises/ExercisePicker'
@@ -87,7 +88,15 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
   // Some of the queries are still loading.
   if (!sets || !exerciseMap || routine === undefined || !targets) {
     // Loading: header first, so the screen does not "jump" when the content arrives.
-    return <ScreenHeader title={routine?.name ?? t.workout.title} />
+    // No placeholder title ("Treino" flashing before "Upper A"): the skeleton says it loads.
+    return (
+      <>
+        <ScreenHeader title={routine?.name ?? ''} size="compact" />
+        <div className="px-4 py-6">
+          <SkeletonList />
+        </div>
+      </>
+    )
   }
 
   const groups = groupSetsByExercise(sets)
@@ -230,7 +239,8 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
           workout={workout}
           // Only one red button per screen: before the 1st set, it is "Iniciar";
           // after that, the red moves to "Finalizar treino".
-          emphasizeStart={completedCount === 0}
+          // An empty workout has nothing to time yet: "+ Adicionar exercício" gets the red.
+          emphasizeStart={completedCount === 0 && groups.length > 0}
           emphasizeFinish={completedCount > 0}
           onFinish={() => setConfirmation({ kind: 'finish' })}
           onRest={() => {
@@ -279,7 +289,11 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
           />
         ))}
 
-        <Button fullWidth onClick={() => setPickerOpen(true)}>
+        <Button
+          variant={groups.length === 0 ? 'primary' : 'secondary'}
+          fullWidth
+          onClick={() => setPickerOpen(true)}
+        >
           {t.workout.addExercise}
         </Button>
 

@@ -89,7 +89,7 @@ export function isWorkingSet(set: Pick<SetEntry, 'type'>): boolean {
 
 /**
  * Number of each set within the exercise: 1, 2, 3... only for working sets;
- * warm-up gets `null` (the screen shows "AQ").
+ * warm-up gets `null` (the screen shows "Aquec.").
  */
 export function numberSets(sets: SetEntry[]): Array<number | null> {
   let count = 0

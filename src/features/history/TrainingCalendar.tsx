@@ -66,7 +66,7 @@ export function TrainingCalendar({
           <ArrowLeftIcon />
         </button>
         <div className="min-w-0 text-center">
-          <h2 className="truncate font-display text-2xl leading-tight font-bold uppercase">
+          <h2 className="font-display text-xl leading-tight font-bold text-balance uppercase">
             {format.monthYear(shown)}
           </h2>
           <p className="text-sm text-muted tabular-nums">

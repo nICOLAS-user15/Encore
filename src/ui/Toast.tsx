@@ -66,14 +66,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext value={{ showUndo, showInfo, showError }}>
       {children}
+      {/* Always mounted, so screen readers announce a NEW text in it (a live region that
+          appears together with its text is often not announced, iOS VoiceOver above all). */}
+      <p role="status" className="sr-only">
+        {toast?.message ?? ''}
+      </p>
       {toast && (
         <DockItem>
-          {/* role="status": screen readers announce the notice without moving focus. */}
-          <div
-            role="status"
-            className="flex min-h-14 items-center justify-between gap-3 border-2 border-text bg-surface-high py-1 pr-1 pl-4 shadow-card"
-          >
-            <p className="text-sm font-semibold">{toast.message}</p>
+          <div className="flex min-h-14 items-center justify-between gap-3 border-2 border-text bg-surface-high py-1 pr-1 pl-4 shadow-raised">
+            <p aria-hidden="true" className="text-sm font-semibold">
+              {toast.message}
+            </p>
             {toast.action && (
               <button
                 type="button"

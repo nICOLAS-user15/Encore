@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { SetEntry } from '../../db/types'
-import { compareWorkouts, volumeChangePercent } from './compareWorkouts'
+import {
+  compareWorkouts,
+  exercisesProgressed,
+  volumeChangePercent,
+} from './compareWorkouts'
 
 function set(
   weightKg: number,
@@ -66,5 +70,33 @@ describe('volumeChangePercent', () => {
 
   it('without volume last time (bodyweight only) there is no percentage', () => {
     expect(volumeChangePercent({ sets: [set(10, 8)] }, { sets: [set(0, 12)] })).toBeNull()
+  })
+})
+
+describe('exercisesProgressed', () => {
+  const on = (exerciseId: string, sets: SetEntry[]) =>
+    sets.map((entry) => ({ ...entry, exerciseId }))
+
+  it('a load jump with fewer reps is progress (the volume drop is not)', () => {
+    const before = { sets: on('bench', [set(60, 12), set(60, 12), set(60, 12)]) }
+    const after = { sets: on('bench', [set(62.5, 8), set(62.5, 8), set(62.5, 8)]) }
+
+    expect(exercisesProgressed(after, before)).toEqual({ progressed: 1, total: 1 })
+    expect(volumeChangePercent(after, before)).toBeLessThan(0)
+  })
+
+  it('more reps at the same load counts; equal or less does not; new exercises are left out', () => {
+    const before = {
+      sets: [...on('squat', [set(100, 5), set(100, 5)]), ...on('row', [set(50, 10)])],
+    }
+    const after = {
+      sets: [
+        ...on('squat', [set(100, 6), set(100, 5)]),
+        ...on('row', [set(50, 9)]),
+        ...on('curl', [set(15, 12)]),
+      ],
+    }
+
+    expect(exercisesProgressed(after, before)).toEqual({ progressed: 1, total: 2 })
   })
 })

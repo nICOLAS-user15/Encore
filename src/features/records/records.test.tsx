@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -64,7 +64,14 @@ describe('personal records in the active workout', () => {
     expect(
       await screen.findByRole('button', { name: /^Editar série 1: .*recorde pessoal$/ }),
     ).toBeInTheDocument()
-    expect(await screen.findByText(/^Novo recorde:/)).toBeInTheDocument()
+    // The notice is announced through the always-mounted live region (role="status").
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByRole('status')
+          .some((region) => /^Novo recorde:/.test(region.textContent ?? '')),
+      ).toBe(true),
+    )
   })
 
   it('the first time an exercise is ever done is not a record', async () => {
@@ -72,10 +79,10 @@ describe('personal records in the active workout', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Upper A/ }))
 
     const [firstCheck] = await screen.findAllByRole('button', {
-      name: 'Concluir série 1',
+      name: /^Concluir série 1 de /,
     })
     fireEvent.click(firstCheck)
-    await screen.findByRole('button', { name: 'Desfazer série 1' })
+    await screen.findByRole('button', { name: /^Desfazer série 1 de / })
 
     expect(
       screen.queryByRole('button', { name: /recorde pessoal/ }),

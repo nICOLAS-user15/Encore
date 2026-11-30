@@ -111,7 +111,7 @@ export function RestTimer({
           role="timer"
           aria-label={t.workout.rest.label}
           className={cn(
-            'flex items-center justify-between gap-3 border-2 border-text bg-surface-high p-3 shadow-card',
+            'flex items-center justify-between gap-3 border-2 border-text bg-surface-high p-3 shadow-raised',
             // The class is only added when it ends: the animation runs once at that moment.
             finished && 'animate-nudge',
           )}
@@ -125,7 +125,12 @@ export function RestTimer({
             </p>
           </div>
           <div className="flex gap-2">
-            {!finished && <Button onClick={onAdd}>{t.workout.rest.add15}</Button>}
+            {!finished && (
+              // normal-case: "+15s", not "+15S".
+              <Button className="normal-case" onClick={onAdd}>
+                {t.workout.rest.add15}
+              </Button>
+            )}
             <Button variant={finished ? 'secondary' : 'ghost'} onClick={onDismiss}>
               {finished ? t.workout.rest.ok : t.workout.rest.skip}
             </Button>

@@ -23,7 +23,7 @@ export function TextField({
   // useId generates a unique id to link the <label> to the field (accessibility).
   const id = useId()
   const classes =
-    'w-full rounded-sm border-2 border-line-strong bg-background px-3 py-2 text-text placeholder:text-muted focus:border-text'
+    'w-full resize-none rounded-sm border-2 border-line-strong bg-background px-3 py-2 text-text placeholder:text-muted focus:border-text'
 
   return (
     <div className="flex flex-col gap-2">

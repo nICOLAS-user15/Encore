@@ -7,8 +7,8 @@ import {
 } from '../../db/types'
 import { useI18n } from '../../i18n/context'
 import { MAX_NAME_LENGTH } from '../../lib/text'
-import { cn } from '../../lib/cn'
 import { Button } from '../../ui/Button'
+import { ChoiceButton } from '../../ui/ChoiceButton'
 import { TextField } from '../../ui/TextField'
 import type { NewExerciseInput } from './exerciseActions'
 
@@ -125,16 +125,8 @@ type ChoiceProps = {
 
 function Choice({ active, onClick, children }: ChoiceProps) {
   return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        'min-h-12 rounded-sm border-2 px-4 text-sm font-semibold tracking-wide uppercase',
-        active ? 'border-text bg-text text-background' : 'border-line-strong text-muted',
-      )}
-    >
+    <ChoiceButton selected={active} onClick={onClick} className="px-4">
       {children}
-    </button>
+    </ChoiceButton>
   )
 }

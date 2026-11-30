@@ -87,11 +87,13 @@ export function WorkoutTimer({
       </div>
       {state === 'notStarted' ? (
         <div className="grid grid-cols-2 gap-2">
+          {/* Short on screen (two columns at 320px), full for screen readers. */}
           <Button
             variant={emphasizeStart ? 'primary' : 'secondary'}
+            aria-label={t.workout.timer.start}
             onClick={() => void run(() => startWorkoutTimer(db, workout.id))}
           >
-            {t.workout.timer.start}
+            {t.workout.timer.startShort}
           </Button>
           <Button onClick={onRest}>{t.workout.timer.rest}</Button>
         </div>
@@ -117,9 +119,10 @@ export function WorkoutTimer({
           <Button
             variant={emphasizeFinish ? 'primary' : 'secondary'}
             className={cn(state === 'stopped' && 'col-span-2')}
+            aria-label={t.workout.finish}
             onClick={onFinish}
           >
-            {t.workout.finish}
+            {t.workout.finishShort}
           </Button>
         </div>
       )}

@@ -87,10 +87,10 @@ export const en: Messages = {
     continue: 'Resume',
     continueTo: (name) => `Resume workout ${name}`,
     backToWorkout: (name) => `Back to workout ${name}`,
-    noRoutinesTitle: 'No workout in progress',
+    noRoutinesTitle: 'Build your first workout',
     noRoutinesDescription:
-      'Start a free workout, or load your routines in the Routines tab.',
-    seeRoutines: 'See routines',
+      'Create a routine with its exercises, sets and rep range. Or start a free workout and pick the exercises as you go.',
+    seeRoutines: 'Create a routine',
     backupReminder: (days) =>
       days === null
         ? 'You have no backup yet. Your workouts live only on this device.'
@@ -106,6 +106,7 @@ export const en: Messages = {
     emptyDescription: 'Add the first exercise to start logging sets.',
     addExercise: '+ Add exercise',
     finish: 'Finish workout',
+    finishShort: 'Finish',
     progress: (done, total) => `Workout progress: ${done} of ${total} sets`,
     setDeleted: 'Set deleted',
     exerciseRemoved: 'Exercise removed',
@@ -115,11 +116,12 @@ export const en: Messages = {
     previousSet: (summary) => `Last: ${summary}`,
     previousSetLabel: (summary) => `last time ${summary}`,
     addSet: '+ Set',
-    addEncore: '+ Encore',
-    encore: 'Encore',
+    forExercise: (action, exercise) => `${action}: ${exercise}`,
+    addEncore: '+ Extra',
+    encore: 'Extra',
     addWarmup: '+ Warm-up',
     warmup: 'Warm-up',
-    warmupShort: 'WU',
+    warmupShort: 'Warm.',
     removeExercise: 'Remove exercise',
     moreOptions: (name) => `More options: ${name}`,
     rir: {
@@ -144,8 +146,8 @@ export const en: Messages = {
       previous: (note) => `Previous note: ${note}`,
     },
     editSet: (label, details) => `Edit set ${label}: ${details}`,
-    completeSet: (label) => `Complete set ${label}`,
-    undoSet: (label) => `Undo set ${label}`,
+    completeSet: (label, exercise) => `Complete set ${label} of ${exercise}`,
+    undoSet: (label, exercise) => `Undo set ${label} of ${exercise}`,
     setTitle: (name, n) => `${name} · Set ${n}`,
     warmupTitle: (name) => `${name} · Warm-up`,
     weight: 'Weight',
@@ -175,6 +177,7 @@ export const en: Messages = {
     timer: {
       label: 'Timer',
       start: 'Start timer',
+      startShort: 'Start',
       notStarted: 'Timer not started',
       running: 'Timer running',
       stopped: 'Timer stopped',
@@ -451,6 +454,10 @@ export const en: Messages = {
           ? 'Same volume as last time.'
           : `${percent > 0 ? '+' : '−'}${Math.abs(percent)}% volume compared with last time.`,
       firstTime: 'First time with this workout: now you have a mark to beat.',
+      progressed: (n, total) =>
+        n === 0
+          ? `None of the ${total} exercises moved forward this time.`
+          : `${n} of ${total} ${total === 1 ? 'exercise' : 'exercises'} moved forward since last time.`,
     },
   },
   settings: {

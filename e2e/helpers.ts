@@ -50,7 +50,7 @@ export async function logOneSet(
   await editor.getByRole('textbox', { name: 'Repetições' }).fill(String(reps))
   await editor.getByRole('button', { name: 'Concluir série', exact: true }).click()
 
-  await expect(page.getByRole('button', { name: 'Desfazer série 1' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Desfazer série 1 de / })).toBeVisible()
 }
 
 /** Finishes the open workout (with the confirmation) and lands on its history detail. */

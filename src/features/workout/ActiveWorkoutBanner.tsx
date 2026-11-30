@@ -25,14 +25,14 @@ export function ActiveWorkoutBanner({ info }: { info: ActiveWorkoutInfo }) {
       <Link
         to={`/treino/${workout.id}`}
         aria-label={t.workout.backToWorkout(name)}
-        className="flex items-center justify-between gap-3 border-2 border-text bg-surface-high p-3 shadow-card active:bg-background"
+        className="flex items-center justify-between gap-3 border-2 border-text bg-surface-high p-3 shadow-raised active:bg-background"
       >
         <span className="min-w-0">
           <span className="flex items-center gap-2 text-xs font-semibold tracking-widest text-muted uppercase">
             {/* A slow breathing red dot: "alive", something is happening right now. */}
             <span
               aria-hidden="true"
-              className="size-2 animate-pulse-glow rounded-full bg-accent-bright"
+              className="size-2 animate-pulse-glow rounded-sm bg-accent-bright"
             />
             {t.workout.inProgress}
           </span>

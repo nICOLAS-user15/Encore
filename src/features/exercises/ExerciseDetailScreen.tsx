@@ -19,6 +19,7 @@ import { ScreenHeader } from '../../ui/ScreenHeader'
 import { Sheet } from '../../ui/Sheet'
 import { SkeletonList } from '../../ui/Skeleton'
 import { useAction, useToast } from '../../ui/toastContext'
+import { RecordBadge } from '../records/RecordBadge'
 import {
   deleteCustomExercise,
   routinesUsingExercise,
@@ -76,6 +77,14 @@ export function ExerciseDetailScreen() {
   const loaded = sessions.some((session) => session.topSet.weightKg > 0)
   const charted = inPeriod(sessions, (session) => session.date, period, now)
   // With 2+ sessions overall, fewer in the period is the period's fault, not "train more".
+  // Dates under the charts' ends: a line of points says nothing about time without them.
+  const chartEnds: [string, string] | undefined =
+    charted.length >= 2
+      ? [
+          format.workoutDate(charted[0].date),
+          format.workoutDate(charted[charted.length - 1].date),
+        ]
+      : undefined
   const chartEmpty =
     sessions.length >= 2 ? t.common.period.tooFew : t.exercises.detail.needMore
 
@@ -103,12 +112,14 @@ export function ExerciseDetailScreen() {
                   values={charted.map((session) => session.oneRepMax)}
                   formatValue={kg}
                   emptyText={chartEmpty}
+                  ends={chartEnds}
                 />
                 <ChartCard
                   title={t.exercises.detail.weightChart}
                   values={charted.map((session) => session.topSet.weightKg)}
                   formatValue={kg}
                   emptyText={chartEmpty}
+                  ends={chartEnds}
                 />
               </>
             ) : (
@@ -117,6 +128,7 @@ export function ExerciseDetailScreen() {
                 values={charted.map((session) => session.maxReps)}
                 formatValue={String}
                 emptyText={chartEmpty}
+                ends={chartEnds}
               />
             )}
             <SessionList sessions={sessions} kg={kg} />
@@ -138,8 +150,10 @@ function BestsCard({ sessions, kg }: SessionsProps) {
   const bestOneRepMax = Math.max(...sessions.map((session) => session.oneRepMax))
   return (
     <Card>
-      <h2 className="mb-2 text-xs font-semibold tracking-widest text-muted uppercase">
+      {/* The PR badge marks both values as records (one red number made the other look less so). */}
+      <h2 className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-widest text-muted uppercase">
         {t.exercises.detail.records}
+        <RecordBadge />
       </h2>
       <dl className="grid grid-cols-2 gap-3">
         <div>
@@ -150,7 +164,7 @@ function BestsCard({ sessions, kg }: SessionsProps) {
         </div>
         <div>
           <dt className="text-sm text-muted">{t.exercises.detail.bestOneRepMax}</dt>
-          <dd className="font-display text-3xl font-bold text-accent-bright tabular-nums">
+          <dd className="font-display text-3xl font-bold tabular-nums">
             <AnimatedNumber value={bestOneRepMax} format={kg} />
           </dd>
         </div>
@@ -165,9 +179,11 @@ type ChartCardProps = {
   formatValue: (value: number) => string
   /** Shown instead of the chart with fewer than 2 points. */
   emptyText: string
+  /** First and last session dates, under the chart. */
+  ends?: [string, string]
 }
 
-function ChartCard({ title, values, formatValue, emptyText }: ChartCardProps) {
+function ChartCard({ title, values, formatValue, emptyText, ends }: ChartCardProps) {
   const { t } = useI18n()
   return (
     <Card className="flex flex-col gap-3">
@@ -180,6 +196,9 @@ function ChartCard({ title, values, formatValue, emptyText }: ChartCardProps) {
         <LineChart
           values={values}
           formatValue={formatValue}
+          ends={ends}
+          // The top of an exercise chart is a personal record: the only red point.
+          highlightMax
           label={t.exercises.detail.chartSummary(
             title,
             formatValue(values[0]),

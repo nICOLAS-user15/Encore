@@ -38,11 +38,11 @@ describe('from workout to history', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Upper A/ }))
     // Each exercise has its own "set 1": [0] is the first exercise's (Bench Press).
     fireEvent.click(
-      (await screen.findAllByRole('button', { name: 'Concluir série 1' }))[0],
+      (await screen.findAllByRole('button', { name: /^Concluir série 1 de / }))[0],
     )
-    await screen.findByRole('button', { name: 'Desfazer série 1' })
-    fireEvent.click(screen.getAllByRole('button', { name: 'Concluir série 2' })[0])
-    await screen.findByRole('button', { name: 'Desfazer série 2' })
+    await screen.findByRole('button', { name: /^Desfazer série 1 de / })
+    fireEvent.click(screen.getAllByRole('button', { name: /^Concluir série 2 de / })[0])
+    await screen.findByRole('button', { name: /^Desfazer série 2 de / })
 
     // Finish (with confirmation).
     fireEvent.click(screen.getByRole('button', { name: 'Finalizar treino' }))
@@ -220,7 +220,7 @@ describe('correcting a finished workout', () => {
   it('a note can be added to an exercise and then edited by tapping it', async () => {
     renderDetail((await finishBench(1)).id)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Anotar' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Anotar:/ }))
     const editor = await screen.findByRole('dialog', {
       name: 'Nota · Supino reto com barra',
     })
@@ -234,7 +234,7 @@ describe('correcting a finished workout', () => {
         name: 'Editar nota de Supino reto com barra: banco na posição 4',
       }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Editar nota' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Editar nota:/ })).toBeInTheDocument()
   })
 })
 
@@ -243,9 +243,9 @@ describe('post-workout summary', () => {
     const router = renderAt('/treino')
     fireEvent.click(await screen.findByRole('button', { name: /Upper A/ }))
     fireEvent.click(
-      (await screen.findAllByRole('button', { name: 'Concluir série 1' }))[0],
+      (await screen.findAllByRole('button', { name: /^Concluir série 1 de / }))[0],
     )
-    await screen.findByRole('button', { name: 'Desfazer série 1' })
+    await screen.findByRole('button', { name: /^Desfazer série 1 de / })
     fireEvent.click(screen.getByRole('button', { name: 'Finalizar treino' }))
     const dialog = await screen.findByRole('dialog', { name: 'Finalizar treino?' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Finalizar' }))

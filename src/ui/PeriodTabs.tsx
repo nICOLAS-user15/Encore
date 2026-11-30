@@ -1,6 +1,6 @@
 import { useI18n } from '../i18n/context'
-import { cn } from '../lib/cn'
 import { PERIODS, type Period } from '../lib/period'
+import { ChoiceButton } from './ChoiceButton'
 
 type PeriodTabsProps = {
   value: Period
@@ -17,21 +17,19 @@ export function PeriodTabs({ value, onChange }: PeriodTabsProps) {
       className="grid grid-cols-3 gap-1"
     >
       {PERIODS.map((period) => (
-        <button
+        <ChoiceButton
           key={period}
-          type="button"
-          aria-pressed={value === period}
-          aria-label={t.common.period.names[period]}
+          selected={value === period}
+          // The accessible name keeps the visible abbreviation ("3M: Últimos 3 meses").
+          label={
+            t.common.period.short[period] === t.common.period.names[period]
+              ? undefined
+              : `${t.common.period.short[period]}: ${t.common.period.names[period]}`
+          }
           onClick={() => onChange(period)}
-          className={cn(
-            'min-h-12 rounded-sm border-2 font-display text-lg font-semibold uppercase',
-            value === period
-              ? 'border-text bg-text text-background'
-              : 'border-line-strong text-muted',
-          )}
         >
           {t.common.period.short[period]}
-        </button>
+        </ChoiceButton>
       ))}
     </div>
   )

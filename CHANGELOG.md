@@ -25,6 +25,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- Cleaner workout screen: the next set stands out and finished sets step back, loads never break across lines on small phones, the timer buttons fit, and titles are no longer cut off.
+- Red is now only for the main action and records: the progress bar, chart lines and focused fields are no longer red, and a chart's one red point is your record. Charts also show their first and last dates.
+- The summary after a workout leads with your progress (records, and how many exercises moved forward) instead of the volume change, which used to read like a bad day after a load increase.
+- A new install opens on "Build your first workout" with a button to create a routine; an empty free workout points to adding an exercise.
+- The extra set is now called "Extra" and the warm-up label reads "Aquec." (Portuguese) / "Warm." (English).
+- Screen readers: each set's buttons and "+ Set" say which exercise they belong to, and notices are announced on iPhone too.
 - The site now enforces its security policy: the app loads nothing from other sites and cannot send your data anywhere.
 - "Last time" now comes from the same routine: an exercise in both Upper A (heavy) and Upper B (light) no longer fills one day with the other's numbers. The pre-filled sets, the "last time" lines, the suggestion and the plateau check all follow it.
 - Load suggestions are more realistic: the load only goes up when all planned sets reached the top of the range; two sessions in a row under the range suggest lowering the load one step; right after a deload it suggests going back to the load from before; and bodyweight exercises with added load progress in 2.5 kg steps.

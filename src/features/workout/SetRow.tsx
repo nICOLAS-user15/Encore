@@ -7,7 +7,7 @@ import { RecordBadge } from '../records/RecordBadge'
 
 type SetRowProps = {
   set: SetEntry
-  /** Label on the left: set number (1, 2, 3...) or "AQ" for warm-up. */
+  /** Label on the left: set number (1, 2, 3...) or "Aquec." for warm-up. */
   label: number | string
   /** Exercise name, only for the button's accessible name. */
   exerciseName: string
@@ -64,17 +64,26 @@ export function SetRow({
         )}
         className={cn(
           // transition-colors: the "next" highlight moves from one set to the other smoothly.
-          'flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-sm border-2 bg-background px-3 text-left transition-colors duration-200 active:border-text',
-          isNext ? 'border-text' : 'border-line-strong',
+          'flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-sm border-2 px-3 text-left transition-colors duration-200 active:border-text',
+          // The next set is THE thing to look at mid-set: a lighter surface, catching light.
+          isNext
+            ? 'border-text bg-surface-high shadow-edge'
+            : 'border-line-strong bg-background',
         )}
       >
-        <span className="w-6 shrink-0 font-display text-lg font-semibold text-muted tabular-nums">
+        <span
+          className={cn(
+            'shrink-0 font-display font-semibold text-muted tabular-nums',
+            warmup ? 'w-12 text-sm' : 'w-6 text-lg',
+          )}
+        >
           {label}
         </span>
         <span className="flex min-w-0 flex-col">
           <span
             className={cn(
-              'font-display leading-tight font-bold tabular-nums',
+              // Never wraps ("100 kg ×" on one line, "7" on the next, at 320px).
+              'font-display leading-tight font-bold whitespace-nowrap tabular-nums',
               // Smaller warm-up: the eye goes straight to the working sets.
               warmup ? 'text-xl' : 'text-2xl',
               // Warm-up and completed sets in a dimmed tone.
@@ -87,35 +96,43 @@ export function SetRow({
             {set.reps}
             {rir && <span className="text-base font-semibold text-muted"> · {rir}</span>}
           </span>
-          {previous && (
-            <span className="text-xs text-muted tabular-nums">
-              {t.workout.previousSet(format.set(previous.weightKg, previous.reps))}
+          {/* Second line: last time's set and the badges (beside the numbers they made
+              the numbers wrap on narrow phones). */}
+          {(previous || isRecord || set.type === 'encore') && (
+            <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted tabular-nums">
+              {previous && (
+                <span>
+                  {t.workout.previousSet(format.set(previous.weightKg, previous.reps))}
+                </span>
+              )}
+              {isRecord && <RecordBadge />}
+              {set.type === 'encore' && (
+                <span className="border-2 border-line px-1.5 font-bold tracking-wider uppercase">
+                  {t.workout.encore}
+                </span>
+              )}
             </span>
           )}
         </span>
-        {(isRecord || set.type === 'encore') && (
-          <span className="ml-auto flex shrink-0 items-center gap-1.5">
-            {isRecord && <RecordBadge />}
-            {set.type === 'encore' && (
-              <span className="border-2 border-line px-1.5 text-xs font-bold tracking-wider text-muted uppercase">
-                {t.workout.encore}
-              </span>
-            )}
-          </span>
-        )}
       </button>
       <button
         type="button"
         onClick={handleToggle}
         aria-pressed={completed}
-        aria-label={completed ? t.workout.undoSet(label) : t.workout.completeSet(label)}
+        // With the exercise in the name: a routine has five "set 1" buttons.
+        aria-label={
+          completed
+            ? t.workout.undoSet(label, exerciseName)
+            : t.workout.completeSet(label, exerciseName)
+        }
         className={cn(
           // active:scale-90: the button sinks under the finger (confirms the tap registered).
           'flex size-14 shrink-0 items-center justify-center rounded-sm border-2 transition-transform duration-75 active:scale-90 [&>svg]:size-7',
           // The class is added when the set becomes "completed" after the tap: stamps once.
           completed && justTapped && 'animate-stamp',
-          // Completed = inverted colors. No accent: it is reserved for PRs.
-          completed && 'border-text bg-text text-background',
+          // Completed = filled but quiet: done sets are behind you, the next one is not.
+          // (A solid light block used to be the loudest thing on the screen.) No accent.
+          completed && 'border-line-strong bg-surface-high text-text',
           // Next: ✓ with light border and icon, inviting the tap.
           !completed &&
             (isNext ? 'border-text text-text' : 'border-line-strong text-muted'),

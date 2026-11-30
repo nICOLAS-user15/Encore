@@ -11,6 +11,7 @@ import { ConfirmSheet } from '../../ui/ConfirmSheet'
 import { EmptyState } from '../../ui/EmptyState'
 import { CalendarIcon } from '../../ui/icons'
 import { ScreenHeader } from '../../ui/ScreenHeader'
+import { SkeletonList } from '../../ui/Skeleton'
 import { useAction, useToast } from '../../ui/toastContext'
 import { useSingleFlight } from '../../ui/useSingleFlight'
 import { useExerciseMap } from '../exercises/useExerciseMap'
@@ -71,7 +72,15 @@ export function WorkoutDetailScreen() {
   const { showUndo } = useToast()
 
   if (summary === undefined || !exerciseMap) {
-    return <ScreenHeader title={t.history.title} /> // loading
+    // Loading: a skeleton, not "Histórico" flashing before the routine's name.
+    return (
+      <>
+        <ScreenHeader title="" />
+        <div className="px-4 py-6">
+          <SkeletonList />
+        </div>
+      </>
+    )
   }
 
   if (summary === null) {
@@ -150,12 +159,15 @@ export function WorkoutDetailScreen() {
         eyebrow={`${format.workoutDate(workout.startedAt)} · ${format.time(workout.startedAt)}`}
       />
       <div className="flex flex-col gap-4 px-4 py-4">
-        {justFinished && <FinishedBanner summary={summary} />}
+        {justFinished && (
+          <FinishedBanner summary={summary} records={recordIds?.size ?? 0} />
+        )}
         <Card>
           <SummaryStats summary={summary} />
         </Card>
-        {recordIds && recordIds.size > 0 && (
-          <p className="flex items-center gap-2 font-display text-lg font-semibold tracking-wide text-accent-bright uppercase">
+        {/* Right after finishing, the summary above already leads with the records. */}
+        {!justFinished && recordIds && recordIds.size > 0 && (
+          <p className="flex items-center gap-2 font-display text-lg font-semibold tracking-wide uppercase">
             <RecordBadge />
             {t.records.inWorkout(recordIds.size)}
           </p>
@@ -237,7 +249,13 @@ export function WorkoutDetailScreen() {
                 >
                   {t.workout.addSet}
                 </Button>
-                <Button onClick={() => setNoteExerciseId(group.exerciseId)}>
+                <Button
+                  aria-label={t.workout.forExercise(
+                    note ? t.workout.note.edit : t.workout.note.add,
+                    name,
+                  )}
+                  onClick={() => setNoteExerciseId(group.exerciseId)}
+                >
                   {note ? t.workout.note.edit : t.workout.note.add}
                 </Button>
               </div>

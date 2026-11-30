@@ -144,9 +144,8 @@ function TrendCard({ entries, now }: { entries: BodyWeight[]; now: number }) {
   const { t, format } = useI18n()
   // Daily weigh-ins: 3 months is the useful view; a year or everything on demand.
   const [period, setPeriod] = useState<Period>('3m')
-  const values = inPeriod(entries, (entry) => entry.measuredAt, period, now).map(
-    (entry) => entry.weightKg,
-  )
+  const shown = inPeriod(entries, (entry) => entry.measuredAt, period, now)
+  const values = shown.map((entry) => entry.weightKg)
   const kg = (value: number) => `${format.decimal(value)} ${t.common.kg}`
 
   return (
@@ -161,6 +160,10 @@ function TrendCard({ entries, now }: { entries: BodyWeight[]; now: number }) {
         <LineChart
           values={values}
           formatValue={kg}
+          ends={[
+            format.workoutDate(shown[0].measuredAt),
+            format.workoutDate(shown[shown.length - 1].measuredAt),
+          ]}
           label={t.bodyWeight.chartSummary(
             kg(values[0]),
             kg(values[values.length - 1]),

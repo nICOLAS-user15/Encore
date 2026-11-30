@@ -27,7 +27,7 @@ export function WorkoutProgress({ done, total }: WorkoutProgressProps) {
       className="h-1 bg-line"
     >
       <div
-        className="h-full bg-accent-bright shadow-glow transition-[width] duration-300 ease-out"
+        className="h-full bg-text transition-[width] duration-300 ease-out"
         style={{ width: `${percent}%` }}
       />
     </div>

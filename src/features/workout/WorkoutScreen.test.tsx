@@ -74,7 +74,7 @@ describe('Workout tab', () => {
     const timer = await screen.findByRole('timer', { name: 'Descanso' })
     expect(within(timer).getByText('1:30')).toBeInTheDocument()
     expect(
-      await screen.findByRole('button', { name: 'Desfazer série 1' }),
+      await screen.findByRole('button', { name: /^Desfazer série 1 de / }),
     ).toHaveAttribute('aria-pressed', 'true')
   })
 
@@ -84,7 +84,7 @@ describe('Workout tab', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Upper A/ }))
 
     const [firstCheck] = await screen.findAllByRole('button', {
-      name: 'Concluir série 1',
+      name: /^Concluir série 1 de /,
     })
     // Only one set in the whole workout is "the next".
     const current = () => document.querySelectorAll('[aria-current="step"]')
@@ -94,7 +94,7 @@ describe('Workout tab', () => {
     fireEvent.click(firstCheck)
 
     const [secondCheck] = await screen.findAllByRole('button', {
-      name: 'Concluir série 2',
+      name: /^Concluir série 2 de /,
     })
     await waitFor(() =>
       expect(secondCheck.closest('li')).toHaveAttribute('aria-current', 'step'),
@@ -190,7 +190,7 @@ describe('finish confirmation', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Upper A/ }))
     const [firstCheck] = await screen.findAllByRole('button', { name: /^Concluir série/ })
     fireEvent.click(firstCheck)
-    await screen.findByRole('button', { name: 'Desfazer série 1' })
+    await screen.findByRole('button', { name: /^Desfazer série 1 de / })
 
     const dialog = await openFinishDialog()
 
@@ -213,8 +213,8 @@ describe('finish confirmation', () => {
     fireEvent.click(
       await within(picker).findByRole('button', { name: /Supino reto com barra/ }),
     )
-    fireEvent.click(await screen.findByRole('button', { name: 'Concluir série 1' }))
-    await screen.findByRole('button', { name: 'Desfazer série 1' })
+    fireEvent.click(await screen.findByRole('button', { name: /^Concluir série 1 de / }))
+    await screen.findByRole('button', { name: /^Desfazer série 1 de / })
 
     const dialog = await openFinishDialog()
 
@@ -362,13 +362,15 @@ describe('sets: undo and double taps', () => {
     try {
       fireEvent.click(firstCheck)
       fireEvent.click(firstCheck)
-      const undo = (await screen.findAllByRole('button', { name: 'Desfazer série 1' }))[0]
+      const undo = (
+        await screen.findAllByRole('button', { name: /^Desfazer série 1 de / })
+      )[0]
       // A tap right after completing is still the same double tap: ignored.
       fireEvent.click(undo)
 
       await new Promise((resolve) => setTimeout(resolve, 100))
       expect(
-        (await screen.findAllByRole('button', { name: 'Desfazer série 1' }))[0],
+        (await screen.findAllByRole('button', { name: /^Desfazer série 1 de / }))[0],
       ).toBeInTheDocument()
       const completed = await db.setEntries
         .filter((set) => set.completedAt !== null)
@@ -386,7 +388,7 @@ describe('rest per exercise', () => {
     renderAt('/treino')
     fireEvent.click(await screen.findByRole('button', { name: /Upper A/ }))
     const [firstCheck] = await screen.findAllByRole('button', {
-      name: 'Concluir série 1',
+      name: /^Concluir série 1 de /,
     })
     fireEvent.click(firstCheck)
     return screen.findByRole('timer', { name: 'Descanso' })
@@ -500,7 +502,7 @@ describe('reps in reserve', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Upper A/ }))
 
     fireEvent.click(
-      (await screen.findAllByRole('button', { name: 'Concluir série 1' }))[0],
+      (await screen.findAllByRole('button', { name: /^Concluir série 1 de / }))[0],
     )
 
     const question = await screen.findByRole('group', { name: 'Quantas reps sobraram?' })

@@ -2,8 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Navigate, useLocation, useParams } from 'react-router'
 import { justFinishedState } from '../../app/routeHandle'
 import { db } from '../../db/db'
-import { useI18n } from '../../i18n/context'
 import { ScreenHeader } from '../../ui/ScreenHeader'
+import { SkeletonList } from '../../ui/Skeleton'
 import { ActiveWorkout } from './ActiveWorkout'
 
 /**
@@ -17,7 +17,6 @@ import { ActiveWorkout } from './ActiveWorkout'
  */
 export function ActiveWorkoutScreen() {
   const { workoutId = '' } = useParams()
-  const { t } = useI18n()
   const location = useLocation()
   // `?? null` separates "does not exist" (null) from "loading" (undefined).
   const workout = useLiveQuery(
@@ -26,7 +25,14 @@ export function ActiveWorkoutScreen() {
   )
 
   if (workout === undefined) {
-    return <ScreenHeader title={t.workout.title} />
+    return (
+      <>
+        <ScreenHeader title="" size="compact" />
+        <div className="px-4 py-6">
+          <SkeletonList />
+        </div>
+      </>
+    )
   }
   if (workout === null || workout.deletedAt !== null) {
     return <Navigate to="/treino" replace />
