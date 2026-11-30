@@ -10,6 +10,8 @@ import { ConfirmSheet } from '../../ui/ConfirmSheet'
 import { EmptyState } from '../../ui/EmptyState'
 import { ListIcon } from '../../ui/icons'
 import { ScreenHeader } from '../../ui/ScreenHeader'
+import { useAction } from '../../ui/toastContext'
+import { useSingleFlight } from '../../ui/useSingleFlight'
 import { SkeletonList } from '../../ui/Skeleton'
 import { useExerciseMap } from '../exercises/useExerciseMap'
 import { SplitSheet } from '../splits/SplitSheet'
@@ -44,6 +46,9 @@ export function RoutinesScreen() {
   // opens on it even before the tabs' selection finishes updating.
   const [editingSplitId, setEditingSplitId] = useState<ID | null>(null)
   const navigate = useNavigate()
+  const run = useAction()
+  // Starting a workout and creating a split ignore a second tap while the first is running.
+  const once = useSingleFlight()
 
   // Name of the workout in progress, for the warning ("Upper A is still in progress").
   const activeName =
@@ -56,7 +61,10 @@ export function RoutinesScreen() {
    * we warn first (see startOrSwitchWorkout).
    */
   async function handleStart(routineId: ID) {
-    const result = await startOrSwitchWorkout(db, routineId)
+    const result = await once(() => run(() => startOrSwitchWorkout(db, routineId)))
+    if (result === undefined) {
+      return // second tap, or the database refused (the toast says so)
+    }
     if (result.status === 'started') {
       navigate(`/treino/${result.workout.id}`)
     } else {
@@ -66,9 +74,16 @@ export function RoutinesScreen() {
 
   /** Creates a split, selects it in the tabs and opens the sheet to name it. */
   async function handleCreateSplit() {
-    const id = await createSplit(db, t.splits.defaultName)
-    await selectSplit(id)
-    setEditingSplitId(id)
+    const id = await once(() =>
+      run(async () => {
+        const created = await createSplit(db, t.splits.defaultName)
+        await selectSplit(created)
+        return created
+      }),
+    )
+    if (id !== undefined) {
+      setEditingSplitId(id)
+    }
   }
 
   /** Opens the blank editor for a new routine in the chosen split (only exists after "Salvar"). */

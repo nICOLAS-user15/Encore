@@ -7,6 +7,7 @@ import { ConfirmSheet } from '../../ui/ConfirmSheet'
 import { ArrowLeftIcon, ArrowRightIcon } from '../../ui/icons'
 import { Sheet } from '../../ui/Sheet'
 import { TextField } from '../../ui/TextField'
+import { useAction } from '../../ui/toastContext'
 import { deleteSplit, moveSplit, updateSplit } from './splitActions'
 
 type SplitSheetProps = {
@@ -58,11 +59,14 @@ function SplitForm({ split, routineCount, isFirst, isLast, onClose }: SplitFormP
   const [name, setName] = useState(split.name)
   const [notes, setNotes] = useState(split.notes)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  // Every write goes through useAction: a refused write shows a toast instead of failing silently.
+  const run = useAction()
 
   async function handleDelete() {
-    await deleteSplit(db, split.id)
     setConfirmDelete(false)
-    onClose()
+    if ((await run(() => deleteSplit(db, split.id))) !== undefined) {
+      onClose()
+    }
   }
 
   return (
@@ -74,7 +78,7 @@ function SplitForm({ split, routineCount, isFirst, isLast, onClose }: SplitFormP
           setName(value)
           // An empty name is not saved: the split keeps its last valid name.
           if (value.trim() !== '') {
-            void updateSplit(db, split.id, { name: value.trim() })
+            void run(() => updateSplit(db, split.id, { name: value.trim() }))
           }
         }}
       />
@@ -85,7 +89,7 @@ function SplitForm({ split, routineCount, isFirst, isLast, onClose }: SplitFormP
         value={notes}
         onChange={(value) => {
           setNotes(value)
-          void updateSplit(db, split.id, { notes: value })
+          void run(() => updateSplit(db, split.id, { notes: value }))
         }}
       />
 
@@ -93,14 +97,14 @@ function SplitForm({ split, routineCount, isFirst, isLast, onClose }: SplitFormP
         <Button
           disabled={isFirst}
           aria-label={t.splits.moveLeft}
-          onClick={() => void moveSplit(db, split.id, -1)}
+          onClick={() => void run(() => moveSplit(db, split.id, -1))}
         >
           <ArrowLeftIcon className="size-6" />
         </Button>
         <Button
           disabled={isLast}
           aria-label={t.splits.moveRight}
-          onClick={() => void moveSplit(db, split.id, 1)}
+          onClick={() => void run(() => moveSplit(db, split.id, 1))}
         >
           <ArrowRightIcon className="size-6" />
         </Button>

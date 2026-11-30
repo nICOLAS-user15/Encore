@@ -5,6 +5,7 @@ import { cn } from '../../lib/cn'
 import { formatClock } from '../../lib/time'
 import { ScreenHeader } from '../../ui/ScreenHeader'
 import { Section } from '../../ui/Section'
+import { useAction } from '../../ui/toastContext'
 import { BackupSection } from './BackupSection'
 import {
   BAR_WEIGHT_OPTIONS,
@@ -27,8 +28,9 @@ export function SettingsScreen() {
   const { settings } = useSettings()
 
   // Each tap saves immediately (no "Salvar" button); the screen updates via useLiveQuery.
+  const run = useAction()
   const save = (changes: Parameters<typeof updateSettings>[1]) =>
-    void updateSettings(db, changes)
+    void run(() => updateSettings(db, changes))
 
   return (
     <>

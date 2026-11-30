@@ -14,6 +14,7 @@ import { PeriodTabs } from '../../ui/PeriodTabs'
 import { ScreenHeader } from '../../ui/ScreenHeader'
 import { SkeletonList } from '../../ui/Skeleton'
 import { useAction, useToast } from '../../ui/toastContext'
+import { useSingleFlight } from '../../ui/useSingleFlight'
 import { deleteBodyWeight, logBodyWeight, restoreBodyWeight } from './bodyWeightActions'
 import { listBodyWeights } from './bodyWeightQueries'
 import { bodyWeightSummary } from './bodyWeightStats'
@@ -67,9 +68,11 @@ function LogCard({ initialKg }: { initialKg: number }) {
   const run = useAction()
   const { showInfo } = useToast()
   const [weightKg, setWeightKg] = useState(initialKg)
+  // A double tap on "Registrar peso" must not log the weight twice.
+  const once = useSingleFlight()
 
   async function handleLog() {
-    if ((await run(() => logBodyWeight(db, weightKg))) !== undefined) {
+    if ((await once(() => run(() => logBodyWeight(db, weightKg)))) !== undefined) {
       showInfo(t.bodyWeight.logged)
     }
   }

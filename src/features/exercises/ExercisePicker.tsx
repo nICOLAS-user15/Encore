@@ -5,6 +5,8 @@ import { listActiveExercises } from '../../db/queries'
 import type { Exercise } from '../../db/types'
 import { useI18n } from '../../i18n/context'
 import { Sheet } from '../../ui/Sheet'
+import { useAction } from '../../ui/toastContext'
+import { useSingleFlight } from '../../ui/useSingleFlight'
 import { createCustomExercise, type NewExerciseInput } from './exerciseActions'
 import { ExerciseBrowser } from './ExerciseBrowser'
 import { NewExerciseForm } from './NewExerciseForm'
@@ -25,6 +27,8 @@ export function ExercisePicker({ open, onClose, onPick }: ExercisePickerProps) {
   const exercises = useLiveQuery(() => listActiveExercises(db, language), [language])
   // `null` = viewing the list; text = creating a new exercise with this initial name.
   const [creatingName, setCreatingName] = useState<string | null>(null)
+  const run = useAction()
+  const once = useSingleFlight()
 
   function close() {
     setCreatingName(null) // the next opening starts on the list
@@ -32,9 +36,12 @@ export function ExercisePicker({ open, onClose, onPick }: ExercisePickerProps) {
   }
 
   async function handleCreate(input: NewExerciseInput) {
-    const exercise = await createCustomExercise(db, input)
-    setCreatingName(null)
-    onPick(exercise)
+    // A double tap on "Criar e adicionar" must not add the exercise twice.
+    const exercise = await once(() => run(() => createCustomExercise(db, input)))
+    if (exercise !== undefined) {
+      setCreatingName(null)
+      onPick(exercise)
+    }
   }
 
   return (

@@ -257,6 +257,37 @@ describe('backup reminder on the Workout tab', () => {
   })
 })
 
+describe('double taps', () => {
+  it('a double tap on a routine opens the workout once: "Voltar" goes to the list', async () => {
+    await importTestProgram(db)
+    const router = renderAt('/treino')
+
+    const upperA = await screen.findByRole('button', { name: /Upper A/ })
+    fireEvent.click(upperA)
+    fireEvent.click(upperA)
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/treino\/.+/))
+    fireEvent.click(await screen.findByRole('button', { name: 'Voltar' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/treino'))
+  })
+
+  it('a double tap on an exercise in the picker adds it once', async () => {
+    renderAt('/treino')
+    fireEvent.click(await screen.findByRole('button', { name: 'Treino livre' }))
+    fireEvent.click(await screen.findByRole('button', { name: '+ Adicionar exercício' }))
+
+    const picker = await screen.findByRole('dialog', { name: /exercício/i })
+    const [first] = await within(picker).findAllByRole('button', { name: /Supino/ })
+    fireEvent.click(first)
+    fireEvent.click(first)
+
+    await waitFor(async () => expect(await db.setEntries.count()).toBe(1))
+    // Give a late second write the time to land, then check again.
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(await db.setEntries.count()).toBe(1)
+  })
+})
+
 describe('exercise ⋯ menu', () => {
   it('"Remover exercício" asks for confirmation and removes the exercise from the workout', async () => {
     await importTestProgram(db)

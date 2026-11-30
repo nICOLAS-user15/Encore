@@ -171,6 +171,24 @@ describe('correcting a finished workout', () => {
     expect(screen.getByText('440 kg')).toBeInTheDocument() // 30 × 8 + 25 × 8
   })
 
+  it('a double tap on "Excluir" and then "Desfazer" brings the workout back with its sets', async () => {
+    const workout = await finishBench(2)
+    renderDetail(workout.id)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Excluir treino' }))
+    const confirm = await screen.findByRole('dialog', { name: 'Excluir treino?' })
+    const button = within(confirm).getByRole('button', { name: 'Excluir' })
+    fireEvent.click(button)
+    fireEvent.click(button)
+    fireEvent.click(await screen.findByRole('button', { name: 'Desfazer' }))
+
+    await waitFor(async () =>
+      expect((await db.workouts.get(workout.id))?.deletedAt).toBeNull(),
+    )
+    const sets = await listWorkoutSets(db, workout.id)
+    expect(sets).toHaveLength(2)
+  })
+
   it('deleting a set offers "Desfazer", and "+ Série" logs a forgotten one', async () => {
     renderDetail((await finishBench(2)).id)
 

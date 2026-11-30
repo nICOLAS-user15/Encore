@@ -33,7 +33,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         tone: 'info',
         action: {
           label: t.common.undo,
-          run: () => void Promise.resolve(undo()).catch(() => undefined),
+          run: () =>
+            void Promise.resolve(undo()).catch((error: unknown) => {
+              console.error(error)
+              setToast({ id: Date.now(), message: t.common.actionFailed, tone: 'error' })
+            }),
         },
       }),
     [t],

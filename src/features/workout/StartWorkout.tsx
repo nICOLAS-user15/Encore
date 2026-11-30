@@ -14,6 +14,7 @@ import { ArrowRightIcon, BarbellIcon } from '../../ui/icons'
 import { ScreenHeader } from '../../ui/ScreenHeader'
 import { SkeletonList } from '../../ui/Skeleton'
 import { useAction } from '../../ui/toastContext'
+import { useSingleFlight } from '../../ui/useSingleFlight'
 import { listRoutinesWithExercises } from '../routines/routineQueries'
 import { daysSince, needsBackupReminder } from '../settings/backupReminder'
 import { useSettings } from '../settings/useSettings'
@@ -72,9 +73,11 @@ export function StartWorkout() {
   const [blocked, setBlocked] = useState(false)
 
   const run = useAction()
+  // A double tap must not push the same workout screen twice onto the history.
+  const once = useSingleFlight()
 
   async function start(routineId: ID | null) {
-    const result = await run(() => startOrSwitchWorkout(db, routineId))
+    const result = await once(() => run(() => startOrSwitchWorkout(db, routineId)))
     if (result === undefined) {
       return
     }

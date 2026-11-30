@@ -10,6 +10,7 @@ import { EmptyState } from '../../ui/EmptyState'
 import { BarbellIcon } from '../../ui/icons'
 import { ScreenHeader } from '../../ui/ScreenHeader'
 import { useAction, useToast } from '../../ui/toastContext'
+import { useSingleFlight } from '../../ui/useSingleFlight'
 import { ExercisePicker } from '../exercises/ExercisePicker'
 import { useExerciseMap } from '../exercises/useExerciseMap'
 import { restSecondsOf } from '../routines/routineActions'
@@ -61,6 +62,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
   const { t, exerciseName, note } = useI18n()
   const rest = useRest()
   const run = useAction()
+  const once = useSingleFlight()
   const { showUndo } = useToast()
   const { settings } = useSettings()
   const exerciseMap = useExerciseMap()
@@ -186,8 +188,9 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
   }
 
   async function handlePick(exercise: Exercise) {
-    await run(() => addExerciseToWorkout(db, workout.id, exercise.id))
+    // The picker closes first: a second tap on the row has nothing left to hit.
     setPickerOpen(false)
+    await once(() => run(() => addExerciseToWorkout(db, workout.id, exercise.id)))
   }
 
   async function handleConfirm() {

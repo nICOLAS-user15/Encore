@@ -12,6 +12,7 @@ import { EmptyState } from '../../ui/EmptyState'
 import { CalendarIcon } from '../../ui/icons'
 import { ScreenHeader } from '../../ui/ScreenHeader'
 import { useAction, useToast } from '../../ui/toastContext'
+import { useSingleFlight } from '../../ui/useSingleFlight'
 import { useExerciseMap } from '../exercises/useExerciseMap'
 import { RecordBadge } from '../records/RecordBadge'
 import { getWorkoutRecordIds } from '../records/recordsQueries'
@@ -66,6 +67,7 @@ export function WorkoutDetailScreen() {
   // Exercise whose note is open in the editor.
   const [noteExerciseId, setNoteExerciseId] = useState<ID | null>(null)
   const run = useAction()
+  const once = useSingleFlight()
   const { showUndo } = useToast()
 
   if (summary === undefined || !exerciseMap) {
@@ -110,9 +112,11 @@ export function WorkoutDetailScreen() {
   }
 
   async function handleDelete() {
-    const setIds = await run(() => deleteWorkout(db, workout.id))
+    // The sheet closes BEFORE writing and a second tap is ignored: a double tap used to
+    // delete twice, and the second (empty) "Desfazer" brought the workout back without sets.
+    setConfirmOpen(false)
+    const setIds = await once(() => run(() => deleteWorkout(db, workout.id)))
     if (setIds === undefined) {
-      setConfirmOpen(false)
       return
     }
     showUndo(t.history.workoutDeleted, () => restoreWorkout(db, workout.id, setIds))

@@ -37,6 +37,17 @@ describe('Peso corporal', () => {
     expect(await db.bodyWeights.count()).toBe(1)
   })
 
+  it('a double tap on "Registrar peso" logs the weight once', async () => {
+    renderScreen()
+
+    const button = await screen.findByRole('button', { name: 'Registrar peso' })
+    fireEvent.click(button)
+    fireEvent.click(button)
+
+    expect(await screen.findByRole('list', { name: 'Registros' })).toBeInTheDocument()
+    expect(await db.bodyWeights.count()).toBe(1)
+  })
+
   it('the field starts at the last measurement', async () => {
     await logBodyWeight(db, 80, Date.now() - 86_400_000)
     await logBodyWeight(db, 81.5)
