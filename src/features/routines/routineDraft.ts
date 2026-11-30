@@ -100,18 +100,26 @@ export function moveDraftItem(
   return next
 }
 
-/** Changes one field of an exercise, keeping the rep range consistent (min ≤ max). */
+/**
+ * Changes one field of an exercise. With `keepRange` (the default, and on −/+ taps) the
+ * rep range stays consistent right away: raising the min pushes the max, and vice versa.
+ * While TYPING it is off: typing "10" passes through "1", which must not drag the other
+ * end down; `withValidRange` fixes the range when the sheet closes and on save.
+ */
 export function updateDraftItem(
   items: DraftItem[],
   key: string,
   changes: Partial<DraftItem>,
+  keepRange = true,
 ): DraftItem[] {
   return items.map((item) => {
     if (item.key !== key) {
       return item
     }
     const next = { ...item, ...changes }
-    // The range is never inverted: raising the min pushes the max, and vice versa.
+    if (!keepRange) {
+      return next
+    }
     if (changes.targetRepsMin !== undefined && next.targetRepsMin > next.targetRepsMax) {
       next.targetRepsMax = next.targetRepsMin
     }
@@ -120,4 +128,16 @@ export function updateDraftItem(
     }
     return next
   })
+}
+
+/**
+ * The item with a valid rep range: a max below the min brings the min down to it (the
+ * last thing typed was the max). Applied when the item sheet closes and on save.
+ */
+export function withValidRange<
+  T extends Pick<DraftItem, 'targetRepsMin' | 'targetRepsMax'>,
+>(item: T): T {
+  return item.targetRepsMin > item.targetRepsMax
+    ? { ...item, targetRepsMin: item.targetRepsMax }
+    : item
 }

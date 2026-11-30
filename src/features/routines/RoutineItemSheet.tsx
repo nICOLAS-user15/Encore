@@ -14,7 +14,8 @@ type RoutineItemSheetProps = {
   item: DraftItem | null
   exerciseName: string
   /** Changes exercise fields IN THE DRAFT (nothing goes to the database before "Salvar"). */
-  onChange: (changes: Partial<DraftItem>) => void
+  /** `keepRange: false` while typing a rep bound (see `updateDraftItem`). */
+  onChange: (changes: Partial<DraftItem>, keepRange?: boolean) => void
   /** Removes the exercise from the draft. */
   onRemove: () => void
   onClose: () => void
@@ -69,14 +70,18 @@ function RoutineItemForm({ item, onChange, onRemove, onClose }: RoutineItemFormP
           min={1}
           max={100}
           value={item.targetRepsMin}
-          onChange={(targetRepsMin) => onChange({ targetRepsMin })}
+          onChange={(targetRepsMin, source) =>
+            onChange({ targetRepsMin }, source === 'step')
+          }
         />
         <NumberStepper
           label={t.routines.repsMax}
           min={1}
           max={100}
           value={item.targetRepsMax}
-          onChange={(targetRepsMax) => onChange({ targetRepsMax })}
+          onChange={(targetRepsMax, source) =>
+            onChange({ targetRepsMax }, source === 'step')
+          }
         />
       </div>
       <div className="flex flex-col gap-2">

@@ -18,6 +18,7 @@ import { ArrowDownIcon, ArrowUpIcon, ListIcon } from '../../ui/icons'
 import { ScreenHeader } from '../../ui/ScreenHeader'
 import { Section } from '../../ui/Section'
 import { TextField } from '../../ui/TextField'
+import { useAction } from '../../ui/toastContext'
 import { ExercisePicker } from '../exercises/ExercisePicker'
 import { useExerciseMap } from '../exercises/useExerciseMap'
 import { SplitTabs } from '../splits/SplitTabs'
@@ -30,6 +31,7 @@ import {
   moveDraftItem,
   newDraftItem,
   updateDraftItem,
+  withValidRange,
   type RoutineDraft,
 } from './routineDraft'
 import { RoutineItemSheet } from './RoutineItemSheet'
@@ -137,6 +139,7 @@ function RoutineEditorForm({
 }: RoutineEditorFormProps) {
   const { t, format, exerciseName } = useI18n()
   const navigate = useNavigate()
+  const run = useAction()
   const { select: selectSplit } = useSplits()
   const isNew = routineId === null
 
@@ -219,7 +222,15 @@ function RoutineEditorForm({
     if (routineId === null) {
       return
     }
-    await deleteRoutine(db, routineId)
+    // The sheet closes first (a second tap has nothing to hit); a refused write shows a toast.
+    setConfirmDelete(false)
+    const deleted = await run(async () => {
+      await deleteRoutine(db, routineId)
+      return true
+    })
+    if (!deleted) {
+      return
+    }
     allowLeave.current = true
     navigate('/rotinas', { replace: true })
   }
@@ -366,15 +377,23 @@ function RoutineEditorForm({
       <RoutineItemSheet
         item={editingItem}
         exerciseName={editingItem ? nameOf(editingItem.exerciseId) : ''}
-        onChange={(changes) =>
+        onChange={(changes, keepRange) =>
           editingKey !== null &&
-          change({ items: updateDraftItem(draft.items, editingKey, changes) })
+          change({ items: updateDraftItem(draft.items, editingKey, changes, keepRange) })
         }
         onRemove={() => {
           change({ items: draft.items.filter((item) => item.key !== editingKey) })
           setEditingKey(null)
         }}
-        onClose={() => setEditingKey(null)}
+        onClose={() => {
+          // Typing may have left max < min: the range is fixed as the sheet closes.
+          change({
+            items: draft.items.map((item) =>
+              item.key === editingKey ? withValidRange(item) : item,
+            ),
+          })
+          setEditingKey(null)
+        }}
       />
 
       <ExercisePicker

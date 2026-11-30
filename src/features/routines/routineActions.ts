@@ -1,7 +1,7 @@
 import type { EncoreDB } from '../../db/db'
 import { createRecord, isActive, softDelete, updateRecord } from '../../db/repository'
 import type { ID, Routine, RoutineExercise } from '../../db/types'
-import { DEFAULT_TARGET, type RoutineDraft } from './routineDraft'
+import { DEFAULT_TARGET, type RoutineDraft, withValidRange } from './routineDraft'
 import { listRoutineExercises } from './routineQueries'
 
 /*
@@ -221,7 +221,8 @@ export async function saveRoutine(
       }
     }
 
-    for (const [position, item] of draft.items.entries()) {
+    // A range typed upside down (max < min) is fixed here too, whatever the screen did.
+    for (const [position, item] of draft.items.map(withValidRange).entries()) {
       const fields = {
         position,
         targetSets: item.targetSets,

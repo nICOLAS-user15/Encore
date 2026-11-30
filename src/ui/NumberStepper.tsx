@@ -7,7 +7,12 @@ type NumberStepperProps = {
   /** Field name, used in the label and for accessibility (e.g. "Carga"). */
   label: string
   value: number
-  onChange: (value: number) => void
+  /**
+   * Every valid value. `source` tells a −/+ tap (`step`) from typing (`typed`): while
+   * typing "10", the field passes through "1", which a caller may not want to act on
+   * (e.g. pushing the other end of a rep range).
+   */
+  onChange: (value: number, source: 'step' | 'typed') => void
   /** How much each tap adds/subtracts. E.g. 2.5 for load, 1 for reps. */
   step?: number
   min?: number
@@ -51,7 +56,7 @@ export function NumberStepper({
     // Leaves typing mode: on iOS tapping the button does not take focus off the field, and the
     // typed text would stay on screen showing a number different from the value.
     setDraft(null)
-    onChange(clamp(value + delta))
+    onChange(clamp(value + delta), 'step')
   }
 
   function handleTyping(text: string) {
@@ -62,7 +67,7 @@ export function NumberStepper({
     // Invalid (or empty) text changes nothing: the last number stays.
     const parsed = parseDecimal(text)
     if (parsed !== null) {
-      onChange(clamp(parsed))
+      onChange(clamp(parsed), 'typed')
     }
   }
 
