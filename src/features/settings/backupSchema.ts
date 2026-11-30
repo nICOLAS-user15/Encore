@@ -8,14 +8,16 @@ import {
   type LoadedEquipment,
 } from '../../db/types'
 import { LEGACY_SPLIT_ID } from '../../db/migrations/v3'
-import { withExerciseNote } from '../workout/workoutStats'
+import { cleanExerciseNote } from '../workout/workoutStats'
 
 /*
  * Validation of the rows of a backup file. The file comes from outside (it may be
  * old, hand-edited or from someone else) and goes straight into IndexedDB, so
- * each row is checked and COPIED field by field: unknown fields are
- * dropped and a field with the wrong type rejects the whole file. That way a
- * bad file never leaves broken data written (the app would freeze on every open).
+ * each row is checked and COPIED field by field: unknown fields are dropped, and a field
+ * with the wrong type OR an absurd value (a date in the year 300000, a 1e8-set routine,
+ * an id like "__proto__" or "a/b") rejects the whole file. That way a bad file never
+ * leaves broken data written (a screen that crashes on every open, a frozen app).
+ * Long text is the one exception: it is cut, not rejected (see `text`).
  */
 
 export const BACKUP_TABLES = [
@@ -47,9 +49,13 @@ function isRow(value: unknown): value is Row {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+/**
+ * Text, cut at `MAX_TEXT_LENGTH`. Cut and not rejected: a long note saved before the
+ * fields had a limit must never make every backup fail (export checks itself with this).
+ */
 function text(value: unknown, options: { required?: boolean } = {}): string {
-  if (typeof value === 'string' && value.length <= MAX_TEXT_LENGTH) {
-    return value
+  if (typeof value === 'string') {
+    return value.slice(0, MAX_TEXT_LENGTH)
   }
   // Optional field missing (file from an old version): empty text.
   if (value === undefined && !options.required) {
@@ -58,19 +64,65 @@ function text(value: unknown, options: { required?: boolean } = {}): string {
   return fail()
 }
 
+/** Ids the app makes (UUIDs, fixed seed ids, "app-settings"): letters, digits, - and _. */
+const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/
+/** Keys that are special on every JS object: never an id. */
+const RESERVED_IDS = new Set(['__proto__', 'constructor', 'prototype'])
+
+/**
+ * An id. Not only UUIDs (an old backup with another id format must keep restoring), but
+ * nothing that could break a URL (`/treino/<id>`) or act as a special object key.
+ */
 function id(value: unknown): string {
-  const result = text(value, { required: true })
-  return result === '' ? fail() : result
+  return typeof value === 'string' && SAFE_ID.test(value) && !RESERVED_IDS.has(value)
+    ? value
+    : fail()
 }
 
 function num(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fail()
 }
 
-/** Number or `null`; missing (field newer than the file) counts as `null`. */
-function numOrNull(value: unknown): number | null {
-  return value === undefined || value === null ? null : num(value)
+/** A number in [min, max]; `integer` also refuses fractions (reps, sets, positions). */
+function numIn(value: unknown, min: number, max: number, integer = false): number {
+  const result = num(value)
+  return result >= min && result <= max && (!integer || Number.isInteger(result))
+    ? result
+    : fail()
 }
+
+/** `numIn`, or `null` (missing counts as `null`). */
+function numInOrNull(
+  value: unknown,
+  min: number,
+  max: number,
+  integer = false,
+): number | null {
+  return value === undefined || value === null ? null : numIn(value, min, max, integer)
+}
+
+/** A clock may run a bit fast; anything later than this is not a real moment. */
+const FUTURE_TOLERANCE_MS = 2 * 24 * 60 * 60 * 1000
+
+/**
+ * A moment (epoch ms). 0 is allowed (seed rows carry `updatedAt: 0`); the cap is "now"
+ * plus a little: a date in year 300000 is an Invalid Date that crashes every screen
+ * that formats it, and a far-future `updatedAt` would win every later import.
+ */
+function timestamp(value: unknown): number {
+  return numIn(value, 0, Date.now() + FUTURE_TOLERANCE_MS, true)
+}
+
+function timestampOrNull(value: unknown): number | null {
+  return value === undefined || value === null ? null : timestamp(value)
+}
+
+/** Largest load the app handles (kg), in sets, references and the plate calculator. */
+export const MAX_LOAD_KG = 1000
+/** Largest rep count in a set. */
+const MAX_REPS = 1000
+/** Most day notes in one workout (one per exercise: no workout has 200 exercises). */
+const MAX_NOTES_PER_WORKOUT = 200
 
 function oneOf<T extends string>(value: unknown, options: readonly T[]): T {
   return typeof value === 'string' && (options as readonly string[]).includes(value)
@@ -90,9 +142,17 @@ function exerciseNotes(value: unknown): { exerciseNotes?: Record<string, string>
   if (!isRow(value)) {
     return fail()
   }
-  let notes: Record<string, string> = {}
-  for (const [exerciseId, note] of Object.entries(value)) {
-    notes = withExerciseNote(notes, id(exerciseId), text(note, { required: true }))
+  const entries = Object.entries(value)
+  if (entries.length > MAX_NOTES_PER_WORKOUT) {
+    return fail()
+  }
+  // One pass (rebuilding the map per entry made a crafted file freeze the import).
+  const notes: Record<string, string> = {}
+  for (const [exerciseId, note] of entries) {
+    const clean = cleanExerciseNote(text(note, { required: true }))
+    if (clean !== '') {
+      notes[id(exerciseId)] = clean
+    }
   }
   return { exerciseNotes: notes }
 }
@@ -117,15 +177,15 @@ function schedule(value: unknown): { schedule?: Array<string | null> } {
   if (!Array.isArray(value) || value.length !== 7) {
     return fail()
   }
-  return { schedule: value.map((slot) => (slot === null ? null : id(slot))) }
+  return { schedule: value.map((slot: unknown) => (slot === null ? null : id(slot))) }
 }
 
 function base(row: Row): BaseRecord {
   return {
     id: id(row.id),
-    createdAt: num(row.createdAt),
-    updatedAt: num(row.updatedAt),
-    deletedAt: row.deletedAt === null ? null : num(row.deletedAt),
+    createdAt: timestamp(row.createdAt),
+    updatedAt: timestamp(row.updatedAt),
+    deletedAt: row.deletedAt === null ? null : timestamp(row.deletedAt),
   }
 }
 
@@ -150,7 +210,7 @@ function sanitizers(row: Row): Record<BackupTableName, () => BaseRecord> {
       ({
         ...base(row),
         name: text(row.name, { required: true }),
-        order: num(row.order),
+        order: numIn(row.order, 0, 10_000, true),
         notes: text(row.notes),
         ...schedule(row.schedule),
       }) as BaseRecord,
@@ -165,7 +225,7 @@ function sanitizers(row: Row): Record<BackupTableName, () => BaseRecord> {
           row.deletedAt !== null && row.splitId === undefined
             ? LEGACY_SPLIT_ID
             : id(row.splitId),
-        order: num(row.order),
+        order: numIn(row.order, 0, 10_000, true),
         notes: text(row.notes),
       }) as BaseRecord,
     routineExercises: () =>
@@ -173,24 +233,24 @@ function sanitizers(row: Row): Record<BackupTableName, () => BaseRecord> {
         ...base(row),
         routineId: id(row.routineId),
         exerciseId: id(row.exerciseId),
-        position: num(row.position),
-        targetSets: num(row.targetSets),
-        targetRepsMin: num(row.targetRepsMin),
-        targetRepsMax: num(row.targetRepsMax),
-        referenceWeightKg: numOrNull(row.referenceWeightKg),
-        referenceReps: numOrNull(row.referenceReps),
+        position: numIn(row.position, 0, 10_000, true),
+        // The same bounds as the routine editor's steppers.
+        targetSets: numIn(row.targetSets, 1, 20, true),
+        ...repRange(row.targetRepsMin, row.targetRepsMax),
+        referenceWeightKg: numInOrNull(row.referenceWeightKg, 0, MAX_LOAD_KG),
+        referenceReps: numInOrNull(row.referenceReps, 0, MAX_REPS, true),
         notes: text(row.notes),
-        restSeconds: numOrNull(row.restSeconds),
+        restSeconds: numInOrNull(row.restSeconds, 0, 3600, true),
       }) as BaseRecord,
     workouts: () =>
       ({
         ...base(row),
         routineId: row.routineId === null ? null : id(row.routineId),
-        startedAt: num(row.startedAt),
-        endedAt: numOrNull(row.endedAt),
-        timerStartedAt: numOrNull(row.timerStartedAt),
-        timerStoppedAt: numOrNull(row.timerStoppedAt),
-        timerPausedAt: numOrNull(row.timerPausedAt),
+        startedAt: timestamp(row.startedAt),
+        endedAt: timestampOrNull(row.endedAt),
+        timerStartedAt: timestampOrNull(row.timerStartedAt),
+        timerStoppedAt: timestampOrNull(row.timerStoppedAt),
+        timerPausedAt: timestampOrNull(row.timerPausedAt),
         notes: text(row.notes),
         ...exerciseNotes(row.exerciseNotes),
       }) as BaseRecord,
@@ -199,12 +259,12 @@ function sanitizers(row: Row): Record<BackupTableName, () => BaseRecord> {
         ...base(row),
         workoutId: id(row.workoutId),
         exerciseId: id(row.exerciseId),
-        position: num(row.position),
-        weightKg: num(row.weightKg),
-        reps: num(row.reps),
+        position: numIn(row.position, 0, 10_000, true),
+        weightKg: numIn(row.weightKg, 0, MAX_LOAD_KG),
+        reps: numIn(row.reps, 0, MAX_REPS, true),
         type: oneOf(row.type, SET_TYPES),
         ...rir(row.rir),
-        completedAt: numOrNull(row.completedAt),
+        completedAt: timestampOrNull(row.completedAt),
       }) as BaseRecord,
     settings: () => settingsRow(row),
     bodyWeights: () => {
@@ -213,9 +273,23 @@ function sanitizers(row: Row): Record<BackupTableName, () => BaseRecord> {
       if (weightKg <= 0 || weightKg >= 1000) {
         return fail()
       }
-      return { ...base(row), measuredAt: num(row.measuredAt), weightKg } as BaseRecord
+      return {
+        ...base(row),
+        measuredAt: timestamp(row.measuredAt),
+        weightKg,
+      } as BaseRecord
     },
   }
+}
+
+/** The rep range of a routine item: whole reps from 1 to 100, min ≤ max (editor bounds). */
+function repRange(
+  min: unknown,
+  max: unknown,
+): { targetRepsMin: number; targetRepsMax: number } {
+  const targetRepsMin = numIn(min, 1, 100, true)
+  const targetRepsMax = numIn(max, 1, 100, true)
+  return targetRepsMin <= targetRepsMax ? { targetRepsMin, targetRepsMax } : fail()
 }
 
 /**
@@ -231,7 +305,7 @@ function settingsRow(row: Row): BaseRecord {
     record.language = oneOf(row.language, LANGUAGES)
   }
   if (row.restSeconds !== undefined) {
-    record.restSeconds = num(row.restSeconds)
+    record.restSeconds = numIn(row.restSeconds, 0, 3600, true)
   }
   for (const key of ['autoStartRest', 'keepScreenOn', 'restSound'] as const) {
     if (row[key] !== undefined) {
@@ -248,8 +322,8 @@ function settingsRow(row: Row): BaseRecord {
     const steps: Partial<Record<LoadedEquipment, number>> = {}
     for (const equipment of LOADED_EQUIPMENT) {
       if (row.weightStepsKg[equipment] !== undefined) {
-        const step = num(row.weightStepsKg[equipment])
-        if (step <= 0) {
+        const step = numIn(row.weightStepsKg[equipment], 0, 50)
+        if (step === 0) {
           return fail()
         }
         steps[equipment] = step
@@ -258,7 +332,9 @@ function settingsRow(row: Row): BaseRecord {
     record.weightStepsKg = steps
   }
   if (row.lastBackupAt !== undefined) {
-    record.lastBackupAt = numOrNull(row.lastBackupAt)
+    // Never in the future: a far-future date would silence every backup reminder for good.
+    const at = timestampOrNull(row.lastBackupAt)
+    record.lastBackupAt = at === null ? null : Math.min(at, Date.now())
   }
   if (row.weeklyGoal === null) {
     record.weeklyGoal = null // automatic

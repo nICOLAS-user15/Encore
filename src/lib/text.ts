@@ -11,3 +11,8 @@ export function nameKey(text: string): string {
     .trim()
     .replace(/\s+/g, ' ')
 }
+
+/** Longest name (routine, split, exercise): fits a title, and the backup check takes it. */
+export const MAX_NAME_LENGTH = 80
+/** Longest free-text note (routine, split, routine item). */
+export const MAX_NOTES_LENGTH = 1000

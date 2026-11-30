@@ -10,6 +10,7 @@ import {
 import { db } from '../../db/db'
 import type { Exercise, ID, Split } from '../../db/types'
 import { useI18n } from '../../i18n/context'
+import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '../../lib/text'
 import { DockItem } from '../../ui/BottomDock'
 import { Button } from '../../ui/Button'
 import { ConfirmSheet } from '../../ui/ConfirmSheet'
@@ -255,12 +256,14 @@ function RoutineEditorForm({
         <div className="flex flex-col gap-4">
           <TextField
             label={t.routines.name}
+            maxLength={MAX_NAME_LENGTH}
             placeholder={t.routines.namePlaceholder}
             value={draft.name}
             onChange={(name) => change({ name })}
           />
           <TextField
             label={t.routines.notes}
+            maxLength={MAX_NOTES_LENGTH}
             placeholder={t.routines.notesPlaceholder}
             multiline
             value={draft.notes}

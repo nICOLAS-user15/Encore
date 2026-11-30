@@ -12,7 +12,8 @@ import {
 } from '../workout/workoutActions'
 import { listWorkoutSets } from '../workout/workoutQueries'
 import { logBodyWeight } from '../bodyweight/bodyWeightActions'
-import { createCustomExercise } from '../exercises/exerciseActions'
+import { createCustomExercise, updateCustomExercise } from '../exercises/exerciseActions'
+import { exerciseNoteOf } from '../workout/workoutStats'
 import {
   BackupError,
   type Backup,
@@ -601,5 +602,142 @@ describe('backup: no duplicates and no ghost workouts', () => {
     expect((await phone.workouts.get(looked.id))?.deletedAt).not.toBeNull()
     const sets = await phone.setEntries.where({ workoutId: looked.id }).toArray()
     expect(sets.every((set) => set.deletedAt !== null)).toBe(true)
+  })
+})
+
+describe('backup: hostile or broken files', () => {
+  /** A real backup (program + one finished workout), as an object to tamper with. */
+  async function realBackup() {
+    await trainOnce(phone)
+    return JSON.parse(JSON.stringify(await exportBackup(phone)))
+  }
+  const rejects = (backup: unknown) =>
+    expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError)
+
+  it('a real export still passes every check', async () => {
+    const backup = await realBackup()
+    expect(() => parseBackup(JSON.stringify(backup))).not.toThrow()
+  })
+
+  it('rejects dates no clock can show (they crashed the History screen)', async () => {
+    const backup = await realBackup()
+    backup.tables.workouts[0].startedAt = 1e16
+    rejects(backup)
+  })
+
+  it('rejects absurd loads, reps and routine sizes', async () => {
+    for (const tamper of [
+      (b: Backup) =>
+        ((b.tables.setEntries[0] as unknown as { weightKg: number }).weightKg = 1e6),
+      (b: Backup) => ((b.tables.setEntries[0] as unknown as { reps: number }).reps = -1),
+      (b: Backup) => ((b.tables.setEntries[0] as unknown as { reps: number }).reps = 7.5),
+      (b: Backup) =>
+        ((b.tables.routineExercises[0] as unknown as { targetSets: number }).targetSets =
+          1e8),
+      (b: Backup) =>
+        ((
+          b.tables.routineExercises[0] as unknown as { targetRepsMin: number }
+        ).targetRepsMin = 50),
+    ]) {
+      const backup = await realBackup()
+      tamper(backup)
+      rejects(backup)
+    }
+  })
+
+  it('rejects ids that could break a URL or act as an object key', async () => {
+    for (const bad of ['__proto__', 'a/b', 'x'.repeat(65)]) {
+      const backup = await realBackup()
+      backup.tables.setEntries[0].exerciseId = bad
+      rejects(backup)
+    }
+  })
+
+  it('a huge map of day notes is rejected fast instead of freezing the import', async () => {
+    const backup = await realBackup()
+    backup.tables.workouts[0].exerciseNotes = Object.fromEntries(
+      Array.from({ length: 10_000 }, (_, index) => [`e${index}`, 'nota']),
+    )
+    const startedAt = performance.now()
+    rejects(backup)
+    expect(performance.now() - startedAt).toBeLessThan(1000)
+  })
+
+  it('long text is cut, not rejected (an old long note never blocks a backup)', async () => {
+    const backup = await realBackup()
+    backup.tables.routines[0].notes = 'x'.repeat(6000)
+
+    const parsed = parseBackup(JSON.stringify(backup))
+
+    expect(
+      (parsed.tables.routines[0] as unknown as { notes: string }).notes,
+    ).toHaveLength(5000)
+  })
+
+  it('a "last backup" in the future is brought back to now', async () => {
+    const backup = await realBackup()
+    backup.tables.settings = [
+      {
+        id: 'app-settings',
+        createdAt: 1,
+        updatedAt: 1,
+        deletedAt: null,
+        lastBackupAt: Date.now() + 24 * 60 * 60 * 1000,
+      },
+    ]
+
+    const parsed = parseBackup(JSON.stringify(backup))
+
+    expect(
+      (parsed.tables.settings[0] as unknown as { lastBackupAt: number }).lastBackupAt,
+    ).toBeLessThanOrEqual(Date.now())
+  })
+
+  it('a set pointing at a workout that exists nowhere is skipped', async () => {
+    const backup = await realBackup()
+    const stray = {
+      ...backup.tables.setEntries[0],
+      id: 'stray-set',
+      workoutId: 'no-such-workout',
+    }
+    backup.tables.setEntries.push(stray)
+
+    const newPhone = newDatabase()
+    const result = await importBackup(newPhone, parseBackup(JSON.stringify(backup)))
+
+    expect(await newPhone.setEntries.get('stray-set')).toBeUndefined()
+    expect(result.skipped).toBeGreaterThan(0)
+  })
+
+  it('an exercise renamed in the file is matched by its NEW name', async () => {
+    // Device B has "Remada". On device A it was renamed "Remada curvada" (same id) and a
+    // new "Remada" was created, with history. Importing A into B must keep them apart.
+    const deviceB = newDatabase()
+    const old = await createCustomExercise(deviceB, {
+      name: 'Remada',
+      muscleGroup: 'back',
+      equipment: 'cable',
+    })
+    const deviceA = newDatabase()
+    await importBackup(deviceA, parseBackup(JSON.stringify(await exportBackup(deviceB))))
+    await updateCustomExercise(deviceA, old.id, {
+      name: 'Remada curvada',
+      muscleGroup: 'back',
+      equipment: 'cable',
+    })
+    const created = await createCustomExercise(deviceA, {
+      name: 'Remada',
+      muscleGroup: 'back',
+      equipment: 'machine',
+    })
+
+    await importBackup(deviceB, parseBackup(JSON.stringify(await exportBackup(deviceA))))
+
+    expect((await deviceB.exercises.get(old.id))?.names.pt).toBe('Remada curvada')
+    expect((await deviceB.exercises.get(created.id))?.names.pt).toBe('Remada')
+  })
+
+  it("a day note is only ever read from the map's own keys", () => {
+    expect(exerciseNoteOf({ exerciseNotes: {} }, 'toString')).toBe('')
   })
 })

@@ -6,6 +6,7 @@ import {
   type MuscleGroup,
 } from '../../db/types'
 import { useI18n } from '../../i18n/context'
+import { MAX_NAME_LENGTH } from '../../lib/text'
 import { cn } from '../../lib/cn'
 import { Button } from '../../ui/Button'
 import { TextField } from '../../ui/TextField'
@@ -49,7 +50,12 @@ export function NewExerciseForm({
 
   return (
     <div className="flex flex-col gap-6">
-      <TextField label={t.exercises.nameLabel} value={name} onChange={setName} />
+      <TextField
+        label={t.exercises.nameLabel}
+        value={name}
+        onChange={setName}
+        maxLength={MAX_NAME_LENGTH}
+      />
 
       <fieldset>
         <legend className="mb-2 text-xs font-semibold tracking-widest text-muted uppercase">

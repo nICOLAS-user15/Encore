@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { db } from '../../db/db'
 import type { Split } from '../../db/types'
 import { useI18n } from '../../i18n/context'
+import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '../../lib/text'
 import { Button } from '../../ui/Button'
 import { ConfirmSheet } from '../../ui/ConfirmSheet'
 import { ArrowLeftIcon, ArrowRightIcon } from '../../ui/icons'
@@ -73,6 +74,7 @@ function SplitForm({ split, routineCount, isFirst, isLast, onClose }: SplitFormP
     <div className="flex flex-col gap-6">
       <TextField
         label={t.splits.name}
+        maxLength={MAX_NAME_LENGTH}
         value={name}
         onChange={(value) => {
           setName(value)
@@ -84,6 +86,7 @@ function SplitForm({ split, routineCount, isFirst, isLast, onClose }: SplitFormP
       />
       <TextField
         label={t.splits.notes}
+        maxLength={MAX_NOTES_LENGTH}
         placeholder={t.splits.notesPlaceholder}
         multiline
         value={notes}

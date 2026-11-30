@@ -1,6 +1,12 @@
 import { useState } from 'react'
 import { db } from '../../db/db'
-import { exportBackup, parseBackup, saveBackupFile, type SaveResult } from './backup'
+import {
+  MAX_BACKUP_BYTES,
+  exportBackup,
+  parseBackup,
+  saveBackupFile,
+  type SaveResult,
+} from './backup'
 import { updateSettings } from './settingsRepository'
 
 export type ExportResult = SaveResult | 'failed'
@@ -17,7 +23,12 @@ export function useBackupExport() {
     setBusy(true)
     try {
       const backup = await exportBackup(db)
-      parseBackup(JSON.stringify(backup)) // throws → "failed"
+      const json = JSON.stringify(backup)
+      // The same checks the import will make: a file that could not be restored fails now.
+      if (new TextEncoder().encode(json).length > MAX_BACKUP_BYTES) {
+        return 'failed'
+      }
+      parseBackup(json) // throws → "failed"
       const result = await saveBackupFile(backup)
       if (result === 'saved') {
         await updateSettings(db, { lastBackupAt: Date.now() })

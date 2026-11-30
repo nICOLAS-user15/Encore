@@ -4,6 +4,7 @@ import { useI18n } from '../../i18n/context'
 import { Button } from '../../ui/Button'
 import { NumberStepper } from '../../ui/NumberStepper'
 import { Sheet } from '../../ui/Sheet'
+import { MAX_LOAD_KG } from '../settings/backupSchema'
 import { platesPerSide, type PlateSetup } from './plates'
 import { RirPicker } from './RirPicker'
 import { isWorkingSet } from './workoutStats'
@@ -85,6 +86,8 @@ function SetEditorForm({
         label={t.workout.weight}
         unit={t.common.kg}
         step={weightStepKg}
+        min={0}
+        max={MAX_LOAD_KG}
         // Even with a whole-number step (dumbbells in steps of 2), you can type 12.5.
         decimal
         value={weightKg}

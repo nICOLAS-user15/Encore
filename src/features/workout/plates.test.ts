@@ -31,4 +31,10 @@ describe('platesPerSide', () => {
     })
     expect(platesPerSide(30, 20, [])).toEqual({ plates: [], missingKg: 10 })
   })
+
+  it('an absurd load answers at once instead of freezing the screen', () => {
+    const startedAt = performance.now()
+    expect(platesPerSide(1e9, 20, GYM)?.plates).toEqual([])
+    expect(performance.now() - startedAt).toBeLessThan(100)
+  })
 })

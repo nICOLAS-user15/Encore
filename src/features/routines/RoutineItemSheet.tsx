@@ -1,4 +1,5 @@
 import { useI18n } from '../../i18n/context'
+import { MAX_NOTES_LENGTH } from '../../lib/text'
 import { cn } from '../../lib/cn'
 import { formatClock } from '../../lib/time'
 import { Button } from '../../ui/Button'
@@ -126,6 +127,7 @@ function RoutineItemForm({ item, onChange, onRemove, onClose }: RoutineItemFormP
 
       <TextField
         label={t.routines.itemNotes}
+        maxLength={MAX_NOTES_LENGTH}
         placeholder={t.routines.itemNotesPlaceholder}
         value={item.notes}
         onChange={(notes) => onChange({ notes })}

@@ -213,7 +213,14 @@ export function exerciseNoteOf(
   workout: Pick<Workout, 'exerciseNotes'>,
   exerciseId: ID,
 ): string {
-  return workout.exerciseNotes?.[exerciseId] ?? ''
+  const notes = workout.exerciseNotes
+  // Own keys only: an id like "toString" must never read something from Object.prototype.
+  return notes && Object.hasOwn(notes, exerciseId) ? notes[exerciseId] : ''
+}
+
+/** A day note as it is saved: trimmed and cut at `MAX_EXERCISE_NOTE_LENGTH` (`''` = none). */
+export function cleanExerciseNote(text: string): string {
+  return text.trim().slice(0, MAX_EXERCISE_NOTE_LENGTH).trim()
 }
 
 /**
@@ -225,7 +232,7 @@ export function withExerciseNote(
   exerciseId: ID,
   text: string,
 ): Record<ID, string> {
-  const note = text.trim().slice(0, MAX_EXERCISE_NOTE_LENGTH).trim()
+  const note = cleanExerciseNote(text)
   const others = Object.entries(notes ?? {}).filter(([id]) => id !== exerciseId)
   return Object.fromEntries(note ? [...others, [exerciseId, note]] : others)
 }

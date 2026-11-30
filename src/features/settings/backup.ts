@@ -1,10 +1,11 @@
+import type { Table } from 'dexie'
 import { SCHEMA_VERSION, type EncoreDB } from '../../db/db'
 import {
   LEGACY_SPLIT_ID,
   legacySplitName,
   legacySplitRecord,
 } from '../../db/migrations/v3'
-import type { BaseRecord, ID, Language } from '../../db/types'
+import type { BaseRecord, ID, Language, RoutineExercise, SetEntry } from '../../db/types'
 import { nameKey } from '../../lib/text'
 import { BACKUP_TABLES, sanitizeRow } from './backupSchema'
 
@@ -17,8 +18,13 @@ import { BACKUP_TABLES, sanitizeRow } from './backupSchema'
 const TABLES = BACKUP_TABLES
 type TableName = (typeof TABLES)[number]
 
-/** Above this, the file cannot be an Encore backup (avoids freezing the screen reading junk). */
-export const MAX_BACKUP_BYTES = 50 * 1024 * 1024
+/**
+ * Above this, the file cannot be an Encore backup (avoids freezing the screen reading
+ * junk). Years of daily training take 1–2 MB a year; 20 MB is a decade with room, and
+ * still parses on a low-end phone. Export checks it too: a file the app would refuse
+ * to restore must fail when it is made, not on the day it is needed.
+ */
+export const MAX_BACKUP_BYTES = 20 * 1024 * 1024
 
 export type Backup = {
   /** Marker that identifies the file as an Encore backup. */
@@ -174,12 +180,19 @@ async function mapDuplicateExercises(
   incoming: BaseRecord[],
 ): Promise<Map<ID, ID>> {
   type ExerciseRow = BaseRecord & { names: Record<Language, string> }
+  // The device's exercises AS THEY WILL BE after this import: a newer version in the file
+  // (renamed, deleted) replaces the device's. Matching against the old names would link
+  // a new "Remada" to the one renamed "Remada curvada" in the same file, or to one the
+  // file deletes.
+  const fileById = new Map((incoming as ExerciseRow[]).map((row) => [row.id, row]))
   const localByName = new Map<string, ID>()
   const localIds = new Set<ID>()
   for (const local of await db.exercises.toArray()) {
     localIds.add(local.id)
-    if (local.deletedAt === null) {
-      for (const name of [local.names.pt, local.names.en]) {
+    const fromFile = fileById.get(local.id)
+    const merged = fromFile && fromFile.updatedAt > local.updatedAt ? fromFile : local
+    if (merged.deletedAt === null) {
+      for (const name of [merged.names.pt, merged.names.en]) {
         localByName.set(nameKey(name), local.id)
       }
     }
@@ -315,34 +328,73 @@ export async function importBackup(db: EncoreDB, backup: Backup): Promise<Import
     )
     closeExtraOpenWorkouts(localOpen, rows.workouts, rows.setEntries)
 
+    // Rows pointing at a workout or routine that exists neither in the file nor here are
+    // skipped: a stray set would otherwise become a permanent, invisible "last time".
+    const known = {
+      workouts: await knownIds(db.workouts, rows.workouts),
+      routines: await knownIds(db.routines, rows.routines),
+    }
+
     for (const name of TABLES) {
       const table = db.table<BaseRecord, string>(name)
-      for (const incoming of rows[name]) {
-        if (name === 'exercises' && exerciseRemap.has(incoming.id)) {
+      const incoming: BaseRecord[] = []
+      for (const row of rows[name]) {
+        if (name === 'exercises' && exerciseRemap.has(row.id)) {
+          result.skipped++
+          continue
+        }
+        if (name === 'setEntries' && !known.workouts.has((row as SetEntry).workoutId)) {
+          result.skipped++
+          continue
+        }
+        if (
+          name === 'routineExercises' &&
+          !known.routines.has((row as RoutineExercise).routineId)
+        ) {
           result.skipped++
           continue
         }
         if (name === 'workouts') {
-          remapExerciseNotes(incoming, exerciseRemap)
+          remapExerciseNotes(row, exerciseRemap)
         }
         if (name === 'routineExercises' || name === 'setEntries') {
-          const link = incoming as BaseRecord & { exerciseId: ID }
+          const link = row as BaseRecord & { exerciseId: ID }
           link.exerciseId = exerciseRemap.get(link.exerciseId) ?? link.exerciseId
         }
-        const current = await table.get(incoming.id)
-        if (!current) {
-          await table.add(incoming)
+        incoming.push(row)
+      }
+
+      // One read and one write per table (row by row, years of data took a long time).
+      const current = await table.bulkGet(incoming.map((row) => row.id))
+      const toWrite: BaseRecord[] = []
+      incoming.forEach((row, index) => {
+        const existing = current[index]
+        if (!existing) {
           result.added++
-        } else if (incoming.updatedAt > current.updatedAt) {
-          await table.put(incoming)
+          toWrite.push(row)
+        } else if (row.updatedAt > existing.updatedAt) {
           result.updated++
+          toWrite.push(row)
         } else {
           result.skipped++
         }
-      }
+      })
+      await table.bulkPut(toWrite)
     }
   })
   return result
+}
+
+/** Ids of a table that exist in the file or on the device (any state). */
+async function knownIds(
+  table: Table<BaseRecord, ID>,
+  fileRows: BaseRecord[],
+): Promise<Set<ID>> {
+  const ids = new Set(fileRows.map((row) => row.id))
+  for (const key of await table.toCollection().primaryKeys()) {
+    ids.add(key)
+  }
+  return ids
 }
 
 /** File name: encore-backup-2026-11-18.json */

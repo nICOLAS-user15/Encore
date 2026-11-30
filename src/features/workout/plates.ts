@@ -17,6 +17,8 @@ export type PlateLoad = {
 const UNIT_KG = 0.05
 
 const toUnits = (kg: number) => Math.round(kg / UNIT_KG)
+/** 1,000 kg on one side, in units. */
+const MAX_SIDE_UNITS = 20_000
 const toKg = (units: number) => Math.round(units * UNIT_KG * 100) / 100
 
 /**
@@ -34,6 +36,11 @@ export function platesPerSide(
     return null
   }
   const target = Math.floor(toUnits(totalKg - barKg) / 2)
+  // The table below has one cell per 50 g: an absurd load (a typo, a broken backup) would
+  // freeze the screen. Past 1,000 kg a side, there is no plate plan to give.
+  if (target > MAX_SIDE_UNITS) {
+    return { plates: [], missingKg: toKg(target * 2) }
+  }
   const sizes = [...new Set(platesKg.map(toUnits))].filter((size) => size > 0)
 
   // fewest[x] = fewest plates that make exactly x units on one side; last[x] = the plate used.
