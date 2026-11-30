@@ -1,5 +1,11 @@
 import type { EncoreDB } from '../../db/db'
-import { createRecord, isActive, softDelete, updateRecord } from '../../db/repository'
+import {
+  createRecord,
+  isActive,
+  softDelete,
+  updateRecord,
+  updateRecordWith,
+} from '../../db/repository'
 import type { ID, Split } from '../../db/types'
 import { deleteRoutine } from '../routines/routineActions'
 import { DAYS_IN_WEEK } from './schedule'
@@ -27,19 +33,27 @@ export async function updateSplit(
 }
 
 /**
- * Saves the week plan of a split (7 slots, Monday first; `null` = rest). A plan with
- * only rest days is stored as absent: the split goes back to working by sequence.
+ * Sets ONE day of a split's week plan (`weekday` 0 = Monday; `null` = rest). Read and
+ * write happen in one transaction, so two quick taps on different days both stick. A
+ * week left with only rest days is stored as absent: the split goes back to the sequence.
  */
-export async function setSplitSchedule(
+export async function setScheduleDay(
   db: EncoreDB,
   splitId: ID,
-  schedule: Array<ID | null>,
+  weekday: number,
+  routineId: ID | null,
 ): Promise<void> {
-  if (schedule.length !== DAYS_IN_WEEK) {
-    throw new Error(`A week plan has ${DAYS_IN_WEEK} days`)
+  if (!Number.isInteger(weekday) || weekday < 0 || weekday >= DAYS_IN_WEEK) {
+    throw new Error(`No weekday ${weekday}`)
   }
-  const hasWorkout = schedule.some((id) => id !== null)
-  await updateRecord(db.splits, splitId, { schedule: hasWorkout ? schedule : undefined })
+  await updateRecordWith(db.splits, splitId, (split) => {
+    const current =
+      split.schedule?.length === DAYS_IN_WEEK
+        ? split.schedule
+        : Array.from({ length: DAYS_IN_WEEK }, () => null)
+    const schedule = current.map((slot, index) => (index === weekday ? routineId : slot))
+    return { schedule: schedule.some((slot) => slot !== null) ? schedule : undefined }
+  })
 }
 
 /**

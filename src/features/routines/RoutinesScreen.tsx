@@ -12,13 +12,12 @@ import { ListIcon } from '../../ui/icons'
 import { ScreenHeader } from '../../ui/ScreenHeader'
 import { SkeletonList } from '../../ui/Skeleton'
 import { useExerciseMap } from '../exercises/useExerciseMap'
-import { planOf } from '../splits/schedule'
-import { ScheduleSheet } from '../splits/ScheduleSheet'
 import { SplitSheet } from '../splits/SplitSheet'
 import { SplitTabs } from '../splits/SplitTabs'
 import { createSplit } from '../splits/splitActions'
 import { routinesOfSplit } from '../splits/splitUtils'
 import { useSplits } from '../splits/useSplits'
+import { WeekPlanCard } from '../splits/WeekPlanCard'
 import { startOrSwitchWorkout } from '../workout/workoutActions'
 import { getWorkoutInProgress } from '../workout/workoutQueries'
 import { listRoutinesWithExercises, type RoutineWithExercises } from './routineQueries'
@@ -44,7 +43,6 @@ export function RoutinesScreen() {
   // We keep the ID (not an "open/closed" flag): when creating a new split, the sheet
   // opens on it even before the tabs' selection finishes updating.
   const [editingSplitId, setEditingSplitId] = useState<ID | null>(null)
-  const [planningSplitId, setPlanningSplitId] = useState<ID | null>(null)
   const navigate = useNavigate()
 
   // Name of the workout in progress, for the warning ("Upper A is still in progress").
@@ -85,15 +83,6 @@ export function RoutinesScreen() {
       ? routinesOfSplit(routines, splits, currentSplit)
       : (routines ?? [])
   const editingSplit = splits?.find((split) => split.id === editingSplitId) ?? null
-  const planningSplit = splits?.find((split) => split.id === planningSplitId) ?? null
-  const plan = currentSplit
-    ? planOf(
-        currentSplit.schedule,
-        visible.map((entry) => entry.routine.id),
-      )
-    : null
-  const routineName = (id: ID) =>
-    visible.find((entry) => entry.routine.id === id)?.routine.name ?? ''
 
   let content = <SkeletonList /> // loading
   if (routines && splits && splits.length === 0 && routines.length === 0) {
@@ -138,27 +127,16 @@ export function RoutinesScreen() {
           </div>
         )}
 
+        {/* The week of this split, right under its header (at the bottom, after every
+            routine's exercise list, it went unnoticed): tap a day to choose its routine. */}
         {currentSplit && visible.length > 0 && (
-          <div className="flex items-start justify-between gap-3">
-            <p className="min-w-0 text-sm text-muted">
-              {plan
-                ? plan
-                    .flatMap((id, weekday) =>
-                      id === null
-                        ? []
-                        : [`${t.splits.schedule.shortDays[weekday]} ${routineName(id)}`],
-                    )
-                    .join(' · ')
-                : t.splits.schedule.none}
-            </p>
-            <Button
-              variant="ghost"
-              className="-mt-2 -mr-3 shrink-0"
-              onClick={() => setPlanningSplitId(currentSplit.id)}
-            >
-              {t.splits.schedule.open}
-            </Button>
-          </div>
+          <WeekPlanCard
+            split={currentSplit}
+            routines={visible.map((entry) => ({
+              id: entry.routine.id,
+              name: entry.routine.name,
+            }))}
+          />
         )}
 
         {currentSplit && (
@@ -196,19 +174,6 @@ export function RoutinesScreen() {
         isFirst={splits?.[0]?.id === editingSplit?.id}
         isLast={splits?.at(-1)?.id === editingSplit?.id}
         onClose={() => setEditingSplitId(null)}
-      />
-
-      <ScheduleSheet
-        split={planningSplit}
-        routines={
-          planningSplit && routines && splits
-            ? routinesOfSplit(routines, splits, planningSplit).map((entry) => ({
-                id: entry.routine.id,
-                name: entry.routine.name,
-              }))
-            : []
-        }
-        onClose={() => setPlanningSplitId(null)}
       />
 
       <ConfirmSheet

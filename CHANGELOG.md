@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
-- **Weekly plan:** give each weekday a routine (or a rest day) from "Weekly plan" in Routines. The Workout tab then highlights today's workout, says when it is a rest day, offers to make up a workout you skipped earlier in the week, and the automatic weekly goal follows the planned days. The History calendar outlines the planned days ahead.
+- **Weekly plan:** the Routines tab shows your week; tap a day to give it a routine (or a rest day). The Workout tab then highlights today's workout, says when it is a rest day, offers to make up a workout you skipped earlier in the week, and the automatic weekly goal follows the planned days. The History calendar outlines the planned days ahead.
 - **Your month and your year:** a review screen from the top of History with workouts, time, sets, volume, workouts per week and records for any month or year, plus the exercise that improved the most and the one you did the most.
 - **Sets per muscle over 8 weeks:** from the "This week" card in History, a screen with each muscle group's working sets week by week, its 4-week average and lines at 10 and 20 sets, so a neglected (or overdone) muscle stands out.
 - **Plateau detection:** when an exercise goes 3 sessions without beating your best, the workout says so and suggests a deload (10% lighter, one tap to apply), or, if you logged reps left in reserve, to push harder first. You can dismiss it for the workout.

@@ -237,10 +237,11 @@ export const en: Messages = {
     ofRoutineHint: 'Tap another split to move this routine there.',
     schedule: {
       title: 'Weekly plan',
-      open: 'Weekly plan',
-      hint: "Pick each day's routine. With a plan, the Workout tab highlights today's workout; without one, it follows the sequence.",
+      hint: 'Tap a day to change its routine.',
+      none: 'Tap a day to choose its routine. Without a plan, the Workout tab follows the sequence.',
       rest: 'Rest',
-      none: 'No plan: the app follows the sequence.',
+      today: 'today',
+      dayLabel: (day, routine) => `${day}: ${routine}`,
       days: [
         'Monday',
         'Tuesday',
@@ -250,7 +251,6 @@ export const en: Messages = {
         'Saturday',
         'Sunday',
       ],
-      shortDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     },
   },
   routines: {

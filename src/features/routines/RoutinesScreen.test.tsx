@@ -100,23 +100,29 @@ describe('Rotinas with a workout in progress', () => {
 })
 
 describe('weekly plan', () => {
-  it('picks a routine per weekday and shows the plan under the split', async () => {
-    const [upperA, lowerA] = await listRoutinesWithExercises(db)
+  it('shows the week; tapping a day and a routine saves it right away', async () => {
     renderRoutines()
 
-    expect(
-      await screen.findByText('Sem agenda: o app segue a sequência.'),
-    ).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Agenda da semana' }))
-    const sheet = await screen.findByRole('dialog', { name: 'Agenda da semana' })
-    fireEvent.change(within(sheet).getByLabelText('Segunda'), {
-      target: { value: upperA.routine.id },
-    })
-    fireEvent.change(within(sheet).getByLabelText('Quinta'), {
-      target: { value: lowerA.routine.id },
-    })
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Salvar' }))
+    expect(await screen.findByText(/Sem agenda, a aba Treino segue/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Segunda: Descanso' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Segunda' })
+    expect(within(sheet).getByRole('button', { name: 'Descanso' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Upper A' }))
 
-    expect(await screen.findByText('Seg Upper A · Qui Lower A')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('button', { name: 'Segunda: Upper A' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Toque num dia para trocar a rotina.')).toBeInTheDocument()
+
+    // Back to rest: the week has no plan again.
+    fireEvent.click(screen.getByRole('button', { name: 'Segunda: Upper A' }))
+    const again = await screen.findByRole('dialog', { name: 'Segunda' })
+    fireEvent.click(within(again).getByRole('button', { name: 'Descanso' }))
+    expect(
+      await screen.findByRole('button', { name: 'Segunda: Descanso' }),
+    ).toBeInTheDocument()
   })
 })

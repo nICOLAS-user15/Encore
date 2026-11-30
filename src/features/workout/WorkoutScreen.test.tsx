@@ -18,7 +18,7 @@ import { listWorkoutSets } from './workoutQueries'
 import { importTestProgram } from '../../test/fixtures'
 import { listRoutinesWithExercises } from '../routines/routineQueries'
 import { updateSettings } from '../settings/settingsRepository'
-import { setSplitSchedule } from '../splits/splitActions'
+import { setScheduleDay } from '../splits/splitActions'
 import { BottomDockProvider } from '../../ui/BottomDock'
 import { ToastProvider } from '../../ui/Toast'
 
@@ -633,13 +633,9 @@ describe('weekly plan on the Workout tab', () => {
     const idOf = (name: string) =>
       routines.find((entry) => entry.routine.name === name)!.routine.id
     const split = (await db.splits.toArray())[0]
-    await setSplitSchedule(
-      db,
-      split.id,
-      Array.from({ length: 7 }, (_, weekday) =>
-        days[weekday] ? idOf(days[weekday]) : null,
-      ),
-    )
+    for (const [weekday, name] of Object.entries(days)) {
+      await setScheduleDay(db, split.id, Number(weekday), idOf(name))
+    }
   }
 
   beforeEach(() => {

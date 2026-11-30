@@ -17,7 +17,7 @@ import {
   createSplit,
   deleteSplit,
   moveSplit,
-  setSplitSchedule,
+  setScheduleDay,
   updateSplit,
 } from './splitActions'
 import { listSplits } from './splitQueries'
@@ -227,11 +227,12 @@ describe('pure split rules', () => {
 })
 
 describe('week plan', () => {
-  it('saves 7 slots; a week of rest days is saved as no plan', async () => {
+  it('sets one day at a time; a week of rest days is saved as no plan', async () => {
     const splitId = await createSplit(db, 'Upper/Lower')
     const upper = await createRoutine(db, 'Upper', splitId)
 
-    await setSplitSchedule(db, splitId, [upper, null, null, upper, null, null, null])
+    await setScheduleDay(db, splitId, 0, upper)
+    await setScheduleDay(db, splitId, 3, upper)
     expect((await db.splits.get(splitId))?.schedule).toEqual([
       upper,
       null,
@@ -242,17 +243,27 @@ describe('week plan', () => {
       null,
     ])
 
-    await setSplitSchedule(
-      db,
-      splitId,
-      Array.from({ length: 7 }, () => null),
-    )
+    await setScheduleDay(db, splitId, 0, null)
+    await setScheduleDay(db, splitId, 3, null)
     expect((await db.splits.get(splitId))?.schedule).toBeUndefined()
   })
 
-  it('refuses a plan that is not 7 days long', async () => {
+  it('two quick taps on different days both stick', async () => {
+    const splitId = await createSplit(db, 'PPL')
+    const push = await createRoutine(db, 'Push', splitId)
+    const pull = await createRoutine(db, 'Pull', splitId)
+
+    await Promise.all([
+      setScheduleDay(db, splitId, 0, push),
+      setScheduleDay(db, splitId, 1, pull),
+    ])
+
+    expect((await db.splits.get(splitId))?.schedule?.slice(0, 2)).toEqual([push, pull])
+  })
+
+  it('refuses a day outside the week', async () => {
     const splitId = await createSplit(db, 'PPL')
 
-    await expect(setSplitSchedule(db, splitId, [null, null])).rejects.toThrow()
+    await expect(setScheduleDay(db, splitId, 7, null)).rejects.toThrow()
   })
 })

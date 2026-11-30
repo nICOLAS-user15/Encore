@@ -265,16 +265,17 @@ export const pt = {
     /** Title of the selector in the routine editor. */
     ofRoutine: 'Divisão',
     ofRoutineHint: 'Toque em outra divisão para mover esta rotina para lá.',
-    /** Week plan of the split: a routine per weekday. */
+    /** Week plan of the split: a routine per weekday (the card on the Routines tab). */
     schedule: {
       title: 'Agenda da semana',
-      open: 'Agenda da semana',
-      hint: 'Escolha a rotina de cada dia. Com agenda, a aba Treino destaca o treino de hoje; sem ela, segue a sequência.',
+      hint: 'Toque num dia para trocar a rotina.',
+      none: 'Toque num dia para escolher a rotina. Sem agenda, a aba Treino segue a sequência.',
       rest: 'Descanso',
-      none: 'Sem agenda: o app segue a sequência.',
+      today: 'hoje',
+      /** Accessible name of a day row: "Segunda: Upper A". */
+      dayLabel: (day: string, routine: string) => `${day}: ${routine}`,
       /** Monday first, like every week in the app. */
       days: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'],
-      shortDays: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
     },
   },
   routines: {
