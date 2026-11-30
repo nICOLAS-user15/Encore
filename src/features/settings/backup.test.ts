@@ -5,12 +5,14 @@ import { syncSeedExercises } from '../../db/seed'
 import { importTestProgram } from '../../test/fixtures'
 import {
   startWorkout,
+  startWorkoutTimer,
   setExerciseNote,
   toggleSetCompleted,
   finishWorkout,
 } from '../workout/workoutActions'
 import { listWorkoutSets } from '../workout/workoutQueries'
 import { logBodyWeight } from '../bodyweight/bodyWeightActions'
+import { createCustomExercise } from '../exercises/exerciseActions'
 import {
   BackupError,
   type Backup,
@@ -476,6 +478,30 @@ describe('backup: exercise notes', () => {
     })
   })
 
+  it('follow their exercise when the import relinks it to the device copy', async () => {
+    // The file has its own "Remada X" (another id); the device already has one.
+    const workoutId = await trainOnce(phone)
+    const fileCopy = await createCustomExercise(phone, {
+      name: 'Remada X',
+      muscleGroup: 'back',
+      equipment: 'machine',
+    })
+    await setExerciseNote(phone, workoutId, fileCopy.id, 'pegada fechada')
+    const text = JSON.stringify(await exportBackup(phone))
+
+    const newPhone = newDatabase()
+    const deviceCopy = await createCustomExercise(newPhone, {
+      name: 'remada x',
+      muscleGroup: 'back',
+      equipment: 'machine',
+    })
+    await importBackup(newPhone, parseBackup(text))
+
+    expect((await newPhone.workouts.get(workoutId))?.exerciseNotes).toEqual({
+      [deviceCopy.id]: 'pegada fechada',
+    })
+  })
+
   it('rejects notes that are not text', async () => {
     await trainOnce(phone)
     const backup = JSON.parse(JSON.stringify(await exportBackup(phone)))
@@ -538,15 +564,42 @@ describe('backup: no duplicates and no ghost workouts', () => {
     await importTestProgram(other)
     const [otherRoutine] = await other.routines.orderBy('order').toArray()
     const open = await startWorkout(other, otherRoutine.id) // open there too
+    const [done, pending] = await listWorkoutSets(other, open.id)
+    await toggleSetCompleted(other, done.id)
+    const doneAt = (await other.setEntries.get(done.id))!.completedAt!
+    await startWorkoutTimer(other, open.id)
     const text = JSON.stringify(await exportBackup(other))
 
     await importBackup(phone, parseBackup(text))
 
+    // Finished like "Finalizar treino": it ends at its last completed set, the timer stops
+    // there, and the pending sets are discarded.
     const imported = await phone.workouts.get(open.id)
-    expect(imported?.endedAt).not.toBeNull() // went to history
+    expect(imported?.endedAt).toBe(Math.max(open.startedAt, doneAt))
+    expect(imported?.timerStoppedAt).toBe(imported?.endedAt)
+    expect((await phone.setEntries.get(pending.id))?.deletedAt).not.toBeNull()
+    expect((await phone.setEntries.get(done.id))?.deletedAt).toBeNull()
     const stillOpen = (await phone.workouts.toArray()).filter(
       (workout) => workout.endedAt === null && workout.deletedAt === null,
     )
     expect(stillOpen).toHaveLength(1)
+  })
+
+  it('an extra open workout with nothing done is discarded, not put in the history', async () => {
+    await importTestProgram(phone)
+    const [routine] = await phone.routines.orderBy('order').toArray()
+    await startWorkout(phone, routine.id) // open here
+
+    const other = newDatabase()
+    await importTestProgram(other)
+    const [otherRoutine] = await other.routines.orderBy('order').toArray()
+    const looked = await startWorkout(other, otherRoutine.id) // only opened to look
+    const text = JSON.stringify(await exportBackup(other))
+
+    await importBackup(phone, parseBackup(text))
+
+    expect((await phone.workouts.get(looked.id))?.deletedAt).not.toBeNull()
+    const sets = await phone.setEntries.where({ workoutId: looked.id }).toArray()
+    expect(sets.every((set) => set.deletedAt !== null)).toBe(true)
   })
 })

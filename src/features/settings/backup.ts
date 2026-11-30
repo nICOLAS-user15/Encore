@@ -202,24 +202,32 @@ async function mapDuplicateExercises(
 
 /**
  * There can be only one workout in progress. If the device already has one, the ones
- * from the file come in FINISHED in the history (nothing is lost and none becomes a "ghost",
- * outside the history and outside the Workout screen). With no open workout here, only the
- * most recent one in the file stays open. Mutates the received rows.
+ * from the file come in FINISHED (none becomes a "ghost", outside the history and outside
+ * the Workout screen). With no open workout here, only the most recent one in the file
+ * stays open. Mutates the received rows.
+ *
+ * A workout closed here follows the same rules as "Finalizar treino" (`finishWorkout`):
+ * - no completed set: there is nothing to keep, so it is discarded with its sets (an
+ *   empty workout in the history would count in the weekly goal, the streak and the plan);
+ * - pending sets are discarded;
+ * - it ends at its last completed set (not at its last edit), and a running or paused
+ *   timer stops there (a paused one at the pause).
  */
-async function closeExtraOpenWorkouts(
-  db: EncoreDB,
-  incoming: BaseRecord[],
-): Promise<void> {
+function closeExtraOpenWorkouts(
+  localOpen: Pick<BaseRecord, 'id'> | undefined,
+  workouts: BaseRecord[],
+  sets: BaseRecord[],
+): void {
   type WorkoutRow = BaseRecord & {
     startedAt: number
     endedAt: number | null
     timerStartedAt: number | null
     timerStoppedAt: number | null
+    timerPausedAt?: number | null
   }
-  const localOpen = (await db.workouts.toArray()).find(
-    (workout) => workout.deletedAt === null && workout.endedAt === null,
-  )
-  const open = (incoming as WorkoutRow[]).filter(
+  type SetRow = BaseRecord & { workoutId: ID; completedAt: number | null }
+
+  const open = (workouts as WorkoutRow[]).filter(
     (row) => row.deletedAt === null && row.endedAt === null && row.id !== localOpen?.id,
   )
   const keep = localOpen
@@ -231,13 +239,52 @@ async function closeExtraOpenWorkouts(
       )
 
   for (const row of open) {
-    if (row !== keep) {
-      row.endedAt = Math.max(row.startedAt, row.updatedAt)
-      if (row.timerStartedAt !== null && row.timerStoppedAt === null) {
-        row.timerStoppedAt = row.endedAt
+    if (row === keep) {
+      continue
+    }
+    const own = (sets as SetRow[]).filter(
+      (set) => set.workoutId === row.id && set.deletedAt === null,
+    )
+    const completedAt = own.flatMap((set) =>
+      set.completedAt === null ? [] : [set.completedAt],
+    )
+    if (completedAt.length === 0) {
+      const at = Math.max(row.startedAt, row.updatedAt)
+      row.deletedAt = at
+      for (const set of own) {
+        set.deletedAt = at
+      }
+      continue
+    }
+    row.endedAt = Math.max(row.startedAt, ...completedAt)
+    for (const set of own) {
+      if (set.completedAt === null) {
+        set.deletedAt = row.endedAt
       }
     }
+    if (row.timerStartedAt !== null && row.timerStoppedAt === null) {
+      row.timerStoppedAt = row.timerPausedAt ?? row.endedAt
+      row.timerPausedAt = null
+    }
   }
+}
+
+/**
+ * The day notes of a workout follow its exercises when the import relinks them to the
+ * device's copy (same name): the map is keyed by exercise id. Mutates the row.
+ */
+function remapExerciseNotes(row: BaseRecord, remap: Map<ID, ID>): void {
+  const workout = row as BaseRecord & { exerciseNotes?: Record<ID, string> }
+  if (!workout.exerciseNotes || remap.size === 0) {
+    return
+  }
+  const notes: Record<ID, string> = {}
+  for (const [exerciseId, note] of Object.entries(workout.exerciseNotes)) {
+    const target = remap.get(exerciseId) ?? exerciseId
+    // Two file exercises mapped to the same device exercise: the first note is kept.
+    notes[target] ??= note
+  }
+  workout.exerciseNotes = notes
 }
 
 /**
@@ -263,7 +310,10 @@ export async function importBackup(db: EncoreDB, backup: Backup): Promise<Import
     const rows = Object.fromEntries(
       TABLES.map((name) => [name, backup.tables[name].map((row) => ({ ...row }))]),
     ) as Backup['tables']
-    await closeExtraOpenWorkouts(db, rows.workouts)
+    const localOpen = (await db.workouts.toArray()).find(
+      (workout) => workout.deletedAt === null && workout.endedAt === null,
+    )
+    closeExtraOpenWorkouts(localOpen, rows.workouts, rows.setEntries)
 
     for (const name of TABLES) {
       const table = db.table<BaseRecord, string>(name)
@@ -271,6 +321,9 @@ export async function importBackup(db: EncoreDB, backup: Backup): Promise<Import
         if (name === 'exercises' && exerciseRemap.has(incoming.id)) {
           result.skipped++
           continue
+        }
+        if (name === 'workouts') {
+          remapExerciseNotes(incoming, exerciseRemap)
         }
         if (name === 'routineExercises' || name === 'setEntries') {
           const link = incoming as BaseRecord & { exerciseId: ID }
