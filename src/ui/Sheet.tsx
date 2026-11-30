@@ -50,7 +50,13 @@ export function Sheet({
       aria-labelledby={titleId}
       // The "close" event arrives from any path (Esc, back gesture, our
       // close()): we notify the parent, which keeps the state. Calling twice is harmless.
-      onClose={onClose}
+      // Only OUR dialog's close counts: React bubbles a nested dialog's "close" (a
+      // confirmation inside this sheet) up here, which used to close both.
+      onClose={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose()
+        }
+      }}
       // Tap outside the sheet: the target is the <dialog> itself (the transparent area).
       onClick={(event) => {
         if (dismissOnBackdrop && event.target === event.currentTarget) {

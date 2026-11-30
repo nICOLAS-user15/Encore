@@ -25,7 +25,8 @@ type BottomNavProps = {
  * (not the accent color, which is reserved for main actions and PRs).
  */
 export function BottomNav({ items, label }: BottomNavProps) {
-  const { pathname } = useLocation()
+  const location = useLocation()
+  const { pathname } = location
   return (
     <nav
       aria-label={label}
@@ -36,6 +37,9 @@ export function BottomNav({ items, label }: BottomNavProps) {
           <li key={item.label}>
             <NavLink
               to={item.to}
+              // Tapping the tab of the screen already shown re-navigates to it (a replace):
+              // keep its state, or the FIRST_PAGE marker is lost and "Voltar" has nowhere to go.
+              state={item.to === pathname ? location.state : undefined}
               className={({ isActive }) =>
                 cn(
                   'flex min-h-16 flex-col items-center justify-center gap-1 border-t-4 [&>svg]:size-6',

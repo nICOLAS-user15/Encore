@@ -7,6 +7,7 @@ import {
   addExerciseToWorkout,
   addSetToFinishedWorkout,
   addSet,
+  deleteSet,
   deleteWorkout,
   finishWorkout,
   followWeightChange,
@@ -396,6 +397,34 @@ describe('exercise notes', () => {
     await setExerciseNote(db, workout.id, benchPress, 'pegada fechada')
     await deleteWorkout(db, workout.id)
     expect(await getExerciseNote(db, workout.id, benchPress)).toBe('')
+  })
+})
+
+describe('undo that no longer makes sense', () => {
+  it('does not bring sets back into a workout discarded meanwhile', async () => {
+    const workout = await startWorkout(db, upperA)
+    const [first] = await listWorkoutSets(db, workout.id)
+    await toggleSetCompleted(db, first.id)
+    // Remove the exercise (its sets go), then finish: nothing done → discarded.
+    const removed = await removeExerciseFromWorkout(db, workout.id, first.exerciseId)
+    await finishWorkout(db, workout.id)
+
+    await restoreSets(db, removed)
+
+    expect((await db.setEntries.get(first.id))?.deletedAt).not.toBeNull()
+    expect(await getLastPerformance(db, first.exerciseId)).toBeNull()
+  })
+
+  it('does not bring a pending set back into a workout finished meanwhile', async () => {
+    const workout = await startWorkout(db, upperA)
+    const [first, second] = await listWorkoutSets(db, workout.id)
+    await toggleSetCompleted(db, first.id)
+    const deleted = await deleteSet(db, second.id) // pending
+    await finishWorkout(db, workout.id)
+
+    await restoreSets(db, [deleted])
+
+    expect((await db.setEntries.get(second.id))?.deletedAt).not.toBeNull()
   })
 })
 

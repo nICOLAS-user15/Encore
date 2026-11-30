@@ -169,6 +169,24 @@ describe('Rotinas tab: manage splits', () => {
     expect((await db.routines.get(pull))?.deletedAt).toBeTypeOf('number')
   })
 
+  it('cancelling "Excluir divisão?" keeps the split editor open', async () => {
+    await createTwoSplits()
+    renderAt('/rotinas')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar divisão' }))
+    const sheet = await screen.findByRole('dialog', { name: /Upper|PPL/ })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Excluir divisão' }))
+    const confirm = await screen.findByRole('dialog', { name: 'Excluir divisão?' })
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Cancelar' }))
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Excluir divisão?' }),
+      ).not.toBeInTheDocument(),
+    )
+    expect(within(sheet).getByRole('textbox', { name: 'Nome' })).toBeInTheDocument()
+  })
+
   it('in the routine editor, moving to another split only counts on save', async () => {
     const { ppl, ul, upper } = await createTwoSplits()
     const router = renderAt(`/rotinas/${upper}`)

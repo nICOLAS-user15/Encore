@@ -57,7 +57,12 @@ export function SideMenu({ open, onClose }: SideMenuProps) {
     <dialog
       ref={ref}
       aria-label={t.app.menu}
-      onClose={onClose}
+      // Only this dialog's own close (a nested dialog's close bubbles in React).
+      onClose={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose()
+        }
+      }}
       // Tap outside the menu (transparent area of the <dialog>) closes it.
       // `cursor-pointer` matters on iOS Safari: it only dispatches `click` on elements that
       // look clickable, and React listens at the root, so without it the tap outside is ignored.

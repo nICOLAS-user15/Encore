@@ -394,10 +394,23 @@ export async function removeExerciseFromWorkout(
   })
 }
 
-/** Undoes the deletion of sets ("Desfazer" button). */
+/**
+ * Undoes the deletion of sets ("Desfazer" button). A set only comes back where it still
+ * makes sense: never into a workout that was discarded or deleted meanwhile (it would
+ * become an invisible "last time" and count for records), and a PENDING set never comes
+ * back into a workout that was finished meanwhile (finishing discards pending sets).
+ */
 export async function restoreSets(db: EncoreDB, setIds: ID[]): Promise<void> {
-  await db.transaction('rw', db.setEntries, async () => {
+  await db.transaction('rw', [db.setEntries, db.workouts], async () => {
     for (const id of setIds) {
+      const set = await db.setEntries.get(id)
+      const workout = set ? await db.workouts.get(set.workoutId) : undefined
+      if (!set || !workout || !isActive(workout)) {
+        continue
+      }
+      if (workout.endedAt !== null && set.completedAt === null) {
+        continue
+      }
       await restoreRecord(db.setEntries, id)
     }
   })
@@ -420,23 +433,29 @@ export async function setExerciseNote(
 
 /** Turns on the workout timer (works only once: after starting, it does not restart). */
 export async function startWorkoutTimer(db: EncoreDB, workoutId: ID): Promise<void> {
-  const workout = await db.workouts.get(workoutId)
-  if (workout && workout.timerStartedAt === null) {
-    await updateRecord(db.workouts, workoutId, { timerStartedAt: Date.now() })
-  }
+  // Read and write in one transaction (like every other write): a tap racing with
+  // "Finalizar" cannot write over a state it did not see.
+  await db.transaction('rw', db.workouts, async () => {
+    const workout = await db.workouts.get(workoutId)
+    if (workout && workout.timerStartedAt === null) {
+      await updateRecord(db.workouts, workoutId, { timerStartedAt: Date.now() })
+    }
+  })
 }
 
 /** Pauses the timer (if running): the clock freezes until resumed. */
 export async function pauseWorkoutTimer(db: EncoreDB, workoutId: ID): Promise<void> {
-  const workout = await db.workouts.get(workoutId)
-  if (
-    workout &&
-    workout.timerStartedAt !== null &&
-    workout.timerStoppedAt === null &&
-    !workout.timerPausedAt
-  ) {
-    await updateRecord(db.workouts, workoutId, { timerPausedAt: Date.now() })
-  }
+  await db.transaction('rw', db.workouts, async () => {
+    const workout = await db.workouts.get(workoutId)
+    if (
+      workout &&
+      workout.timerStartedAt !== null &&
+      workout.timerStoppedAt === null &&
+      !workout.timerPausedAt
+    ) {
+      await updateRecord(db.workouts, workoutId, { timerPausedAt: Date.now() })
+    }
+  })
 }
 
 /**
@@ -444,13 +463,21 @@ export async function pauseWorkoutTimer(db: EncoreDB, workoutId: ID): Promise<vo
  * it does not count toward the duration (and the clock continues from where it stopped).
  */
 export async function resumeWorkoutTimer(db: EncoreDB, workoutId: ID): Promise<void> {
-  const workout = await db.workouts.get(workoutId)
-  if (workout && workout.timerStartedAt !== null && workout.timerPausedAt) {
-    await updateRecord(db.workouts, workoutId, {
-      timerStartedAt: workout.timerStartedAt + (Date.now() - workout.timerPausedAt),
-      timerPausedAt: null,
-    })
-  }
+  await db.transaction('rw', db.workouts, async () => {
+    const workout = await db.workouts.get(workoutId)
+    // Only a paused timer that was not stopped meanwhile (finishing also stops it).
+    if (
+      workout &&
+      workout.timerStartedAt !== null &&
+      workout.timerStoppedAt === null &&
+      workout.timerPausedAt
+    ) {
+      await updateRecord(db.workouts, workoutId, {
+        timerStartedAt: workout.timerStartedAt + (Date.now() - workout.timerPausedAt),
+        timerPausedAt: null,
+      })
+    }
+  })
 }
 
 /**

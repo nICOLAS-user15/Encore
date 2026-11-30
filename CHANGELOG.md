@@ -35,6 +35,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- A quick double tap no longer duplicates things: starting a workout, adding or creating an exercise, logging body weight or creating a split now happens once, and deleting a workout twice followed by "Undo" no longer brings it back without its sets.
+- Typing a new maximum in a rep range (e.g. 10 in 8–12) no longer changes the minimum.
+- Restoring a backup on a new phone keeps the day notes of every exercise, and a workout left open in the file comes in properly finished (or discarded if nothing was done) instead of an empty workout in the history.
+- "Undo" no longer brings sets back into a workout that was discarded or finished meanwhile.
+- Cancelling "Delete split?" no longer closes the split editor too.
+- "Back" works again after tapping the Workout tab while the app opened straight on the workout.
+- Personal bests show their exact value (102.5 kg instead of 103 kg).
+- Saving that fails (for example, with the phone's storage full) now says so in Settings, the split editor and when deleting a routine, instead of failing silently.
 - Opening a routine just to look at it no longer shows "Workout in progress": a workout only counts as in progress once the timer is started or a set is completed.
 - Deleting a set offers "Undo" again.
 - A quick double tap on a set's ✓ or on "Complete set" no longer un-completes the set.

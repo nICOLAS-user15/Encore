@@ -36,7 +36,8 @@ export function AnimatedNumber({ value, format }: AnimatedNumberProps) {
       startedAt ??= now
       const progress = Math.min(1, (now - startedAt) / DURATION_MS)
       const eased = 1 - (1 - progress) ** 3
-      setShown(from + (value - from) * eased)
+      // The last frame lands exactly on the value (no floating-point leftover).
+      setShown(progress < 1 ? from + (value - from) * eased : value)
       if (progress < 1) {
         frame = requestAnimationFrame(step)
       }
@@ -47,5 +48,6 @@ export function AnimatedNumber({ value, format }: AnimatedNumberProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animate, value])
 
-  return <>{format(animate ? Math.round(shown) : value)}</>
+  // Whole numbers while counting up; the exact value at the end (102.5 kg, not 103).
+  return <>{format(animate && shown !== value ? Math.round(shown) : value)}</>
 }

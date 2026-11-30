@@ -122,6 +122,21 @@ describe('navigation', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/treino'))
   })
 
+  it('tapping the Workout tab on the auto-opened workout keeps "Voltar" working', async () => {
+    const workout = await startWorkout(db, null)
+    await startWorkoutTimer(db, workout.id)
+    const router = renderApp(['/treino'])
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/treino/${workout.id}`),
+    )
+
+    // The tab points to this same workout: tapping it re-navigates to the same URL.
+    fireEvent.click(await screen.findByRole('link', { name: 'Treino' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Voltar' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/treino'))
+  })
+
   it('a workout only opened is not "in progress": the list shows no "Continuar"', async () => {
     const router = renderApp(['/treino'])
 

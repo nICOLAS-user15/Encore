@@ -29,4 +29,12 @@ describe('AnimatedNumber', () => {
     expect(screen.getByText('0')).toBeInTheDocument()
     expect(await screen.findByText('400')).toBeInTheDocument()
   })
+
+  it('ends on the exact value, decimals included (102.5 kg, not 103)', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+
+    render(<AnimatedNumber value={102.5} format={String} />)
+
+    expect(await screen.findByText('102.5')).toBeInTheDocument()
+  })
 })
