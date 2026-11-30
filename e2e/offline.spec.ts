@@ -6,6 +6,15 @@ test('opens, logs a workout and keeps the data while offline', async ({
   page,
   context,
 }) => {
+  // The preview serves the production Content-Security-Policy (vite.config.ts): any
+  // resource or script it blocks shows up here and fails the test.
+  const violations: string[] = []
+  page.on('console', (message) => {
+    if (message.text().includes('Content Security Policy')) {
+      violations.push(message.text())
+    }
+  })
+
   await openApp(page)
   await waitForOfflineReady(page)
 
@@ -29,4 +38,6 @@ test('opens, logs a workout and keeps the data while offline', async ({
   await expect(
     page.getByRole('heading', { level: 1, name: 'Configurações' }),
   ).toBeVisible()
+
+  expect(violations).toEqual([])
 })

@@ -6,6 +6,24 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 const DARK = '#0e0d0c'
 
+/**
+ * The production security headers live in vercel.json (the hosting reads them there).
+ * `pnpm preview` (and so `pnpm e2e`) serves the same Content-Security-Policy, read from
+ * that file: the end-to-end tests run with the real policy enforced, and a single copy
+ * of it exists.
+ */
+const { headers: vercelHeaders } = JSON.parse(
+  readFileSync(new URL('./vercel.json', import.meta.url), 'utf8'),
+) as {
+  headers: Array<{ source: string; headers: Array<{ key: string; value: string }> }>
+}
+const CSP = vercelHeaders
+  .flatMap((rule) => rule.headers)
+  .find((header) => header.key === 'Content-Security-Policy')?.value
+if (!CSP) {
+  throw new Error('vercel.json has no Content-Security-Policy header')
+}
+
 /** Version from package.json, shown on the "Sobre" screen. */
 const { version } = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
@@ -60,6 +78,9 @@ export default defineConfig({
       },
     }),
   ],
+  preview: {
+    headers: { 'Content-Security-Policy': CSP },
+  },
   test: {
     // Simulates the browser (DOM) in Node to test components.
     environment: 'jsdom',

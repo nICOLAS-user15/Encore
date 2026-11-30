@@ -25,6 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- The site now enforces its security policy: the app loads nothing from other sites and cannot send your data anywhere.
 - "Last time" now comes from the same routine: an exercise in both Upper A (heavy) and Upper B (light) no longer fills one day with the other's numbers. The pre-filled sets, the "last time" lines, the suggestion and the plateau check all follow it.
 - Load suggestions are more realistic: the load only goes up when all planned sets reached the top of the range; two sessions in a row under the range suggest lowering the load one step; right after a deload it suggests going back to the load from before; and bodyweight exercises with added load progress in 2.5 kg steps.
 - "Apply" works set by set: lighter back-off sets keep their load, and "+1 rep" adds to each set's own reps (12, 10, 8 → 12, 11, 9).
@@ -40,6 +41,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- A broken or tampered backup file can no longer leave the app stuck: impossible dates, absurd loads or rep counts, unsafe ids and records pointing at nothing are rejected or skipped, and a huge file is refused instead of freezing the import.
+- A very long note no longer makes every backup fail: names and notes now have a length limit, and over-long text in a backup is shortened instead of rejected.
+- Restoring a backup on a phone where an exercise was renamed and a new one created with the old name keeps the two apart.
+- Restoring a large history is much faster.
 - The plateau notice no longer fires after a normal load jump (fewer reps at a heavier load is progress), no longer asks for another deload right after one, and never suggests a deload down to 0 kg.
 - "You skipped" no longer appears when you swapped two days of your plan.
 - The month review counts records set after midnight and in the same order as the workout screen.

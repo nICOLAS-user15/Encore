@@ -7,4 +7,5 @@ Even so, if you find a vulnerability (for example in backup import or in the ser
 ## Data privacy
 
 - The backup (`encore-backup-*.json`) is plain text, with no encryption. Keep it the way you would keep any personal data.
-- Importing a backup only **adds or updates** data and validates every record; malformed files are rejected.
+- Importing a backup only **adds or updates** data and validates every record: wrong types, absurd values (impossible dates, loads over 1,000 kg, unsafe ids) and files over 20 MB are rejected, and rows pointing at records that exist nowhere are skipped.
+- The site is served with an enforced Content-Security-Policy (in `vercel.json`): the app loads nothing from other origins and cannot send data anywhere.
