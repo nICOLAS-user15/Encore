@@ -88,6 +88,12 @@ export type Split = BaseRecord & {
   order: number
   /** Notes (e.g. "4x per week, 90s rest"). */
   notes: string
+  /**
+   * Week plan: 7 slots, Monday first, each a routine id or `null` (rest day). Optional:
+   * absent = no plan, the app works by sequence (no index, no migration). Read it through
+   * `planOf` (src/features/splits/schedule.ts), which turns unknown routines into rest.
+   */
+  schedule?: Array<ID | null>
 }
 
 export type Routine = BaseRecord & {

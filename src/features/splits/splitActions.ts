@@ -2,6 +2,7 @@ import type { EncoreDB } from '../../db/db'
 import { createRecord, isActive, softDelete, updateRecord } from '../../db/repository'
 import type { ID, Split } from '../../db/types'
 import { deleteRoutine } from '../routines/routineActions'
+import { DAYS_IN_WEEK } from './schedule'
 
 /*
  * Everything that WRITES to splits. Each function writes immediately (no "Salvar" button).
@@ -23,6 +24,22 @@ export async function updateSplit(
   changes: Partial<Pick<Split, 'name' | 'notes'>>,
 ): Promise<void> {
   await updateRecord(db.splits, splitId, changes)
+}
+
+/**
+ * Saves the week plan of a split (7 slots, Monday first; `null` = rest). A plan with
+ * only rest days is stored as absent: the split goes back to working by sequence.
+ */
+export async function setSplitSchedule(
+  db: EncoreDB,
+  splitId: ID,
+  schedule: Array<ID | null>,
+): Promise<void> {
+  if (schedule.length !== DAYS_IN_WEEK) {
+    throw new Error(`A week plan has ${DAYS_IN_WEEK} days`)
+  }
+  const hasWorkout = schedule.some((id) => id !== null)
+  await updateRecord(db.splits, splitId, { schedule: hasWorkout ? schedule : undefined })
 }
 
 /**

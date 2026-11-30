@@ -13,7 +13,13 @@ import {
   getRoutineWithExercises,
   listRoutinesWithExercises,
 } from '../routines/routineQueries'
-import { createSplit, deleteSplit, moveSplit, updateSplit } from './splitActions'
+import {
+  createSplit,
+  deleteSplit,
+  moveSplit,
+  setSplitSchedule,
+  updateSplit,
+} from './splitActions'
 import { listSplits } from './splitQueries'
 import { lastRoutineIdInSplit, resolveActiveSplit, routinesOfSplit } from './splitUtils'
 import {
@@ -217,5 +223,36 @@ describe('pure split rules', () => {
     expect(lastRoutineIdInSplit(finished, ['upper-a', 'lower-a'])).toBe('lower-a')
     expect(lastRoutineIdInSplit(finished, ['push', 'pull'])).toBe('push')
     expect(lastRoutineIdInSplit(finished, ['x'])).toBeNull()
+  })
+})
+
+describe('week plan', () => {
+  it('saves 7 slots; a week of rest days is saved as no plan', async () => {
+    const splitId = await createSplit(db, 'Upper/Lower')
+    const upper = await createRoutine(db, 'Upper', splitId)
+
+    await setSplitSchedule(db, splitId, [upper, null, null, upper, null, null, null])
+    expect((await db.splits.get(splitId))?.schedule).toEqual([
+      upper,
+      null,
+      null,
+      upper,
+      null,
+      null,
+      null,
+    ])
+
+    await setSplitSchedule(
+      db,
+      splitId,
+      Array.from({ length: 7 }, () => null),
+    )
+    expect((await db.splits.get(splitId))?.schedule).toBeUndefined()
+  })
+
+  it('refuses a plan that is not 7 days long', async () => {
+    const splitId = await createSplit(db, 'PPL')
+
+    await expect(setSplitSchedule(db, splitId, [null, null])).rejects.toThrow()
   })
 })

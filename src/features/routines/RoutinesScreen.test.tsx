@@ -1,4 +1,4 @@
-﻿import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+﻿import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -96,5 +96,27 @@ describe('Rotinas with a workout in progress', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Lower A' }),
     ).toBeInTheDocument()
+  })
+})
+
+describe('weekly plan', () => {
+  it('picks a routine per weekday and shows the plan under the split', async () => {
+    const [upperA, lowerA] = await listRoutinesWithExercises(db)
+    renderRoutines()
+
+    expect(
+      await screen.findByText('Sem agenda: o app segue a sequência.'),
+    ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Agenda da semana' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Agenda da semana' })
+    fireEvent.change(within(sheet).getByLabelText('Segunda'), {
+      target: { value: upperA.routine.id },
+    })
+    fireEvent.change(within(sheet).getByLabelText('Quinta'), {
+      target: { value: lowerA.routine.id },
+    })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Salvar' }))
+
+    expect(await screen.findByText('Seg Upper A · Qui Lower A')).toBeInTheDocument()
   })
 })

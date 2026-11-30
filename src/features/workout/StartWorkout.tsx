@@ -17,6 +17,7 @@ import { useAction } from '../../ui/toastContext'
 import { listRoutinesWithExercises } from '../routines/routineQueries'
 import { daysSince, needsBackupReminder } from '../settings/backupReminder'
 import { useSettings } from '../settings/useSettings'
+import { missedThisWeek, planOf, plannedDays, todayRoutineId } from '../splits/schedule'
 import { SplitTabs } from '../splits/SplitTabs'
 import { lastRoutineIdInSplit, routinesOfSplit } from '../splits/splitUtils'
 import { useSplits } from '../splits/useSplits'
@@ -50,7 +51,10 @@ export function StartWorkout() {
     // Newest to oldest: only what the per-split sequence needs.
     return {
       count: finished.length,
-      finished: finished.map((workout) => ({ routineId: workout.routineId })),
+      finished: finished.map((workout) => ({
+        routineId: workout.routineId,
+        startedAt: workout.startedAt,
+      })),
       // For the weekly goal: when each workout happened.
       starts: finished.map((workout) => workout.startedAt),
     }
@@ -112,12 +116,19 @@ export function StartWorkout() {
       ? routinesOfSplit(routines, splits, currentSplit)
       : routines
     const visibleIds = visible.map((entry) => entry.routine.id)
-    const nextId = active
+    // With a week plan, today's routine is the highlight; without one, the sequence.
+    const plan = currentSplit ? planOf(currentSplit.schedule, visibleIds) : null
+    const planned = plan ? todayRoutineId(plan, now) : null
+    const sequenceNext = plan
       ? null
       : suggestNextRoutineId(
           visibleIds,
           lastRoutineIdInSplit(history.finished, visibleIds),
         )
+    const nextId = active ? null : (planned ?? sequenceNext)
+    const missed = plan && !active ? missedThisWeek(plan, now, history.finished) : null
+    const nameOf = (id: ID) =>
+      visible.find((entry) => entry.routine.id === id)?.routine.name ?? ''
     content = (
       <div className="stagger flex flex-col gap-3">
         {active && <ContinueCard info={active} name={activeName} now={now} />}
@@ -125,7 +136,10 @@ export function StartWorkout() {
           <WeeklyGoalCard
             progress={weeklyGoalProgress(
               history.starts,
-              resolveWeeklyGoal(settings.weeklyGoal, visible.length),
+              resolveWeeklyGoal(
+                settings.weeklyGoal,
+                plan ? plannedDays(plan) : visible.length,
+              ),
               now,
             )}
           />
@@ -141,6 +155,23 @@ export function StartWorkout() {
         )}
         {currentSplit?.notes && (
           <p className="text-sm text-muted">{currentSplit.notes}</p>
+        )}
+
+        {plan && !active && planned === null && (
+          <p className="border-l-4 border-text pl-3 text-sm">{t.workout.restDay}</p>
+        )}
+        {missed && (
+          <aside className="flex flex-col gap-2 border-l-4 border-text pl-3">
+            <p className="text-sm">
+              {t.workout.missed(
+                nameOf(missed.routineId),
+                t.splits.schedule.days[missed.weekday].toLowerCase(),
+              )}
+            </p>
+            <Button onClick={() => void start(missed.routineId)}>
+              {t.workout.catchUp(nameOf(missed.routineId))}
+            </Button>
+          </aside>
         )}
 
         <h2 className="text-xs font-semibold tracking-widest text-muted uppercase">
@@ -179,7 +210,7 @@ export function StartWorkout() {
                 </span>
                 <span className={cn('text-sm', isNext ? 'text-text' : 'text-muted')}>
                   {t.workout.exerciseCount(items.length)}
-                  {isNext && ` · ${t.workout.nextInSequence}`}
+                  {isNext && ` · ${plan ? t.workout.today : t.workout.nextInSequence}`}
                   {isActive && ` · ${t.workout.inProgress}`}
                 </span>
               </span>

@@ -77,6 +77,11 @@ export const en: Messages = {
     chooseWorkout: 'Choose a workout',
     exerciseCount: (n) => plural(n, 'exercise', 'exercises'),
     nextInSequence: 'next in sequence',
+    today: "today's workout",
+    restDay:
+      'Today is a rest day in your plan. The routines are still here if you want to train.',
+    missed: (name, day) => `You skipped ${name} on ${day}.`,
+    catchUp: (name) => `Make up ${name}`,
     freeWorkout: 'Free workout',
     inProgress: 'Workout in progress',
     continue: 'Resume',
@@ -230,6 +235,23 @@ export const en: Messages = {
     deleteConfirm: 'Delete',
     ofRoutine: 'Split',
     ofRoutineHint: 'Tap another split to move this routine there.',
+    schedule: {
+      title: 'Weekly plan',
+      open: 'Weekly plan',
+      hint: "Pick each day's routine. With a plan, the Workout tab highlights today's workout; without one, it follows the sequence.",
+      rest: 'Rest',
+      none: 'No plan: the app follows the sequence.',
+      days: [
+        'Monday',
+        'Tuesday',
+        'Wednesday',
+        'Thursday',
+        'Friday',
+        'Saturday',
+        'Sunday',
+      ],
+      shortDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    },
   },
   routines: {
     title: 'Routines',
@@ -417,6 +439,7 @@ export const en: Messages = {
       nextMonth: 'Next month',
       monthCount: (n) => plural(n, 'workout', 'workouts'),
       trainedDay: (date) => `${date}: trained`,
+      plannedDay: (date) => `${date}: workout planned`,
     },
     finished: {
       title: 'Workout complete',

@@ -50,3 +50,22 @@ describe('TrainingCalendar', () => {
     expect(screen.getByRole('button', { name: 'Próximo mês' })).toBeEnabled()
   })
 })
+
+describe('TrainingCalendar with a week plan', () => {
+  it('marks the planned days still ahead, never the past ones', () => {
+    // Monday (Upper A) and Thursday (Lower A); NOW is Monday the 23rd.
+    render(
+      <Calendar
+        workouts={[]}
+        now={NOW}
+        plan={['ua', null, null, 'la', null, null, null]}
+      />,
+    )
+
+    expect(screen.getByText(/23 de novembro: treino planejado/)).toBeInTheDocument()
+    expect(screen.getByText(/26 de novembro: treino planejado/)).toBeInTheDocument()
+    expect(screen.getByText(/30 de novembro: treino planejado/)).toBeInTheDocument()
+    // Monday the 16th already passed: not marked (old plans are not kept).
+    expect(screen.queryByText(/16 de novembro: treino planejado/)).not.toBeInTheDocument()
+  })
+})

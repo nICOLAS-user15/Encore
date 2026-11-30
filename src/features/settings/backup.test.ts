@@ -381,6 +381,27 @@ describe('backup: malformed files', () => {
   })
 })
 
+describe('backup: week plan', () => {
+  it('keeps 7 slots of routine ids or rest, and rejects anything else', async () => {
+    await trainOnce(phone)
+    const backup = JSON.parse(JSON.stringify(await exportBackup(phone)))
+    expect(parseBackup(JSON.stringify(backup)).tables.splits[0]).not.toHaveProperty(
+      'schedule',
+    )
+
+    const plan = ['r1', null, null, 'r2', null, null, null]
+    backup.tables.splits[0].schedule = plan
+    expect(parseBackup(JSON.stringify(backup)).tables.splits[0]).toMatchObject({
+      schedule: plan,
+    })
+
+    for (const invalid of [['r1'], 'monday', [1, null, null, null, null, null, null]]) {
+      backup.tables.splits[0].schedule = invalid
+      expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError)
+    }
+  })
+})
+
 describe('backup: reps in reserve', () => {
   it('keeps 0 to 3 or null, and rejects anything else', async () => {
     await trainOnce(phone)

@@ -109,6 +109,17 @@ function rir(value: unknown): { rir?: number | null } {
   return Number.isInteger(reps) && reps >= 0 && reps <= 3 ? { rir: reps } : fail()
 }
 
+/** A split's optional week plan: 7 slots, each a routine id or null. Missing stays missing. */
+function schedule(value: unknown): { schedule?: Array<string | null> } {
+  if (value === undefined) {
+    return {}
+  }
+  if (!Array.isArray(value) || value.length !== 7) {
+    return fail()
+  }
+  return { schedule: value.map((slot) => (slot === null ? null : id(slot))) }
+}
+
 function base(row: Row): BaseRecord {
   return {
     id: id(row.id),
@@ -141,6 +152,7 @@ function sanitizers(row: Row): Record<BackupTableName, () => BaseRecord> {
         name: text(row.name, { required: true }),
         order: num(row.order),
         notes: text(row.notes),
+        ...schedule(row.schedule),
       }) as BaseRecord,
     routines: () =>
       ({

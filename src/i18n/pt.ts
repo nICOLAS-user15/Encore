@@ -85,6 +85,13 @@ export const pt = {
     chooseWorkout: 'Escolha o treino',
     exerciseCount: (n: number) => plural(n, 'exercício', 'exercícios'),
     nextInSequence: 'próximo da sequência',
+    /** With a week plan: the routine planned for today. */
+    today: 'treino de hoje',
+    restDay:
+      'Hoje é dia de descanso na sua agenda. As rotinas continuam aqui se quiser treinar.',
+    /** `day` = the weekday name, lowercase ("segunda"). */
+    missed: (name: string, day: string) => `Você pulou o ${name} de ${day}.`,
+    catchUp: (name: string) => `Repor ${name}`,
     freeWorkout: 'Treino livre',
     inProgress: 'Treino em andamento',
     continue: 'Continuar',
@@ -258,6 +265,17 @@ export const pt = {
     /** Title of the selector in the routine editor. */
     ofRoutine: 'Divisão',
     ofRoutineHint: 'Toque em outra divisão para mover esta rotina para lá.',
+    /** Week plan of the split: a routine per weekday. */
+    schedule: {
+      title: 'Agenda da semana',
+      open: 'Agenda da semana',
+      hint: 'Escolha a rotina de cada dia. Com agenda, a aba Treino destaca o treino de hoje; sem ela, segue a sequência.',
+      rest: 'Descanso',
+      none: 'Sem agenda: o app segue a sequência.',
+      /** Monday first, like every week in the app. */
+      days: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'],
+      shortDays: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
+    },
   },
   routines: {
     title: 'Rotinas',
@@ -454,6 +472,8 @@ export const pt = {
       monthCount: (n: number) => plural(n, 'treino', 'treinos'),
       /** Screen-reader text of a trained day (`date` already formatted). */
       trainedDay: (date: string) => `${date}: treinou`,
+      /** A day ahead with a workout in the week plan. */
+      plannedDay: (date: string) => `${date}: treino planejado`,
     },
     /** Post-workout summary, right after finishing. */
     finished: {

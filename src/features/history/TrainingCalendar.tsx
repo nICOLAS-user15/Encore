@@ -4,6 +4,7 @@ import { cn } from '../../lib/cn'
 import { localDay, monthGrid, monthSpan } from '../../lib/calendar'
 import { Card } from '../../ui/Card'
 import { ArrowLeftIcon, ArrowRightIcon } from '../../ui/icons'
+import { upcomingPlannedDays, type WeekPlan } from '../splits/schedule'
 
 type TrainingCalendarProps = {
   /** Finished workouts of the month shown (any order; others are ignored). */
@@ -12,6 +13,8 @@ type TrainingCalendarProps = {
   /** Month shown: 0 = this month, -1 = last month... The screen keeps it, to read that month only. */
   offset: number
   onOffsetChange: (offset: number) => void
+  /** Week plan of the chosen split: the days still ahead get a dashed outline. */
+  plan?: WeekPlan | null
 }
 
 const arrowClasses =
@@ -28,6 +31,7 @@ export function TrainingCalendar({
   now,
   offset,
   onOffsetChange,
+  plan = null,
 }: TrainingCalendarProps) {
   const { t, format } = useI18n()
   const { year, month, start } = monthSpan(now, offset)
@@ -41,6 +45,14 @@ export function TrainingCalendar({
     return date.getFullYear() === year && date.getMonth() === month
   }).length
   const today = localDay(new Date(now))
+  const grid = monthGrid(year, month)
+  const planned = plan
+    ? upcomingPlannedDays(
+        plan,
+        now,
+        grid.filter((date): date is Date => date !== null),
+      )
+    : new Set<string>()
 
   return (
     <Card className="flex flex-col gap-3">
@@ -81,12 +93,14 @@ export function TrainingCalendar({
         ))}
       </div>
       <ol aria-label={t.history.calendar.label} className="grid grid-cols-7 gap-1">
-        {monthGrid(year, month).map((date, index) => {
+        {grid.map((date, index) => {
           if (!date) {
             return <li key={`blank-${index}`} aria-hidden="true" />
           }
           const day = localDay(date)
           const trained = trainedDays.has(day)
+          // Planned and not trained yet (today keeps its solid outline).
+          const isPlanned = planned.has(day) && !trained
           return (
             <li
               key={day}
@@ -94,12 +108,18 @@ export function TrainingCalendar({
                 'flex h-10 items-center justify-center rounded-sm font-display text-base tabular-nums',
                 trained ? 'bg-text font-bold text-background' : 'text-muted',
                 day === today && 'border-2 border-text',
+                isPlanned && day !== today && 'border-2 border-dashed border-line-strong',
               )}
             >
               <span aria-hidden="true">{date.getDate()}</span>
               {trained && (
                 <span className="sr-only">
                   {t.history.calendar.trainedDay(format.longDate(date.getTime()))}
+                </span>
+              )}
+              {isPlanned && (
+                <span className="sr-only">
+                  {t.history.calendar.plannedDay(format.longDate(date.getTime()))}
                 </span>
               )}
             </li>

@@ -11,6 +11,7 @@ import { CalendarIcon } from '../../ui/icons'
 import { ScreenHeader } from '../../ui/ScreenHeader'
 import { SkeletonList } from '../../ui/Skeleton'
 import { useExerciseMap } from '../exercises/useExerciseMap'
+import { useWeekPlan } from '../splits/useWeekPlan'
 import {
   listFinishedWorkoutsBetween,
   listFinishedWorkoutStarts,
@@ -53,6 +54,7 @@ export function HistoryScreen() {
     [weekStart],
   )
   const exerciseMap = useExerciseMap()
+  const plan = useWeekPlan()
 
   let content = <SkeletonList /> // loading
   if (starts && starts.length === 0) {
@@ -77,6 +79,7 @@ export function HistoryScreen() {
           workouts={monthWorkouts ?? []}
           now={now}
           offset={calendarOffset}
+          plan={plan}
           onOffsetChange={setCalendarOffset}
         />
         {exerciseMap && weekSummaries && (

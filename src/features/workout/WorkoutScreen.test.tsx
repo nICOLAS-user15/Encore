@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '../../app/routes'
 import { db } from '../../db/db'
 import { createRecord } from '../../db/repository'
@@ -18,6 +18,7 @@ import { listWorkoutSets } from './workoutQueries'
 import { importTestProgram } from '../../test/fixtures'
 import { listRoutinesWithExercises } from '../routines/routineQueries'
 import { updateSettings } from '../settings/settingsRepository'
+import { setSplitSchedule } from '../splits/splitActions'
 import { BottomDockProvider } from '../../ui/BottomDock'
 import { ToastProvider } from '../../ui/Toast'
 
@@ -618,5 +619,61 @@ describe('weekly goal on the Workout tab', () => {
 
     const goal = await screen.findByRole('region', { name: 'Meta da semana' })
     expect(await within(goal).findByText('0 de 4 treinos')).toBeInTheDocument()
+  })
+})
+
+describe('weekly plan on the Workout tab', () => {
+  // Wednesday, November 25, 2026, 18:00.
+  const WEDNESDAY = new Date(2026, 10, 25, 18, 0).getTime()
+
+  /** Saves a plan for the test program's split: weekday (0 = Monday) → routine name. */
+  async function planWeek(days: Record<number, string>) {
+    await importTestProgram(db)
+    const routines = await listRoutinesWithExercises(db)
+    const idOf = (name: string) =>
+      routines.find((entry) => entry.routine.name === name)!.routine.id
+    const split = (await db.splits.toArray())[0]
+    await setSplitSchedule(
+      db,
+      split.id,
+      Array.from({ length: 7 }, (_, weekday) =>
+        days[weekday] ? idOf(days[weekday]) : null,
+      ),
+    )
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(WEDNESDAY)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("highlights today's routine, offers the skipped one and sets the goal to the planned days", async () => {
+    await planWeek({ 0: 'Upper A', 1: 'Lower A', 2: 'Upper B' })
+    renderAt('/treino')
+
+    expect(await screen.findByRole('button', { name: /Upper B/ })).toHaveTextContent(
+      'treino de hoje',
+    )
+    expect(screen.getByRole('button', { name: /Upper A/ })).not.toHaveTextContent(
+      'próximo da sequência',
+    )
+    // Tuesday's Lower A was skipped (Monday's too, but only the last one is offered).
+    expect(screen.getByText('Você pulou o Lower A de terça.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Repor Lower A' })).toBeInTheDocument()
+    expect(await screen.findByText(/0 de 3 treinos/)).toBeInTheDocument()
+  })
+
+  it('a rest day says so and highlights no routine', async () => {
+    await planWeek({ 0: 'Upper A', 3: 'Lower A' })
+    renderAt('/treino')
+
+    expect(await screen.findByText(/Hoje é dia de descanso/)).toBeInTheDocument()
+    // (Monday's Upper A was skipped: "Repor Upper A" also shows, hence the ^.)
+    expect(screen.getByRole('button', { name: /^Upper A/ })).not.toHaveTextContent(
+      'treino de hoje',
+    )
   })
 })
