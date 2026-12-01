@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  doneToday,
   missedThisWeek,
+  nextPlannedDay,
   planOf,
   plannedDays,
   todayRoutineId,
@@ -127,5 +129,22 @@ describe('missedThisWeek with days swapped or repeated', () => {
       routineId: 'ua',
       weekday: 3,
     })
+  })
+})
+
+describe('nextPlannedDay and doneToday', () => {
+  it('finds the next planned day, wrapping into next week', () => {
+    expect(nextPlannedDay(UPPER_LOWER, at(26))).toEqual({ routineId: 'lb', weekday: 4 })
+    // Friday: the next one is Monday's Upper A.
+    expect(nextPlannedDay(UPPER_LOWER, at(27))).toEqual({ routineId: 'ua', weekday: 0 })
+  })
+
+  it('knows when a routine was finished today', () => {
+    expect(doneToday('ub', at(26, 20), [{ routineId: 'ub', startedAt: at(26, 7) }])).toBe(
+      true,
+    )
+    expect(doneToday('ub', at(26, 20), [{ routineId: 'ub', startedAt: at(19, 7) }])).toBe(
+      false,
+    )
   })
 })

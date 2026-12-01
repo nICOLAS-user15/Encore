@@ -21,6 +21,8 @@ export type DraftItem = {
   referenceReps: number | null
   notes: string
   restSeconds: number | null
+  /** Warm-up sets generated at the start of a workout (0–3). */
+  warmupSets: number
 }
 
 export type RoutineDraft = {
@@ -63,6 +65,7 @@ export function draftFromRoutine(
       // Items saved before the field existed do not have it.
       notes: item.notes,
       restSeconds: item.restSeconds ?? null,
+      warmupSets: item.warmupSets ?? 0,
     })),
   }
 }
@@ -77,6 +80,7 @@ export function newDraftItem(exerciseId: ID): DraftItem {
     referenceReps: null,
     notes: '',
     restSeconds: null,
+    warmupSets: 0,
   }
 }
 

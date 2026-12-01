@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useI18n } from '../../i18n/context'
 import { playRestBeep } from '../../lib/beep'
@@ -15,6 +15,8 @@ type RestTimerProps = {
   sound: boolean
   /** The set that started the rest: asks for its reps in reserve (absent = no question). */
   setId?: string | null
+  /** Shown under the countdown (the provider puts the next set there). */
+  extra?: ReactNode
   onAdd: () => void
   onDismiss: () => void
 }
@@ -42,6 +44,7 @@ export function RestTimer({
   endsAt,
   sound,
   setId = null,
+  extra,
   onAdd,
   onDismiss,
 }: RestTimerProps) {
@@ -136,6 +139,7 @@ export function RestTimer({
             </Button>
           </div>
         </div>
+        {extra}
         {setId && <RestRir setId={setId} />}
       </div>
     </DockItem>

@@ -21,6 +21,7 @@ import {
   groupSetsByExercise,
   numberSets,
   totalVolumeKg,
+  warmupRamp,
   warmupValues,
 } from './workoutStats'
 
@@ -159,5 +160,30 @@ describe('warm-up: on screen', () => {
     })
     expect(rows[0]).toBe(warmupRow)
     expect(rows[1]).toHaveAccessibleName(/^Editar série 1/)
+  })
+})
+
+describe('warmupRamp', () => {
+  it('ramps toward the working load, rounded down to the step', () => {
+    expect(warmupRamp(100, 3, 2.5)).toEqual([
+      { weightKg: 40, reps: 8 },
+      { weightKg: 60, reps: 5 },
+      { weightKg: 80, reps: 3 },
+    ])
+    expect(warmupRamp(45, 1, 5)).toEqual([{ weightKg: 25, reps: 5 }])
+  })
+
+  it('never goes under the bar, and drops steps that reach the working load', () => {
+    expect(warmupRamp(30, 3, 2.5, 20)).toEqual([
+      { weightKg: 20, reps: 8 },
+      { weightKg: 20, reps: 5 },
+      { weightKg: 22.5, reps: 3 },
+    ])
+    expect(warmupRamp(20, 2, 2.5, 20)).toEqual([])
+  })
+
+  it('bodyweight or no warm-up asked: nothing', () => {
+    expect(warmupRamp(0, 2, 2.5)).toEqual([])
+    expect(warmupRamp(100, 0, 2.5)).toEqual([])
   })
 })

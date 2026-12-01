@@ -222,3 +222,65 @@ export async function listRecentSessionSets(
   }
   return recentSessionSetsAnywhere(db, exerciseId, excludeWorkoutId, count)
 }
+
+/** One past session of an exercise, as the mid-workout history sheet shows it. */
+export type ExerciseHistoryEntry = {
+  workoutId: ID
+  /** When the workout started. */
+  date: Timestamp
+  /** Completed working sets of the exercise, in order (warm-up left out). */
+  sets: SetEntry[]
+  /** The day note left on the exercise in that workout ('' = none). */
+  note: string
+}
+
+/**
+ * The last `count` finished workouts that had this exercise, newest first, with their sets
+ * and notes (the sheet opened by tapping an exercise's name mid-workout). Walks the
+ * `[exerciseId+completedAt]` index backwards and stops as soon as it has them.
+ */
+export async function listExerciseHistory(
+  db: EncoreDB,
+  exerciseId: ID,
+  excludeWorkoutId: ID,
+  count = 5,
+): Promise<ExerciseHistoryEntry[]> {
+  const workoutIds: ID[] = []
+  await db.setEntries
+    .where('[exerciseId+completedAt]')
+    .between([exerciseId, Dexie.minKey], [exerciseId, Dexie.maxKey])
+    .reverse()
+    .filter((set) => isActive(set) && set.workoutId !== excludeWorkoutId)
+    .until(() => workoutIds.length >= count * 2)
+    .each((set) => {
+      if (!workoutIds.includes(set.workoutId)) {
+        workoutIds.push(set.workoutId)
+      }
+    })
+
+  const entries: ExerciseHistoryEntry[] = []
+  for (const workoutId of workoutIds) {
+    const workout = await db.workouts.get(workoutId)
+    if (!workout || !isActive(workout) || workout.endedAt === null) {
+      continue
+    }
+    const sets = (await listWorkoutSets(db, workoutId)).filter(
+      (set) =>
+        set.exerciseId === exerciseId &&
+        set.completedAt !== null &&
+        set.type !== 'warmup',
+    )
+    if (sets.length > 0) {
+      entries.push({
+        workoutId,
+        date: workout.startedAt,
+        sets,
+        note: exerciseNoteOf(workout, exerciseId),
+      })
+    }
+    if (entries.length >= count) {
+      break
+    }
+  }
+  return entries.sort((a, b) => b.date - a.date)
+}

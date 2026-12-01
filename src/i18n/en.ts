@@ -78,6 +78,8 @@ export const en: Messages = {
     exerciseCount: (n) => plural(n, 'exercise', 'exercises'),
     nextInSequence: 'next in sequence',
     today: "today's workout",
+    doneToday: 'done today',
+    upcoming: (day) => `next: ${day}`,
     restDay:
       'Today is a rest day in your plan. The routines are still here if you want to train.',
     missed: (name, day) => `You skipped ${name} on ${day}.`,
@@ -123,7 +125,16 @@ export const en: Messages = {
     warmup: 'Warm-up',
     warmupShort: 'Warm.',
     removeExercise: 'Remove exercise',
+    swap: {
+      action: 'Swap exercise',
+      title: (name) => `Swap ${name}`,
+    },
     moreOptions: (name) => `More options: ${name}`,
+    history: {
+      label: 'Last sessions',
+      empty: 'First time doing this exercise: no earlier sessions yet.',
+      progress: 'See progress',
+    },
     rir: {
       question: 'How many reps were left?',
       value: (n) => (n >= 3 ? 'RIR 3+' : `RIR ${n}`),
@@ -193,6 +204,9 @@ export const en: Messages = {
       skip: 'Skip',
       ok: 'OK',
       add15: '+15s',
+      next: 'Next',
+      setOf: (n, total) => `set ${n} of ${total}`,
+      plates: (plates) => `per side ${plates}`,
     },
     confirm: {
       finishTitle: 'Finish workout?',
@@ -308,6 +322,9 @@ export const en: Messages = {
     rest: 'Rest',
     restDefault: (clock) => `Default (${clock})`,
     restHint: 'After each set of this exercise. "Default" follows the rest in Settings.',
+    warmupSets: 'Warm-up sets',
+    warmupHint:
+      'Created when the workout opens, ramping up to the first working load (no rest between them).',
     itemNotes: 'Note',
     itemNotesPlaceholder: 'E.g. weight per side',
     removeFromRoutine: 'Remove from routine',

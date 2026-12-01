@@ -119,6 +119,27 @@ function RoutineItemForm({ item, onChange, onRemove, onClose }: RoutineItemFormP
         <p className="mt-2 text-sm text-muted">{t.routines.restHint}</p>
       </fieldset>
 
+      <div
+        role="group"
+        aria-label={t.routines.warmupSets}
+        className="flex flex-col gap-2"
+      >
+        <p className="text-xs font-semibold tracking-widest text-muted uppercase">
+          {t.routines.warmupSets}
+        </p>
+        <div className="grid grid-cols-4 gap-1">
+          {[0, 1, 2, 3].map((count) => (
+            <ChoiceButton
+              key={count}
+              selected={(item.warmupSets ?? 0) === count}
+              onClick={() => onChange({ warmupSets: count })}
+            >
+              {String(count)}
+            </ChoiceButton>
+          ))}
+        </div>
+        <p className="text-sm text-muted">{t.routines.warmupHint}</p>
+      </div>
       <TextField
         label={t.routines.itemNotes}
         maxLength={MAX_NOTES_LENGTH}

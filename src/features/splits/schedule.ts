@@ -102,3 +102,32 @@ export function upcomingPlannedDays(
       .map((date) => localDay(date)),
   )
 }
+
+/** The next planned day after today (wrapping into next week), or `null` with no other day. */
+export function nextPlannedDay(
+  plan: WeekPlan,
+  now: Timestamp,
+): { routineId: ID; weekday: number } | null {
+  const today = weekdayIndex(now)
+  for (let step = 1; step < DAYS_IN_WEEK; step++) {
+    const weekday = (today + step) % DAYS_IN_WEEK
+    const routineId = plan[weekday]
+    if (routineId !== null) {
+      return { routineId, weekday }
+    }
+  }
+  return null
+}
+
+/** Whether a routine was already finished today (local day). */
+export function doneToday(
+  routineId: ID,
+  now: Timestamp,
+  finished: ReadonlyArray<Pick<Workout, 'routineId' | 'startedAt'>>,
+): boolean {
+  const today = localDay(new Date(now))
+  return finished.some(
+    (workout) =>
+      workout.routineId === routineId && localDay(new Date(workout.startedAt)) === today,
+  )
+}

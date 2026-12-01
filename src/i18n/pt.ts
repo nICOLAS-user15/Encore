@@ -87,6 +87,10 @@ export const pt = {
     nextInSequence: 'próximo da sequência',
     /** With a week plan: the routine planned for today. */
     today: 'treino de hoje',
+    /** Today's planned routine, once finished. */
+    doneToday: 'feito hoje',
+    /** `day` = the next planned weekday, lowercase ("quinta"). */
+    upcoming: (day: string) => `próximo: ${day}`,
     restDay:
       'Hoje é dia de descanso na sua agenda. As rotinas continuam aqui se quiser treinar.',
     /** `day` = the weekday name, lowercase ("segunda"). */
@@ -144,7 +148,18 @@ export const pt = {
     /** Short label in place of the warm-up set number. */
     warmupShort: 'Aquec.',
     removeExercise: 'Remover exercício',
+    /** "Trocar exercício": the machine is taken; replaces the pending sets in place. */
+    swap: {
+      action: 'Trocar exercício',
+      title: (name: string) => `Trocar ${name}`,
+    },
     moreOptions: (name: string) => `Mais opções: ${name}`,
+    /** An exercise's last sessions, opened by tapping its name mid-workout. */
+    history: {
+      label: 'Últimas sessões',
+      empty: 'Primeira vez deste exercício: ainda não há sessões anteriores.',
+      progress: 'Ver evolução',
+    },
     /** Reps in reserve (RIR): how many more reps were left. 3 means "3 or more". */
     rir: {
       question: 'Quantas reps sobraram?',
@@ -227,6 +242,10 @@ export const pt = {
       skip: 'Pular',
       ok: 'OK',
       add15: '+15s',
+      /** The next set, under the rest countdown. */
+      next: 'Próxima',
+      setOf: (n: number, total: number) => `série ${n} de ${total}`,
+      plates: (plates: string) => `por lado ${plates}`,
     },
     confirm: {
       finishTitle: 'Finalizar treino?',
@@ -341,6 +360,9 @@ export const pt = {
     restDefault: (clock: string) => `Padrão (${clock})`,
     restHint:
       'Depois de cada série deste exercício. "Padrão" segue o descanso das Configurações.',
+    warmupSets: 'Séries de aquecimento',
+    warmupHint:
+      'Geradas ao abrir o treino, em rampa até a carga da primeira série (sem descanso entre elas).',
     itemNotes: 'Observação',
     itemNotesPlaceholder: 'Ex.: carga por lado',
     removeFromRoutine: 'Remover da rotina',

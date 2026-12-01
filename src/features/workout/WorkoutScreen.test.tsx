@@ -257,6 +257,69 @@ describe('backup reminder on the Workout tab', () => {
   })
 })
 
+describe('exercise history mid-workout', () => {
+  it("tapping an exercise's name shows its last sessions, with RIR and note", async () => {
+    await importTestProgram(db)
+    const [upperA] = await listRoutinesWithExercises(db)
+    const previous = await startWorkout(db, upperA.routine.id)
+    const [first] = await listWorkoutSets(db, previous.id)
+    await updateSet(db, first.id, { weightKg: 30, reps: 8, rir: 1 })
+    await toggleSetCompleted(db, first.id)
+    await setExerciseNote(db, previous.id, first.exerciseId, 'pegada fechada')
+    await finishWorkout(db, previous.id)
+    renderAt('/treino')
+    fireEvent.click(await screen.findByRole('button', { name: /Upper A/ }))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Supino reto com barra' }))
+
+    const sheet = await screen.findByRole('dialog', { name: 'Supino reto com barra' })
+    const list = await within(sheet).findByRole('list', { name: 'Últimas sessões' })
+    expect(list).toHaveTextContent('30 kg × 8 · RIR 1')
+    expect(list).toHaveTextContent('pegada fechada')
+    expect(within(sheet).getByRole('link', { name: /Ver evolução/ })).toHaveAttribute(
+      'href',
+      `/exercicios/${first.exerciseId}`,
+    )
+  })
+})
+
+describe('swapping an exercise', () => {
+  it('"Trocar exercício" opens the same muscle group and replaces the exercise in place', async () => {
+    await importTestProgram(db)
+    renderAt('/treino')
+    fireEvent.click(await screen.findByRole('button', { name: /Upper A/ }))
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Mais opções: Supino reto com barra' }),
+    )
+    const menu = await screen.findByRole('dialog', { name: 'Supino reto com barra' })
+    fireEvent.click(within(menu).getByRole('button', { name: 'Trocar exercício' }))
+
+    const picker = await screen.findByRole('dialog', {
+      name: 'Trocar Supino reto com barra',
+    })
+    expect(await within(picker).findByRole('button', { name: 'Peito' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    fireEvent.click(
+      await within(picker).findByRole('button', {
+        name: /Supino inclinado com halteres/,
+      }),
+    )
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 2,
+        name: 'Supino inclinado com halteres',
+      }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { level: 2, name: 'Supino reto com barra' }),
+    ).not.toBeInTheDocument()
+  }, 15_000)
+})
+
 describe('double taps', () => {
   it('a double tap on a routine opens the workout once: "Voltar" goes to the list', async () => {
     await importTestProgram(db)
@@ -495,6 +558,36 @@ describe('plateau', () => {
   })
 })
 
+describe('rest bar: what comes next', () => {
+  it('shows the next set with its load and plates, and no rest follows a warm-up', async () => {
+    await importTestProgram(db)
+    renderAt('/treino')
+    fireEvent.click(await screen.findByRole('button', { name: /Upper A/ }))
+
+    // A warm-up set: completing it starts no rest.
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Mais opções: Supino reto com barra' }),
+    )
+    const menu = await screen.findByRole('dialog', { name: 'Supino reto com barra' })
+    fireEvent.click(within(menu).getByRole('button', { name: '+ Aquecimento' }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: /^Concluir série Aquec. de Supino/ }),
+    )
+    await screen.findByRole('button', { name: /^Desfazer série Aquec. de Supino/ })
+    expect(screen.queryByRole('timer', { name: 'Descanso' })).not.toBeInTheDocument()
+
+    // The first working set: the rest bar says what to load next (barbell: plates too).
+    fireEvent.click(
+      (await screen.findAllByRole('button', { name: /^Concluir série 1 de Supino/ }))[0],
+    )
+    expect(
+      await screen.findByRole('button', {
+        name: /^Próxima: Supino reto com barra · série 2 de 3 · 25 kg × 8 · por lado 2,5/,
+      }),
+    ).toBeInTheDocument()
+  }, 15_000)
+})
+
 describe('reps in reserve', () => {
   it('the rest bar asks how many reps were left for the set just completed', async () => {
     await importTestProgram(db)
@@ -693,6 +786,25 @@ describe('weekly plan on the Workout tab', () => {
     expect(screen.getByText('Você pulou o Lower A de terça.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Repor Lower A' })).toBeInTheDocument()
     expect(await screen.findByText(/0 de 3 treinos/)).toBeInTheDocument()
+  })
+
+  it("once today's workout is finished it says so and points to the next planned day", async () => {
+    await planWeek({ 0: 'Upper A', 1: 'Lower A', 2: 'Upper B', 3: 'Lower B' })
+    const [upperB] = (await listRoutinesWithExercises(db)).filter(
+      (entry) => entry.routine.name === 'Upper B',
+    )
+    const done = await startWorkout(db, upperB.routine.id)
+    const [first] = await listWorkoutSets(db, done.id)
+    await toggleSetCompleted(db, first.id)
+    await finishWorkout(db, done.id)
+    renderAt('/treino')
+
+    expect(await screen.findByRole('button', { name: /^Upper B/ })).toHaveTextContent(
+      'feito hoje',
+    )
+    expect(screen.getByRole('button', { name: /^Lower B/ })).toHaveTextContent(
+      'próximo: quinta',
+    )
   })
 
   it('a rest day says so and highlights no routine', async () => {

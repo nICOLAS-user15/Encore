@@ -18,7 +18,14 @@ import { useSingleFlight } from '../../ui/useSingleFlight'
 import { listRoutinesWithExercises } from '../routines/routineQueries'
 import { daysSince, needsBackupReminder } from '../settings/backupReminder'
 import { useSettings } from '../settings/useSettings'
-import { missedThisWeek, planOf, plannedDays, todayRoutineId } from '../splits/schedule'
+import {
+  doneToday,
+  missedThisWeek,
+  nextPlannedDay,
+  planOf,
+  plannedDays,
+  todayRoutineId,
+} from '../splits/schedule'
 import { SplitTabs } from '../splits/SplitTabs'
 import { lastRoutineIdInSplit, routinesOfSplit } from '../splits/splitUtils'
 import { useSplits } from '../splits/useSplits'
@@ -127,7 +134,22 @@ export function StartWorkout() {
           visibleIds,
           lastRoutineIdInSplit(history.finished, visibleIds),
         )
-    const nextId = active ? null : (planned ?? sequenceNext)
+    // Today's workout already done: it says so and stops being the red action; the
+    // highlight moves to the next planned day.
+    const finishedToday = planned !== null && doneToday(planned, now, history.finished)
+    const upcoming = plan && finishedToday ? nextPlannedDay(plan, now) : null
+    let highlighted = planned ?? sequenceNext
+    if (finishedToday) {
+      highlighted = upcoming && upcoming.routineId !== planned ? upcoming.routineId : null
+    }
+    const nextId = active ? null : highlighted
+    let nextLabel = t.workout.nextInSequence
+    if (plan) {
+      nextLabel =
+        finishedToday && upcoming
+          ? t.workout.upcoming(t.splits.schedule.days[upcoming.weekday].toLowerCase())
+          : t.workout.today
+    }
     const missed = plan && !active ? missedThisWeek(plan, now, history.finished) : null
     const nameOf = (id: ID) =>
       visible.find((entry) => entry.routine.id === id)?.routine.name ?? ''
@@ -212,7 +234,8 @@ export function StartWorkout() {
                 </span>
                 <span className={cn('text-sm', isNext ? 'text-text' : 'text-muted')}>
                   {t.workout.exerciseCount(items.length)}
-                  {isNext && ` · ${plan ? t.workout.today : t.workout.nextInSequence}`}
+                  {isNext && ` · ${nextLabel}`}
+                  {finishedToday && routine.id === planned && ` · ${t.workout.doneToday}`}
                   {isActive && ` · ${t.workout.inProgress}`}
                 </span>
               </span>

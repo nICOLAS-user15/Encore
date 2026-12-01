@@ -128,6 +128,11 @@ export type RoutineExercise = BaseRecord & {
    * Items saved before this field existed do not have it: read with `restSecondsOf`.
    */
   restSeconds: number | null
+  /**
+   * Warm-up sets generated when a workout starts (0–3, a ramp toward the first working
+   * load: `warmupRamp`). Optional: absent = 0 (no index, no migration).
+   */
+  warmupSets?: number
 }
 
 export type Workout = BaseRecord & {
@@ -159,6 +164,12 @@ export type Workout = BaseRecord & {
    * lack it (no index, no migration). Write it with `setExerciseNote`.
    */
   exerciseNotes?: Record<ID, string>
+  /**
+   * Exercises swapped in for this workout only ("the machine is taken"): substitute id →
+   * the routine's original exercise id, so the substitute keeps the original's target
+   * (sets, range, rest). Optional (no index, no migration). Written by `swapExercise`.
+   */
+  swaps?: Record<ID, ID>
 }
 
 /** Fixed id of the single settings record. */

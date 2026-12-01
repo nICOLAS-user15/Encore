@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useSettings } from '../settings/useSettings'
 import { RestTimerContext } from './restContext'
+import { RestNext } from './RestNext'
 import { RestTimer } from './RestTimer'
 import { useRestTimer } from './useRestTimer'
 
@@ -22,6 +23,7 @@ export function RestTimerProvider({ children }: { children: ReactNode }) {
           endsAt={rest.endsAt}
           sound={settings.restSound}
           setId={rest.setId}
+          extra={<RestNext />}
           onAdd={() => rest.add(15)}
           onDismiss={rest.stop}
         />

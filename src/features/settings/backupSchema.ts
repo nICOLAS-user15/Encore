@@ -157,6 +157,23 @@ function exerciseNotes(value: unknown): { exerciseNotes?: Record<string, string>
   return { exerciseNotes: notes }
 }
 
+/** A workout's optional swaps map (substitute exercise id → original id). */
+function swaps(value: unknown): { swaps?: Record<string, string> } {
+  if (value === undefined) {
+    return {}
+  }
+  if (!isRow(value)) {
+    return fail()
+  }
+  const entries = Object.entries(value)
+  if (entries.length > MAX_NOTES_PER_WORKOUT) {
+    return fail()
+  }
+  return {
+    swaps: Object.fromEntries(entries.map(([key, original]) => [id(key), id(original)])),
+  }
+}
+
 /** A set's optional reps in reserve: 0 to 3, or null. Missing stays missing. */
 function rir(value: unknown): { rir?: number | null } {
   if (value === undefined) {
@@ -241,6 +258,9 @@ function sanitizers(row: Row): Record<BackupTableName, () => BaseRecord> {
         referenceReps: numInOrNull(row.referenceReps, 0, MAX_REPS, true),
         notes: text(row.notes),
         restSeconds: numInOrNull(row.restSeconds, 0, 3600, true),
+        ...(row.warmupSets === undefined
+          ? {}
+          : { warmupSets: numIn(row.warmupSets, 0, 3, true) }),
       }) as BaseRecord,
     workouts: () =>
       ({
@@ -253,6 +273,7 @@ function sanitizers(row: Row): Record<BackupTableName, () => BaseRecord> {
         timerPausedAt: timestampOrNull(row.timerPausedAt),
         notes: text(row.notes),
         ...exerciseNotes(row.exerciseNotes),
+        ...swaps(row.swaps),
       }) as BaseRecord,
     setEntries: () =>
       ({

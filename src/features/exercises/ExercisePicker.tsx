@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { db } from '../../db/db'
 import { listActiveExercises } from '../../db/queries'
-import type { Exercise } from '../../db/types'
+import type { Exercise, MuscleGroup } from '../../db/types'
 import { useI18n } from '../../i18n/context'
 import { Sheet } from '../../ui/Sheet'
 import { useAction } from '../../ui/toastContext'
@@ -15,6 +15,10 @@ type ExercisePickerProps = {
   open: boolean
   onClose: () => void
   onPick: (exercise: Exercise) => void
+  /** Title of the list (default "Adicionar exercício"). */
+  title?: string
+  /** Starts filtered on this muscle group. */
+  initialGroup?: MuscleGroup
 }
 
 /**
@@ -22,7 +26,13 @@ type ExercisePickerProps = {
  * If the exercise is not in the library, it can be created right there: it is saved
  * to the library and comes already selected.
  */
-export function ExercisePicker({ open, onClose, onPick }: ExercisePickerProps) {
+export function ExercisePicker({
+  open,
+  onClose,
+  onPick,
+  title,
+  initialGroup,
+}: ExercisePickerProps) {
   const { t, language } = useI18n()
   const exercises = useLiveQuery(() => listActiveExercises(db, language), [language])
   // `null` = viewing the list; text = creating a new exercise with this initial name.
@@ -47,7 +57,9 @@ export function ExercisePicker({ open, onClose, onPick }: ExercisePickerProps) {
   return (
     <Sheet
       open={open}
-      title={creatingName === null ? t.exercises.pickTitle : t.exercises.newTitle}
+      title={
+        creatingName === null ? (title ?? t.exercises.pickTitle) : t.exercises.newTitle
+      }
       onClose={close}
     >
       {exercises &&
@@ -56,6 +68,7 @@ export function ExercisePicker({ open, onClose, onPick }: ExercisePickerProps) {
             exercises={exercises}
             onSelect={onPick}
             onCreate={setCreatingName}
+            initialGroup={initialGroup}
           />
         ) : (
           <NewExerciseForm

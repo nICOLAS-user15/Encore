@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router'
 import { db } from '../../db/db'
 import type { Exercise, ID, SetEntry, Workout } from '../../db/types'
 import { useI18n } from '../../i18n/context'
@@ -25,6 +26,7 @@ import { ExerciseBlock } from './ExerciseBlock'
 import { useRest } from './restContext'
 import { SetEditor, type SetValues } from './SetEditor'
 import { WorkoutProgress } from './WorkoutProgress'
+import { scrollToSet } from './scrollToSet'
 import { WorkoutTimer } from './WorkoutTimer'
 import {
   addExerciseToWorkout,
@@ -35,6 +37,7 @@ import {
   removeExerciseFromWorkout,
   restoreSets,
   setSetCompleted,
+  swapExercise,
   updateSet,
 } from './workoutActions'
 import { listWorkoutSets } from './workoutQueries'
@@ -44,6 +47,7 @@ import {
   groupSetsByExercise,
   isWorkingSet,
   nextPendingSetId,
+  targetFor,
   numberSets,
 } from './workoutStats'
 
@@ -84,6 +88,18 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
   const [editingSetId, setEditingSetId] = useState<ID | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [confirmation, setConfirmation] = useState<Confirmation>(null)
+  // Exercise being swapped ("Trocar exercício"), or null.
+  const [swappingId, setSwappingId] = useState<ID | null>(null)
+
+  // Arriving from the rest bar's "Próxima" on another tab: bring that set into view.
+  const arrivalSetId = (useLocation().state as { scrollToSet?: string } | null)
+    ?.scrollToSet
+  const loaded = sets !== undefined
+  useEffect(() => {
+    if (loaded && arrivalSetId) {
+      requestAnimationFrame(() => scrollToSet(arrivalSetId))
+    }
+  }, [loaded, arrivalSetId])
 
   // Some of the queries are still loading.
   if (!sets || !exerciseMap || routine === undefined || !targets) {
@@ -127,7 +143,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
 
   /** Rest for the exercise: the routine's, if set; otherwise the Settings default. */
   function restSecondsFor(exerciseId: ID): number {
-    const target = targetByExercise.get(exerciseId)
+    const target = targetFor(targetByExercise, workout, exerciseId)
     return (target ? restSecondsOf(target) : null) ?? settings.restSeconds
   }
 
@@ -136,8 +152,30 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
    * so the rest bar can ask for its reps in reserve (warm-up is not asked).
    */
   function maybeStartRest(set: SetEntry) {
-    if (settings.autoStartRest) {
-      rest.start(restSecondsFor(set.exerciseId), isWorkingSet(set) ? set.id : undefined)
+    // No rest after a warm-up set: light sets go back to back (tap "Descansar" if wanted).
+    if (settings.autoStartRest && isWorkingSet(set)) {
+      rest.start(restSecondsFor(set.exerciseId), set.id)
+    }
+  }
+
+  /**
+   * After the LAST pending set of an exercise is completed, the next exercise's first
+   * pending set slides into view (mid-workout, the thumb should not have to scroll).
+   */
+  function scrollPastFinishedExercise(set: SetEntry) {
+    const index = groups.findIndex((group) => group.exerciseId === set.exerciseId)
+    const stillPending = groups[index]?.sets.some(
+      (other) => other.id !== set.id && other.completedAt === null,
+    )
+    if (index === -1 || stillPending) {
+      return
+    }
+    const next = groups
+      .slice(index + 1)
+      .flatMap((group) => group.sets)
+      .find((other) => other.completedAt === null)
+    if (next) {
+      requestAnimationFrame(() => scrollToSet(next.id))
     }
   }
 
@@ -162,6 +200,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
     if (changed && complete) {
       tapFeedback()
       maybeStartRest(set)
+      scrollPastFinishedExercise(set)
     }
   }
 
@@ -181,6 +220,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
     if (justCompleted) {
       tapFeedback()
       maybeStartRest(saved)
+      scrollPastFinishedExercise(saved)
     }
     setEditingSetId(null)
   }
@@ -277,12 +317,13 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
             exerciseId={group.exerciseId}
             name={nameOf(group.exerciseId)}
             sets={group.sets}
-            target={targetByExercise.get(group.exerciseId)}
+            target={targetFor(targetByExercise, workout, group.exerciseId)}
             note={exerciseNoteOf(workout, group.exerciseId)}
             nextSetId={nextSetId}
             progressionStepKg={progressionStepOf(group.exerciseId)}
             onEditSet={(set) => setEditingSetId(set.id)}
             onToggleSet={(set) => void handleToggle(set)}
+            onSwap={() => setSwappingId(group.exerciseId)}
             onRemove={() =>
               setConfirmation({ kind: 'remove', exerciseId: group.exerciseId })
             }
@@ -336,6 +377,21 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
         onPick={(exercise) => void handlePick(exercise)}
+      />
+
+      {/* "Trocar exercício": the same muscle group first, the swap happens in place. */}
+      <ExercisePicker
+        open={swappingId !== null}
+        title={swappingId ? t.workout.swap.title(nameOf(swappingId)) : ''}
+        initialGroup={swappingId ? exerciseMap.get(swappingId)?.muscleGroup : undefined}
+        onClose={() => setSwappingId(null)}
+        onPick={(exercise) => {
+          const from = swappingId
+          setSwappingId(null)
+          if (from) {
+            void once(() => run(() => swapExercise(db, workout.id, from, exercise.id)))
+          }
+        }}
       />
 
       <ConfirmSheet

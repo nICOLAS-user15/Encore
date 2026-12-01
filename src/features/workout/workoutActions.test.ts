@@ -20,6 +20,7 @@ import {
   setExerciseNote,
   setSetCompleted,
   startOrSwitchWorkout,
+  swapExercise,
   startWorkout,
   startWorkoutTimer,
   toggleSetCompleted,
@@ -36,6 +37,7 @@ import {
 import {
   groupSetsByExercise,
   MAX_EXERCISE_NOTE_LENGTH,
+  targetFor,
   timerElapsedMs,
   workoutDurationMs,
 } from './workoutStats'
@@ -620,5 +622,71 @@ describe('"last time" from the same routine', () => {
     const added = await addExerciseToWorkout(db, light.id, benchPress)
 
     expect(added.weightKg).toBe(heavySet.weightKg)
+  })
+})
+
+describe('swapping an exercise (the machine is taken)', () => {
+  it('moves only the pending sets, in place, and remembers the original for the target', async () => {
+    const routines = await listRoutinesWithExercises(db)
+    const substitute = routines.find((entry) => entry.routine.name === 'Lower A')!
+      .items[0].exerciseId
+    const workout = await startWorkout(db, upperA)
+    const bench = (await listWorkoutSets(db, workout.id)).filter(
+      (set) => set.exerciseId === benchPress,
+    )
+    await toggleSetCompleted(db, bench[0].id)
+
+    const moved = await swapExercise(db, workout.id, benchPress, substitute)
+
+    expect(moved).toBe(bench.length - 1)
+    const after = await listWorkoutSets(db, workout.id)
+    expect(after.find((set) => set.id === bench[0].id)?.exerciseId).toBe(benchPress)
+    for (const set of bench.slice(1)) {
+      const now = after.find((item) => item.id === set.id)
+      expect(now).toMatchObject({ exerciseId: substitute, position: set.position })
+    }
+    const saved = (await db.workouts.get(workout.id))!
+    expect(saved.swaps).toEqual({ [substitute]: benchPress })
+    const targets = new Map([[benchPress, 'bench target']])
+    expect(targetFor(targets, saved, substitute)).toBe('bench target')
+  })
+
+  it('swapping the substitute again still points at the routine exercise', async () => {
+    const routines = await listRoutinesWithExercises(db)
+    const [first, second] = routines.find(
+      (entry) => entry.routine.name === 'Lower A',
+    )!.items
+    const workout = await startWorkout(db, upperA)
+
+    await swapExercise(db, workout.id, benchPress, first.exerciseId)
+    await swapExercise(db, workout.id, first.exerciseId, second.exerciseId)
+
+    expect((await db.workouts.get(workout.id))?.swaps?.[second.exerciseId]).toBe(
+      benchPress,
+    )
+  })
+})
+
+describe('warm-up sets from the routine', () => {
+  it('a routine item with warm-up sets opens with a ramp before the working sets', async () => {
+    const [first] = (await listRoutinesWithExercises(db))[0].items
+    await db.routineExercises.update(first.id, { warmupSets: 2 })
+
+    const { workout } = await startOrSwitchWorkout(db, upperA).then((result) => {
+      if (result.status !== 'started') throw new Error('blocked')
+      return result
+    })
+
+    const sets = (await listWorkoutSets(db, workout.id)).filter(
+      (set) => set.exerciseId === first.exerciseId,
+    )
+    // Bench press, reference 25 kg on a 20 kg bar: 40% and 70% stay at the bar.
+    expect(sets.map((set) => [set.type, set.weightKg, set.reps])).toEqual([
+      ['warmup', 20, 8],
+      ['warmup', 20, 3],
+      ['normal', 25, 8],
+      ['normal', 25, 8],
+      ['normal', 25, 8],
+    ])
   })
 })

@@ -10,6 +10,7 @@ import {
 } from '../../db/repository'
 import type { ID, SetEntry, SetType, Workout } from '../../db/types'
 import { listRoutineExercises } from '../routines/routineQueries'
+import { getSettings, weightStepFor } from '../settings/settingsRepository'
 import {
   getActiveWorkout,
   getLastPerformance,
@@ -20,6 +21,7 @@ import { pendingPlannedSets, type PlannedValues } from './progression'
 import {
   hasWorkoutBegun,
   isWorkingSet,
+  warmupRamp,
   warmupValues,
   withExerciseNote,
 } from './workoutStats'
@@ -85,7 +87,15 @@ function createSet(
 export async function startWorkout(db: EncoreDB, routineId: ID | null): Promise<Workout> {
   return db.transaction(
     'rw',
-    [db.workouts, db.setEntries, db.routineExercises, db.routines],
+    // exercises + settings: warm-up loads follow the equipment step and the bar.
+    [
+      db.workouts,
+      db.setEntries,
+      db.routineExercises,
+      db.routines,
+      db.exercises,
+      db.settings,
+    ],
     async () => {
       const active = await getActiveWorkout(db)
       if (active) {
@@ -112,6 +122,7 @@ export async function startWorkout(db: EncoreDB, routineId: ID | null): Promise<
 
       if (routineId !== null) {
         const items = await listRoutineExercises(db, routineId)
+        const settings = await getSettings(db)
         let position = 0
         for (const item of items) {
           // "Last time" in THIS routine (Upper A is not pre-filled with Upper B's numbers).
@@ -124,6 +135,21 @@ export async function startWorkout(db: EncoreDB, routineId: ID | null): Promise<
           const fallback: SetValues = {
             weightKg: item.referenceWeightKg ?? 0,
             reps: item.referenceReps ?? item.targetRepsMin,
+          }
+          // Warm-up ramp toward the first working load (none for bodyweight).
+          if (item.warmupSets) {
+            const equipment =
+              (await db.exercises.get(item.exerciseId))?.equipment ?? 'barbell'
+            const ramp = warmupRamp(
+              pickValues(last, 0, fallback).weightKg,
+              item.warmupSets,
+              weightStepFor(settings, equipment),
+              equipment === 'barbell' ? settings.barWeightKg : 0,
+            )
+            for (const values of ramp) {
+              await createSet(db, workout.id, item.exerciseId, position, values, 'warmup')
+              position++
+            }
           }
           for (let index = 0; index < item.targetSets; index++) {
             const values = pickValues(last, index, fallback)
@@ -165,7 +191,15 @@ export async function startOrSwitchWorkout(
   // A single transaction: the "has it begun?" check and the discard cannot be separated.
   return db.transaction(
     'rw',
-    [db.workouts, db.setEntries, db.routineExercises, db.routines],
+    // The same tables as startWorkout (warm-ups read exercises and settings).
+    [
+      db.workouts,
+      db.setEntries,
+      db.routineExercises,
+      db.routines,
+      db.exercises,
+      db.settings,
+    ],
     async (): Promise<StartResult> => {
       const active = await getActiveWorkout(db)
       if (active) {
@@ -412,6 +446,48 @@ export async function removeExerciseFromWorkout(
       await softDelete(db.setEntries, set.id)
     }
     return sets.map((set) => set.id)
+  })
+}
+
+/**
+ * "Trocar exercício" (the machine is taken): the PENDING sets of `fromId` move to
+ * `toId`, in place (same positions), pre-filled with the substitute's own last time
+ * (same routine first); with no history, the load starts at 0 and the reps stay. Sets
+ * already done stay with the original exercise. The workout remembers the swap, so the
+ * substitute keeps the routine target of the exercise it replaces (`targetFor`).
+ * Returns how many sets moved.
+ */
+export async function swapExercise(
+  db: EncoreDB,
+  workoutId: ID,
+  fromId: ID,
+  toId: ID,
+): Promise<number> {
+  return db.transaction('rw', [db.workouts, db.setEntries], async () => {
+    const workout = await db.workouts.get(workoutId)
+    if (!workout || fromId === toId) {
+      return 0
+    }
+    const pending = (await listWorkoutSets(db, workoutId)).filter(
+      (set) => set.exerciseId === fromId && set.completedAt === null,
+    )
+    if (pending.length === 0) {
+      return 0
+    }
+    const last = await getLastPerformance(db, toId, workoutId, workout.routineId)
+    let planned = 0
+    for (const set of pending) {
+      const values =
+        set.type === 'normal'
+          ? pickValues(last, planned++, { weightKg: 0, reps: set.reps })
+          : { weightKg: set.weightKg, reps: set.reps }
+      await updateRecord(db.setEntries, set.id, { exerciseId: toId, ...values })
+    }
+    const swaps = workout.swaps ?? {}
+    // Swapping a substitute again still points at the routine's original exercise.
+    const original = Object.hasOwn(swaps, fromId) ? swaps[fromId] : fromId
+    await updateRecord(db.workouts, workoutId, { swaps: { ...swaps, [toId]: original } })
+    return pending.length
   })
 }
 

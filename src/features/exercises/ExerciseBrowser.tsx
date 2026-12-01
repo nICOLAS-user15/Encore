@@ -21,16 +21,23 @@ type ExerciseBrowserProps = {
    * library. Receives the typed name.
    */
   onCreate?: (name: string) => void
+  /** Starts filtered on this muscle group ("Trocar exercício": same muscle first). */
+  initialGroup?: MuscleGroup
 }
 
 /**
  * Exercise list with three filters that add up: type (free/machines),
  * search by name and muscle group.
  */
-export function ExerciseBrowser({ exercises, onSelect, onCreate }: ExerciseBrowserProps) {
+export function ExerciseBrowser({
+  exercises,
+  onSelect,
+  onCreate,
+  initialGroup,
+}: ExerciseBrowserProps) {
   const { t } = useI18n()
   const [query, setQuery] = useState('')
-  const [group, setGroup] = useState<MuscleGroup | null>(null)
+  const [group, setGroup] = useState<MuscleGroup | null>(initialGroup ?? null)
   // `null` = all types.
   const [kind, setKind] = useState<ExerciseKind | null>(null)
 

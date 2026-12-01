@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- **What comes next, while you rest:** the rest bar shows the next set (exercise, set number, load and the plates per side); tap it to jump to that set. After the last set of an exercise, the screen scrolls to the next one by itself.
+- **Automatic warm-up:** give an exercise 1 to 3 warm-up sets in the routine, and every workout opens with a ramp up to the first working load, rounded to your equipment (never under the bar). Warm-up sets do not start a rest.
+- **Swap an exercise** when the machine is taken: from the exercise's ⋯ menu, pick another (the list opens on the same muscle group). It takes the place of the sets left to do, keeps the routine's sets, range and rest, and starts from its own last time.
+- **Recent sessions mid-workout:** tap an exercise's name to see its last five sessions, with RIR and notes, and a link to its progress.
 - **Weekly plan:** the Routines tab shows your week; tap a day to give it a routine (or a rest day). The Workout tab then highlights today's workout, says when it is a rest day, offers to make up a workout you skipped earlier in the week, and the automatic weekly goal follows the planned days. The History calendar outlines the planned days ahead.
 - **Your month and your year:** a review screen from the top of History with workouts, time, sets, volume, workouts per week and records for any month or year, plus the exercise that improved the most and the one you did the most.
 - **Sets per muscle over 8 weeks:** from the "This week" card in History, a screen with each muscle group's working sets week by week, its 4-week average and lines at 10 and 20 sets, so a neglected (or overdone) muscle stands out.
@@ -25,6 +29,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- With a weekly plan, today's workout shows "done today" once finished, and the highlight moves to the next planned day.
 - More rest options: 45 seconds and 2:30, 4:00 and 5:00 minutes, in Settings and per exercise in a routine.
 - Cleaner workout screen: the next set stands out and finished sets step back, loads never break across lines on small phones, the timer buttons fit, and titles are no longer cut off.
 - Red is now only for the main action and records: the progress bar, chart lines and focused fields are no longer red, and a chart's one red point is your record. Charts also show their first and last dates.

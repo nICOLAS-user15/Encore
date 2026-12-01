@@ -134,6 +134,7 @@ export type RoutineItemChanges = Partial<
     | 'referenceWeightKg'
     | 'notes'
     | 'restSeconds'
+    | 'warmupSets'
   >
 >
 
@@ -169,7 +170,8 @@ function itemChanged(
     old.targetRepsMax !== fields.targetRepsMax ||
     old.referenceWeightKg !== fields.referenceWeightKg ||
     old.notes !== fields.notes ||
-    restSecondsOf(old) !== fields.restSeconds
+    restSecondsOf(old) !== fields.restSeconds ||
+    (old.warmupSets ?? 0) !== fields.warmupSets
   )
 }
 
@@ -231,6 +233,7 @@ export async function saveRoutine(
         referenceWeightKg: item.referenceWeightKg,
         notes: item.notes,
         restSeconds: item.restSeconds,
+        warmupSets: item.warmupSets,
       }
       const old = item.id ? existingById.get(item.id) : undefined
       if (old) {

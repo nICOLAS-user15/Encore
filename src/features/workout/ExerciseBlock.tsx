@@ -18,6 +18,7 @@ import {
   suggestLoad,
   type LoadSuggestion,
 } from './progression'
+import { ExerciseHistorySheet } from './ExerciseHistorySheet'
 import { ExerciseNoteEditor } from './ExerciseNoteEditor'
 import { SetRow } from './SetRow'
 import { addSet, applyPlannedValues, setExerciseNote } from './workoutActions'
@@ -49,6 +50,8 @@ type ExerciseBlockProps = {
   onEditSet: (set: SetEntry) => void
   onToggleSet: (set: SetEntry) => void
   onRemove: () => void
+  /** "Trocar exercício": opens the picker on the same muscle group. */
+  onSwap: () => void
 }
 
 /** How many previous sessions the plateau check reads (3 judged + the best before them). */
@@ -107,10 +110,12 @@ export function ExerciseBlock({
   onEditSet,
   onToggleSet,
   onRemove,
+  onSwap,
 }: ExerciseBlockProps) {
   const { t, format, note } = useI18n()
   const [menuOpen, setMenuOpen] = useState(false)
   const [noteOpen, setNoteOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
   const run = useAction()
   // `undefined` = loading; `null` = never done before.
   const last = useLiveQuery(
@@ -198,8 +203,16 @@ export function ExerciseBlock({
     <Card className="flex flex-col gap-3">
       <div>
         <div className="flex items-start justify-between gap-3">
+          {/* The name opens the exercise's last sessions (the heading keeps its name). */}
           <h2 className="font-display text-2xl leading-tight font-bold uppercase">
-            {name}
+            <button
+              type="button"
+              onClick={() => setHistoryOpen(true)}
+              // Buttons do not inherit text-transform: uppercase is repeated here.
+              className="text-left uppercase underline decoration-line-strong decoration-2 underline-offset-4 active:text-muted"
+            >
+              {name}
+            </button>
           </h2>
           <div className="-mt-2 -mr-2 flex shrink-0 items-center">
             {target && (
@@ -349,6 +362,18 @@ export function ExerciseBlock({
           >
             {t.workout.addWarmup}
           </Button>
+          {/* Only while there is something left to do: done sets stay with this exercise. */}
+          {pending.length > 0 && (
+            <Button
+              fullWidth
+              onClick={() => {
+                setMenuOpen(false)
+                onSwap()
+              }}
+            >
+              {t.workout.swap.action}
+            </Button>
+          )}
           <Button
             variant="ghost"
             fullWidth
@@ -361,6 +386,14 @@ export function ExerciseBlock({
           </Button>
         </div>
       </Sheet>
+
+      <ExerciseHistorySheet
+        open={historyOpen}
+        exerciseId={exerciseId}
+        workoutId={workoutId}
+        name={name}
+        onClose={() => setHistoryOpen(false)}
+      />
 
       <ExerciseNoteEditor
         open={noteOpen}

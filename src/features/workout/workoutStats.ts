@@ -239,3 +239,66 @@ export function withExerciseNote(
 
 /** Reps in reserve offered on screen: 0, 1, 2 and 3 (meaning "3 or more"). */
 export const RIR_OPTIONS = [0, 1, 2, 3] as const
+
+/**
+ * The routine target of an exercise in a workout: its own, or the one of the exercise it
+ * was swapped in for (`Workout.swaps`, own keys only).
+ */
+export function targetFor<T>(
+  targets: ReadonlyMap<ID, T>,
+  workout: Pick<Workout, 'swaps'>,
+  exerciseId: ID,
+): T | undefined {
+  const own = targets.get(exerciseId)
+  if (own) {
+    return own
+  }
+  const swaps = workout.swaps
+  return swaps && Object.hasOwn(swaps, exerciseId)
+    ? targets.get(swaps[exerciseId])
+    : undefined
+}
+
+/** Most warm-up sets a routine item can ask for. */
+export const MAX_WARMUP_SETS = 3
+
+/** Warm-up ramps (fraction of the first working load × reps), by number of sets. */
+const WARMUP_RAMPS: Record<number, Array<[number, number]>> = {
+  1: [[0.6, 5]],
+  2: [
+    [0.4, 8],
+    [0.7, 3],
+  ],
+  3: [
+    [0.4, 8],
+    [0.6, 5],
+    [0.8, 3],
+  ],
+}
+
+/**
+ * The warm-up sets generated at the start of a workout (`RoutineExercise.warmupSets`):
+ * a ramp toward the first working load, each load rounded DOWN to the equipment step and
+ * never under `minKg` (the bar). A step that would reach the working load is dropped,
+ * and a load of 0 (bodyweight) gets no warm-up.
+ */
+export function warmupRamp(
+  workingKg: number,
+  count: number,
+  stepKg: number,
+  minKg = 0,
+): Array<{ weightKg: number; reps: number }> {
+  const ramp = WARMUP_RAMPS[Math.min(count, MAX_WARMUP_SETS)] ?? []
+  if (workingKg <= 0 || stepKg <= 0) {
+    return []
+  }
+  return ramp
+    .map(([fraction, reps]) => ({
+      weightKg: Math.max(
+        minKg,
+        Math.round(Math.floor((workingKg * fraction) / stepKg) * stepKg * 100) / 100,
+      ),
+      reps,
+    }))
+    .filter((set) => set.weightKg > 0 && set.weightKg < workingKg)
+}

@@ -4,6 +4,7 @@ import { useI18n } from '../../i18n/context'
 import { cn } from '../../lib/cn'
 import { CheckIcon } from '../../ui/icons'
 import { RecordBadge } from '../records/RecordBadge'
+import { setRowId } from './scrollToSet'
 
 type SetRowProps = {
   set: SetEntry
@@ -53,7 +54,11 @@ export function SetRow({
 
   return (
     // aria-current="step": screen readers announce "current step".
-    <li className="flex items-stretch gap-2" aria-current={isNext ? 'step' : undefined}>
+    <li
+      id={setRowId(set.id)}
+      className="flex scroll-mt-24 items-stretch gap-2"
+      aria-current={isNext ? 'step' : undefined}
+    >
       <button
         type="button"
         onClick={onEdit}
