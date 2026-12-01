@@ -43,7 +43,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
 }
 
 /** Rest duration options offered on the Settings screen (seconds). */
-export const REST_OPTIONS = [60, 90, 120, 180] as const
+// Up to 5 min: heavy compound lifts often rest 3–5 min (4 taps on "+15s" after every set
+// was the alternative), and 45 s for short isolation work.
+export const REST_OPTIONS = [45, 60, 90, 120, 150, 180, 240, 300] as const
 
 /** Weekly goal options offered in Settings (workouts per week). */
 export const WEEKLY_GOAL_OPTIONS = [1, 2, 3, 4, 5, 6, 7] as const

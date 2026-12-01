@@ -25,6 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- More rest options: 45 seconds and 2:30, 4:00 and 5:00 minutes, in Settings and per exercise in a routine.
 - Cleaner workout screen: the next set stands out and finished sets step back, loads never break across lines on small phones, the timer buttons fit, and titles are no longer cut off.
 - Red is now only for the main action and records: the progress bar, chart lines and focused fields are no longer red, and a chart's one red point is your record. Charts also show their first and last dates.
 - The summary after a workout leads with your progress (records, and how many exercises moved forward) instead of the volume change, which used to read like a bad day after a load increase.

@@ -225,6 +225,18 @@ describe('settings', () => {
     expect(document.documentElement.lang).toBe('en-US')
   })
 
+  it('offers long rests (4 and 5 minutes) for heavy lifts', async () => {
+    renderApp(['/configuracoes'])
+
+    fireEvent.click(await screen.findByRole('button', { name: '4:00' }))
+
+    await waitFor(async () =>
+      expect((await db.settings.toArray())[0]?.restSeconds).toBe(240),
+    )
+    expect(screen.getByRole('button', { name: '5:00' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '0:45' })).toBeInTheDocument()
+  })
+
   it('saves the rest duration and the automatic start', async () => {
     renderApp(['/configuracoes'])
 
