@@ -16,6 +16,7 @@ import {
 import {
   createSplit,
   deleteSplit,
+  restoreSplit,
   moveSplit,
   setScheduleDay,
   updateSplit,
@@ -82,7 +83,7 @@ describe('splits: delete', () => {
   it('deletes an empty split', async () => {
     const id = await createSplit(db, 'Antiga')
 
-    expect(await deleteSplit(db, id)).toBe(0)
+    expect((await deleteSplit(db, id)).routines).toHaveLength(0)
 
     expect(await listSplits(db)).toEqual([])
     expect((await db.splits.get(id))?.deletedAt).toBeTypeOf('number')
@@ -97,7 +98,7 @@ describe('splits: delete', () => {
     const item = await addExerciseToRoutine(db, push, 'supino')
 
     // Returns how many routines went along.
-    expect(await deleteSplit(db, ppl)).toBe(2)
+    expect((await deleteSplit(db, ppl)).routines).toHaveLength(2)
 
     // The split and its routines left the lists...
     expect((await listSplits(db)).map((split) => split.name)).toEqual(['Upper / Lower'])
@@ -173,7 +174,7 @@ describe('routines inside splits', () => {
     const inPpl = all.filter((entry) => entry.routine.splitId === ppl)
     expect(inPpl.map((entry) => entry.routine.name)).toEqual(['Push', 'Upper'])
     // Now "Upper / Lower" is empty and can be deleted.
-    expect(await deleteSplit(db, ul)).toBe(0)
+    expect((await deleteSplit(db, ul)).routines).toHaveLength(0)
   })
 })
 
@@ -265,5 +266,23 @@ describe('week plan', () => {
     const splitId = await createSplit(db, 'PPL')
 
     await expect(setScheduleDay(db, splitId, 7, null)).rejects.toThrow()
+  })
+})
+
+describe('undoing a deleted split', () => {
+  it('brings the split back with its routines and their exercises', async () => {
+    const ppl = await createSplit(db, 'PPL')
+    const push = await createRoutine(db, 'Push', ppl)
+    await createRoutine(db, 'Pull', ppl)
+    const item = await addExerciseToRoutine(db, push, 'supino')
+
+    await restoreSplit(db, ppl, await deleteSplit(db, ppl))
+
+    expect((await listSplits(db)).map((split) => split.name)).toContain('PPL')
+    const routines = (await db.routines.toArray()).filter(
+      (routine) => routine.splitId === ppl && routine.deletedAt === null,
+    )
+    expect(routines.map((routine) => routine.name).sort()).toEqual(['Pull', 'Push'])
+    expect((await db.routineExercises.get(item.id))?.deletedAt).toBeNull()
   })
 })

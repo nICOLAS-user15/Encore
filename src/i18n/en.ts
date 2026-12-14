@@ -113,6 +113,7 @@ export const en: Messages = {
     progress: (done, total) => `Workout progress: ${done} of ${total} sets`,
     setDeleted: 'Set deleted',
     exerciseRemoved: 'Exercise removed',
+    discarded: 'Workout discarded',
     discard: 'Discard workout',
     lastTime: (summary) => `Last time: ${summary}`,
     reference: (summary) => `Reference: ${summary}`,
@@ -231,6 +232,7 @@ export const en: Messages = {
     },
   },
   splits: {
+    deleted: 'Split deleted',
     tabsLabel: 'Training splits',
     newSplit: '+ New split',
     defaultName: 'New split',
@@ -274,6 +276,7 @@ export const en: Messages = {
     },
   },
   routines: {
+    deleted: 'Routine deleted',
     title: 'Routines',
     count: (n) => plural(n, 'workout', 'workouts'),
     emptyTitle: 'No routines yet',

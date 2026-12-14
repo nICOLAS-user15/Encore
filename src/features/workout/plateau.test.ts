@@ -122,3 +122,33 @@ describe('detectPlateau judges like double progression', () => {
     expect(detectPlateau(ten, 5)).toMatchObject({ kind: 'deload', weightKg: 5 })
   })
 })
+
+describe('detectPlateau after the load was lowered a little', () => {
+  it('progress at the lower load is progress (following "lower one step" is not a plateau)', () => {
+    const sessions = [
+      session(100, 6),
+      session(100, 5),
+      session(100, 5),
+      session(97.5, 6),
+      session(97.5, 7),
+    ]
+
+    expect(detectPlateau(sessions, 2.5)).toBeNull()
+  })
+
+  it('stalling at the lower load is still a plateau, judged at that load', () => {
+    const sessions = [
+      session(100, 8),
+      session(97.5, 8),
+      session(97.5, 8),
+      session(97.5, 8),
+      session(97.5, 8),
+    ]
+
+    expect(detectPlateau(sessions, 2.5)).toEqual({
+      kind: 'deload',
+      weightKg: 87.5,
+      reps: 8,
+    })
+  })
+})

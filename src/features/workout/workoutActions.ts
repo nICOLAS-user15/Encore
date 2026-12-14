@@ -212,13 +212,35 @@ export async function startOrSwitchWorkout(
           return { status: 'blocked', active }
         }
         const stale = Date.now() - active.startedAt > REOPEN_WINDOW_MS
-        if (!begun && (!sameRoutine || stale)) {
+        // Opened, then the routine was edited: the open workout still has the old sets.
+        const outdated =
+          sameRoutine &&
+          routineId !== null &&
+          (await routineEditedSince(db, routineId, active.startedAt))
+        if (!begun && (!sameRoutine || stale || outdated)) {
           await deleteWorkout(db, active.id)
         }
       }
       return { status: 'started', workout: await startWorkout(db, routineId) }
     },
   )
+}
+
+/** Was the routine (or any of its exercises, removed ones included) changed after `since`? */
+async function routineEditedSince(
+  db: EncoreDB,
+  routineId: ID,
+  since: number,
+): Promise<boolean> {
+  const routine = await db.routines.get(routineId)
+  if (routine && routine.updatedAt > since) {
+    return true
+  }
+  const items = await db.routineExercises
+    .where('[routineId+position]')
+    .between([routineId, Dexie.minKey], [routineId, Dexie.maxKey])
+    .toArray()
+  return items.some((item) => item.updatedAt > since)
 }
 
 /** Adds an exercise to the workout (with one set, pre-filled from last time). */

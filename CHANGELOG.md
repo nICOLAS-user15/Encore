@@ -56,6 +56,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - The error screen is no longer a dead end: besides "Reload", it offers "Go to Workout", so a screen that keeps failing does not trap you in it.
 - One mistyped number can no longer make every backup fail: reps and loads have a limit on screen (reps are always whole numbers), and a value out of range that is already saved, or a record made while the phone's clock was set ahead, is corrected in the backup file instead of blocking it.
+- "Undo" now also covers discarding a workout, deleting a routine and deleting a split (which takes its routines along).
+- Tapping ✓ on a set that still has 0 reps opens it for editing instead of logging an empty set.
+- A routine you just edited starts with the edited exercises, even if you had opened it a moment before.
+- The rest alert no longer flashes and beeps when you unlock the phone long after the rest ended.
+- A double tap on "+ Set", "+ Extra" or the warm-up button adds one set, not two (in the workout and in the history).
+- Swapping an exercise no longer offers the ones already in the workout, which merged two exercises into one.
+- The set editor's title keeps the set number on small phones, and the exercise name in the workout is easier to tap.
+- In English, weekday names keep their capital letter ("next: Thursday").
+- Load suggestions no longer undo themselves: after "lower the load" the next workout does not ask you to go back up, and a lighter load you keep for a second session is treated as your choice. The load is only lowered when even your best set misses the range two sessions in a row (a tired last set is normal).
+- A top set followed by lighter back-off sets now progresses: done the same way two sessions in a row, the load goes up when the top set reaches the top of the range.
+- The plateau notice judges progress at the load you are using: lowering the load a little and then adding reps is no longer called a plateau.
 - A workout you forgot to finish no longer goes into the history as an 18-hour session: finished more than an hour after its last set, it ends at that set. A workout that already has the wrong time can be fixed with "Fix duration" on its history page.
 - A number field shows the value it actually kept when you type past its maximum.
 - A broken or tampered backup file can no longer leave the app stuck: impossible dates, absurd loads or rep counts, unsafe ids and records pointing at nothing are rejected or skipped, and a huge file is refused instead of freezing the import.

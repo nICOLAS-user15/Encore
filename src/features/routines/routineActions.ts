@@ -1,5 +1,11 @@
 import type { EncoreDB } from '../../db/db'
-import { createRecord, isActive, softDelete, updateRecord } from '../../db/repository'
+import {
+  createRecord,
+  isActive,
+  restoreRecord,
+  softDelete,
+  updateRecord,
+} from '../../db/repository'
 import type { ID, Routine, RoutineExercise } from '../../db/types'
 import { clampLoadKg } from '../../lib/limits'
 import { DEFAULT_TARGET, type RoutineDraft, withValidRange } from './routineDraft'
@@ -69,12 +75,29 @@ export async function updateRoutine(
 }
 
 /** Deletes the routine and its exercises (soft delete). Past workouts stay in the history. */
-export async function deleteRoutine(db: EncoreDB, routineId: ID): Promise<void> {
-  await db.transaction('rw', [db.routines, db.routineExercises], async () => {
-    for (const item of await listRoutineExercises(db, routineId)) {
+export async function deleteRoutine(db: EncoreDB, routineId: ID): Promise<ID[]> {
+  return db.transaction('rw', [db.routines, db.routineExercises], async () => {
+    const items = await listRoutineExercises(db, routineId)
+    for (const item of items) {
       await softDelete(db.routineExercises, item.id)
     }
     await softDelete(db.routines, routineId)
+    // The exercises deleted WITH it: "Desfazer" brings back exactly these.
+    return items.map((item) => item.id)
+  })
+}
+
+/** Undoes `deleteRoutine`: the routine and the exercises it took along come back. */
+export async function restoreRoutine(
+  db: EncoreDB,
+  routineId: ID,
+  itemIds: ID[],
+): Promise<void> {
+  await db.transaction('rw', [db.routines, db.routineExercises], async () => {
+    await restoreRecord(db.routines, routineId)
+    for (const id of itemIds) {
+      await restoreRecord(db.routineExercises, id)
+    }
   })
 }
 

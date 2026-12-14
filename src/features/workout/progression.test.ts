@@ -167,6 +167,80 @@ describe('suggestLoad: what the last sessions tell', () => {
   })
 })
 
+describe('suggestLoad: advice that does not undo itself', () => {
+  const three = (weightKg: number, reps: number) =>
+    sets([weightKg, reps], [weightKg, reps], [weightKg, reps])
+
+  it('after lowering one step as advised, it does not ask to go back up', () => {
+    // 40 kg missed the range twice -> "decrease" to 37.5 (a 6% drop: more than a deload's 5%).
+    const missed = [three(40, 5), three(40, 5)]
+    expect(suggestLoad(missed, RANGE_6_10, 2.5, 3)).toMatchObject({
+      kind: 'decrease',
+      weightKg: 37.5,
+    })
+
+    expect(suggestLoad([...missed, three(37.5, 8)], RANGE_6_10, 2.5, 3)).toEqual({
+      kind: 'reps',
+      weightKg: 37.5,
+      reps: 9,
+    })
+  })
+
+  it("a lighter load kept for a second session is the lifter's choice, not a deload", () => {
+    const sessions = [three(40, 8), three(35, 8), three(35, 9)]
+
+    expect(suggestLoad(sessions, RANGE_6_10, 2.5, 3)).toEqual({
+      kind: 'reps',
+      weightKg: 35,
+      reps: 10,
+    })
+  })
+
+  it('a tired last set does not lower the load while the first sets are in the range', () => {
+    const improving = [
+      sets([100, 8], [100, 7], [100, 5]),
+      sets([100, 9], [100, 8], [100, 5]),
+    ]
+
+    expect(suggestLoad(improving, RANGE_6_10, 2.5, 3)).toMatchObject({
+      kind: 'reps',
+      weightKg: 100,
+    })
+  })
+})
+
+describe('suggestLoad: a top set with back-off sets', () => {
+  const topAndBackOffs = (reps: number) => sets([100, reps], [90, 8], [90, 8])
+
+  it('the same shape twice is the plan: the top set at the top of the range raises the load', () => {
+    expect(
+      suggestLoad([topAndBackOffs(9), topAndBackOffs(10)], RANGE_6_10, 2.5, 3),
+    ).toEqual({ kind: 'increase', weightKg: 102.5, reps: 6 })
+    // Not there yet: +1 rep on the top set.
+    expect(
+      suggestLoad([topAndBackOffs(8), topAndBackOffs(9)], RANGE_6_10, 2.5, 3),
+    ).toEqual({ kind: 'reps', weightKg: 100, reps: 10 })
+  })
+
+  it('a load that had to drop mid-session (last time all sets were at the top) does not', () => {
+    const sessions = [sets([100, 9], [100, 9], [100, 9]), topAndBackOffs(10)]
+
+    expect(suggestLoad(sessions, RANGE_6_10, 2.5, 3)).toMatchObject({
+      kind: 'reps',
+      weightKg: 100,
+    })
+  })
+
+  it('two sessions cut short are still cut short', () => {
+    const sessions = [sets([100, 10]), sets([100, 10])]
+
+    expect(suggestLoad(sessions, RANGE_6_10, 2.5, 3)).toMatchObject({
+      kind: 'reps',
+      weightKg: 100,
+    })
+  })
+})
+
 describe('"Aplicar" set by set', () => {
   /** Today's planned sets, all pending, with ids s0, s1... */
   function today(...values: Array<[number, number]>) {

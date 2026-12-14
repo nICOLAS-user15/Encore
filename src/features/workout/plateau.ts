@@ -15,6 +15,11 @@ import { DELOAD_THRESHOLD, topOf } from './progression'
  *
  * A deload session (clearly lighter) resets the count: what comes after it is judged
  * anew, so the advice never repeats right after the deload.
+ *
+ * A load brought down a little (within 5%: the "one step down" of the suggestion, or the
+ * lifter's own choice) is a new starting point: from there, progress is judged AT that
+ * load. Judged against the old, heavier best, those sessions could never progress, and
+ * following the app's advice to lower the load would end in a false "deload" notice.
  * Pure functions: the screen reads the sessions, the tests cover every case.
  */
 
@@ -70,6 +75,14 @@ export function detectPlateau(
       continue
     }
     const reps = repsAt(sets, top.weightKg)
+    if (top.weightKg < bestWeight) {
+      // Lowered a little: the new load is the reference from here on.
+      bestWeight = top.weightKg
+      bestReps = reps
+      stalled = 0
+      last = sets
+      continue
+    }
     const progressed =
       bestWeight === 0 ||
       top.weightKg > bestWeight ||

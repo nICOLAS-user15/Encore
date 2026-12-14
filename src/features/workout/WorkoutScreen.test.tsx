@@ -213,7 +213,14 @@ describe('finish confirmation', () => {
     fireEvent.click(
       await within(picker).findByRole('button', { name: /Supino reto com barra/ }),
     )
+    // A new exercise with no history starts at 0 × 0: ✓ opens the editor instead of
+    // logging an empty set.
     fireEvent.click(await screen.findByRole('button', { name: /^Concluir série 1 de / }))
+    const editor = await screen.findByRole('dialog', { name: /Série 1/ })
+    fireEvent.change(within(editor).getByRole('textbox', { name: 'Repetições' }), {
+      target: { value: '8' },
+    })
+    fireEvent.click(within(editor).getByRole('button', { name: 'Concluir série' }))
     await screen.findByRole('button', { name: /^Desfazer série 1 de / })
 
     const dialog = await openFinishDialog()

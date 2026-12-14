@@ -40,6 +40,9 @@ function flashScreen(element: HTMLElement | null) {
 }
 
 /** Rest bar, in the dock above the tabs. */
+/** An alert this late is for a rest that ended while the phone was asleep: skipped. */
+const LATE_ALERT_MS = 3_000
+
 export function RestTimer({
   endsAt,
   sound,
@@ -66,6 +69,11 @@ export function RestTimer({
       return
     }
     armed.current = false
+    // The phone slept through the end of the rest (timers freeze while locked): waking it
+    // minutes later must not flash and beep as if the rest had just ended.
+    if (Date.now() - endsAt > LATE_ALERT_MS) {
+      return
+    }
 
     function alert() {
       // Vibrates on Android. The iPhone has no such API, so `?.` avoids the error.
@@ -89,7 +97,7 @@ export function RestTimer({
       }
     }, REST_ALERT_INTERVAL_MS)
     return () => window.clearInterval(id)
-  }, [finished, sound])
+  }, [finished, sound, endsAt])
 
   return (
     <DockItem>

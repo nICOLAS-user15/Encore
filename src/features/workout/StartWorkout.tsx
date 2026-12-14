@@ -147,7 +147,7 @@ export function StartWorkout() {
     if (plan) {
       nextLabel =
         finishedToday && upcoming
-          ? t.workout.upcoming(t.splits.schedule.days[upcoming.weekday].toLowerCase())
+          ? t.workout.upcoming(t.splits.schedule.days[upcoming.weekday])
           : t.workout.today
     }
     const missed = plan && !active ? missedThisWeek(plan, now, history.finished) : null
@@ -189,7 +189,7 @@ export function StartWorkout() {
             <p className="text-sm">
               {t.workout.missed(
                 nameOf(missed.routineId),
-                t.splits.schedule.days[missed.weekday].toLowerCase(),
+                t.splits.schedule.days[missed.weekday],
               )}
             </p>
             <Button onClick={() => void start(missed.routineId)}>

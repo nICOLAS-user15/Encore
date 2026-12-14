@@ -8,8 +8,9 @@ import { ConfirmSheet } from '../../ui/ConfirmSheet'
 import { ArrowLeftIcon, ArrowRightIcon } from '../../ui/icons'
 import { Sheet } from '../../ui/Sheet'
 import { TextField } from '../../ui/TextField'
-import { useAction } from '../../ui/toastContext'
-import { deleteSplit, moveSplit, updateSplit } from './splitActions'
+import { useAction, useToast } from '../../ui/toastContext'
+import { useSingleFlight } from '../../ui/useSingleFlight'
+import { deleteSplit, moveSplit, restoreSplit, updateSplit } from './splitActions'
 
 type SplitSheetProps = {
   /** Split being edited, or `null` with the sheet closed. */
@@ -62,11 +63,16 @@ function SplitForm({ split, routineCount, isFirst, isLast, onClose }: SplitFormP
   const [confirmDelete, setConfirmDelete] = useState(false)
   // Every write goes through useAction: a refused write shows a toast instead of failing silently.
   const run = useAction()
+  const once = useSingleFlight()
+  const { showUndo } = useToast()
 
   async function handleDelete() {
     setConfirmDelete(false)
-    if ((await run(() => deleteSplit(db, split.id))) !== undefined) {
+    const deleted = await once(() => run(() => deleteSplit(db, split.id)))
+    if (deleted !== undefined) {
       onClose()
+      // A split takes its whole program along: the one deletion that most needs an undo.
+      showUndo(t.splits.deleted, () => restoreSplit(db, split.id, deleted))
     }
   }
 

@@ -250,8 +250,10 @@ export function WorkoutDetailScreen() {
                 <Button
                   aria-label={t.history.addSetTo(name)}
                   onClick={() =>
-                    void run(() =>
-                      addSetToFinishedWorkout(db, workout.id, group.exerciseId),
+                    void once(() =>
+                      run(() =>
+                        addSetToFinishedWorkout(db, workout.id, group.exerciseId),
+                      ),
                     )
                   }
                 >

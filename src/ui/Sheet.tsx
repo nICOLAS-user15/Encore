@@ -86,7 +86,9 @@ export function Sheet({
             </button>
             <h2
               id={titleId}
-              className="truncate font-display text-2xl font-bold uppercase"
+              // Wraps instead of truncating: "Supino inclinado com halteres · Série 2" must
+              // keep its set number on a 320px screen.
+              className="min-w-0 font-display text-2xl leading-tight font-bold text-balance break-words uppercase"
             >
               {title}
             </h2>

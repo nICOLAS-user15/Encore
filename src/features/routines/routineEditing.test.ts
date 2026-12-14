@@ -6,6 +6,7 @@ import {
   addExerciseToRoutine,
   createRoutine,
   deleteRoutine,
+  restoreRoutine,
   removeRoutineExercise,
   updateRoutine,
   updateRoutineExercise,
@@ -107,5 +108,18 @@ describe('create and edit routines', () => {
       .filter((i) => i.deletedAt === null)
       .count()
     expect(leftovers).toBe(0)
+  })
+
+  it('"Desfazer" brings the routine back with the exercises it took along', async () => {
+    const id = await createRoutine(db, 'Push', splitId)
+    const kept = await addExerciseToRoutine(db, id, bench)
+    // Removed BEFORE the routine was deleted: the undo must not bring this one back.
+    const removed = await addExerciseToRoutine(db, id, bench)
+    await removeRoutineExercise(db, removed.id)
+
+    await restoreRoutine(db, id, await deleteRoutine(db, id))
+
+    const restored = await getRoutineWithExercises(db, id)
+    expect(restored?.items.map((item) => item.id)).toEqual([kept.id])
   })
 })

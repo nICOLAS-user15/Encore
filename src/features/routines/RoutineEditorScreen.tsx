@@ -19,12 +19,13 @@ import { ArrowDownIcon, ArrowUpIcon, ListIcon } from '../../ui/icons'
 import { ScreenHeader } from '../../ui/ScreenHeader'
 import { Section } from '../../ui/Section'
 import { TextField } from '../../ui/TextField'
-import { useAction } from '../../ui/toastContext'
+import { useAction, useToast } from '../../ui/toastContext'
+import { useSingleFlight } from '../../ui/useSingleFlight'
 import { ExercisePicker } from '../exercises/ExercisePicker'
 import { useExerciseMap } from '../exercises/useExerciseMap'
 import { SplitTabs } from '../splits/SplitTabs'
 import { useSplits } from '../splits/useSplits'
-import { deleteRoutine, saveRoutine } from './routineActions'
+import { deleteRoutine, restoreRoutine, saveRoutine } from './routineActions'
 import {
   blankDraft,
   draftFromRoutine,
@@ -141,6 +142,8 @@ function RoutineEditorForm({
   const { t, format, exerciseName } = useI18n()
   const navigate = useNavigate()
   const run = useAction()
+  const once = useSingleFlight()
+  const { showUndo } = useToast()
   const { select: selectSplit } = useSplits()
   const isNew = routineId === null
 
@@ -225,13 +228,11 @@ function RoutineEditorForm({
     }
     // The sheet closes first (a second tap has nothing to hit); a refused write shows a toast.
     setConfirmDelete(false)
-    const deleted = await run(async () => {
-      await deleteRoutine(db, routineId)
-      return true
-    })
-    if (!deleted) {
+    const itemIds = await once(() => run(() => deleteRoutine(db, routineId)))
+    if (itemIds === undefined) {
       return
     }
+    showUndo(t.routines.deleted, () => restoreRoutine(db, routineId, itemIds))
     allowLeave.current = true
     navigate('/rotinas', { replace: true })
   }

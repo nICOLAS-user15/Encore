@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDatabase, type EncoreDB } from '../../db/db'
 import type { ID } from '../../db/types'
 import { importTestProgram } from '../../test/fixtures'
+import { removeRoutineExercise } from '../routines/routineActions'
 import { listRoutinesWithExercises } from '../routines/routineQueries'
 import {
   addExerciseToWorkout,
@@ -658,6 +659,31 @@ describe('switching workouts and atomicity', () => {
     expect(result.workout.id).not.toBe(opened.id)
     expect(Date.now() - result.workout.startedAt).toBeLessThan(5_000)
     expect((await db.workouts.get(opened.id))?.deletedAt).not.toBeNull()
+  })
+
+  it('a routine edited after it was opened starts from the edited routine, not the old sets', async () => {
+    const opened = await startWorkout(db, upperA)
+    const before = (await listWorkoutSets(db, opened.id)).length
+    // The user goes back, removes an exercise from the routine and taps it again.
+    const [first] = (await listRoutinesWithExercises(db))[0].items
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    await removeRoutineExercise(db, first.id)
+
+    const result = await startOrSwitchWorkout(db, upperA)
+
+    if (result.status !== 'started') throw new Error('expected started')
+    expect(result.workout.id).not.toBe(opened.id)
+    expect((await listWorkoutSets(db, result.workout.id)).length).toBeLessThan(before)
+    expect((await db.workouts.get(opened.id))?.deletedAt).not.toBeNull()
+  })
+
+  it('an untouched routine reopens the same open workout', async () => {
+    const opened = await startWorkout(db, upperA)
+
+    const result = await startOrSwitchWorkout(db, upperA)
+
+    if (result.status !== 'started') throw new Error('expected started')
+    expect(result.workout.id).toBe(opened.id)
   })
 
   it('does not start a workout from a routine that no longer exists', async () => {

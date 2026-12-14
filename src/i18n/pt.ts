@@ -91,11 +91,13 @@ export const pt = {
     /** Today's planned routine, once finished. */
     doneToday: 'feito hoje',
     /** `day` = the next planned weekday, lowercase ("quinta"). */
-    upcoming: (day: string) => `próximo: ${day}`,
+    /** `day` is the weekday name; mid-sentence it is lower case in Portuguese. */
+    upcoming: (day: string) => `próximo: ${day.toLowerCase()}`,
     restDay:
       'Hoje é dia de descanso na sua agenda. As rotinas continuam aqui se quiser treinar.',
     /** `day` = the weekday name, lowercase ("segunda"). */
-    missed: (name: string, day: string) => `Você pulou o ${name} de ${day}.`,
+    missed: (name: string, day: string) =>
+      `Você pulou o ${name} de ${day.toLowerCase()}.`,
     catchUp: (name: string) => `Repor ${name}`,
     freeWorkout: 'Treino livre',
     inProgress: 'Treino em andamento',
@@ -132,6 +134,7 @@ export const pt = {
       `Progresso do treino: ${done} de ${total} séries`,
     setDeleted: 'Série excluída',
     exerciseRemoved: 'Exercício removido',
+    discarded: 'Treino descartado',
     discard: 'Descartar treino',
     lastTime: (summary: string) => `Última vez: ${summary}`,
     reference: (summary: string) => `Referência: ${summary}`,
@@ -271,6 +274,7 @@ export const pt = {
     },
   },
   splits: {
+    deleted: 'Divisão excluída',
     tabsLabel: 'Divisões de treino',
     newSplit: '+ Nova divisão',
     defaultName: 'Nova divisão',
@@ -311,6 +315,7 @@ export const pt = {
     },
   },
   routines: {
+    deleted: 'Rotina excluída',
     title: 'Rotinas',
     count: (n: number) => plural(n, 'treino', 'treinos'),
     emptyTitle: 'Nenhuma rotina ainda',

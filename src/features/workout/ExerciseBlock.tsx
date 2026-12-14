@@ -9,6 +9,7 @@ import { Card } from '../../ui/Card'
 import { MoreIcon } from '../../ui/icons'
 import { Sheet } from '../../ui/Sheet'
 import { useAction, useToast } from '../../ui/toastContext'
+import { useSingleFlight } from '../../ui/useSingleFlight'
 import { getExerciseBest } from '../records/recordsQueries'
 import { recordSetIds } from '../records/recordsStats'
 import {
@@ -117,6 +118,8 @@ export function ExerciseBlock({
   const [noteOpen, setNoteOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const run = useAction()
+  // "+ Série" creates a row: a double tap must not create two.
+  const once = useSingleFlight()
   // `undefined` = loading; `null` = never done before.
   const last = useLiveQuery(
     () => getLastPerformance(db, exerciseId, workoutId, routineId),
@@ -209,7 +212,8 @@ export function ExerciseBlock({
               type="button"
               onClick={() => setHistoryOpen(true)}
               // Buttons do not inherit text-transform: uppercase is repeated here.
-              className="text-left uppercase underline decoration-line-strong decoration-2 underline-offset-4 active:text-muted"
+              // min-h-12: a 48px touch target (the bare text was about 30px tall).
+              className="flex min-h-12 items-center text-left uppercase underline decoration-line-strong decoration-2 underline-offset-4 active:text-muted"
             >
               {name}
             </button>
@@ -320,13 +324,17 @@ export function ExerciseBlock({
       <div className="grid grid-cols-2 gap-2">
         <Button
           aria-label={t.workout.forExercise(t.workout.addSet, name)}
-          onClick={() => void run(() => addSet(db, workoutId, exerciseId, 'normal'))}
+          onClick={() =>
+            void once(() => run(() => addSet(db, workoutId, exerciseId, 'normal')))
+          }
         >
           {t.workout.addSet}
         </Button>
         <Button
           aria-label={t.workout.forExercise(t.workout.addEncore, name)}
-          onClick={() => void run(() => addSet(db, workoutId, exerciseId, 'encore'))}
+          onClick={() =>
+            void once(() => run(() => addSet(db, workoutId, exerciseId, 'encore')))
+          }
         >
           {t.workout.addEncore}
         </Button>
@@ -349,13 +357,15 @@ export function ExerciseBlock({
             fullWidth
             onClick={() => {
               setMenuOpen(false)
-              void run(() =>
-                addSet(
-                  db,
-                  workoutId,
-                  exerciseId,
-                  'warmup',
-                  progressionStepKg ?? undefined,
+              void once(() =>
+                run(() =>
+                  addSet(
+                    db,
+                    workoutId,
+                    exerciseId,
+                    'warmup',
+                    progressionStepKg ?? undefined,
+                  ),
                 ),
               )
             }}

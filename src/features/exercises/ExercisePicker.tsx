@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { db } from '../../db/db'
 import { listActiveExercises } from '../../db/queries'
-import type { Exercise, MuscleGroup } from '../../db/types'
+import type { Exercise, ID, MuscleGroup } from '../../db/types'
 import { useI18n } from '../../i18n/context'
 import { Sheet } from '../../ui/Sheet'
 import { useAction } from '../../ui/toastContext'
@@ -19,6 +19,8 @@ type ExercisePickerProps = {
   title?: string
   /** Starts filtered on this muscle group. */
   initialGroup?: MuscleGroup
+  /** Exercises left out of the list (e.g. the ones already in the workout, on a swap). */
+  excludeIds?: ID[]
 }
 
 /**
@@ -32,6 +34,7 @@ export function ExercisePicker({
   onPick,
   title,
   initialGroup,
+  excludeIds,
 }: ExercisePickerProps) {
   const { t, language } = useI18n()
   const exercises = useLiveQuery(() => listActiveExercises(db, language), [language])
@@ -65,7 +68,11 @@ export function ExercisePicker({
       {exercises &&
         (creatingName === null ? (
           <ExerciseBrowser
-            exercises={exercises}
+            exercises={
+              excludeIds
+                ? exercises.filter((exercise) => !excludeIds.includes(exercise.id))
+                : exercises
+            }
             onSelect={onPick}
             onCreate={setCreatingName}
             initialGroup={initialGroup}

@@ -33,6 +33,7 @@ import {
   deleteSet,
   deleteWorkout,
   finishWorkout,
+  restoreWorkout,
   followWeightChange,
   removeExerciseFromWorkout,
   restoreSets,
@@ -195,6 +196,12 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
     if (isDoubleTap(set)) {
       return
     }
+    // A set with no reps (a new exercise with no history starts at 0 × 0) is not done yet:
+    // one tap would log "0 reps" as a working set and as next time's "last time".
+    if (complete && set.reps <= 0) {
+      setEditingSetId(set.id)
+      return
+    }
     prepareRestSound()
     const changed = await run(() => setSetCompleted(db, set.id, complete))
     if (changed && complete) {
@@ -252,8 +259,11 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
         rest.stop()
       }
     } else if (current?.kind === 'discard') {
-      if ((await run(() => deleteWorkout(db, workout.id))) !== undefined) {
+      const setIds = await once(() => run(() => deleteWorkout(db, workout.id)))
+      if (setIds !== undefined) {
         rest.stop()
+        // Discarding is a soft delete like any other: a wrong tap can be taken back.
+        showUndo(t.workout.discarded, () => restoreWorkout(db, workout.id, setIds))
       }
     } else if (current?.kind === 'remove') {
       const removedIds = await run(() =>
@@ -384,6 +394,8 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
         open={swappingId !== null}
         title={swappingId ? t.workout.swap.title(nameOf(swappingId)) : ''}
         initialGroup={swappingId ? exerciseMap.get(swappingId)?.muscleGroup : undefined}
+        // An exercise already in the workout would merge the two into one block.
+        excludeIds={groups.map((group) => group.exerciseId)}
         onClose={() => setSwappingId(null)}
         onPick={(exercise) => {
           const from = swappingId

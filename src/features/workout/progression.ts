@@ -10,8 +10,12 @@ import type { ID, SetEntry } from '../../db/types'
  *
  * On top of it, what a coach would add:
  * - a session cut short (fewer sets at the load than planned) never raises the load;
- * - two sessions in a row under the bottom of the range lower it one step;
- * - right after a deload, the suggestion goes back to the load from before it;
+ * - a top set followed by lighter back-off sets, done the same way twice, is the plan and
+ *   not a forced drop: then only the sets at the top load must reach the top of the range;
+ * - two sessions in a row where even the BEST set stayed under the bottom of the range
+ *   lower the load one step (a tired last set is normal, and lowers nothing);
+ * - right after a ONE-session deload, the suggestion goes back to the load from before it
+ *   (never after the "lower one step" above, and never once the lighter load is kept);
  * - bodyweight with added load (vest, belt) progresses like any load (2.5 kg steps).
  *
  * Pure functions: the screen decides what to show, and the tests cover each case.
@@ -41,11 +45,14 @@ function roundKg(value: number): number {
   return Math.round(value * 100) / 100
 }
 
-/** The planned sets' top load, the sets at it and the fewest reps among them. */
+/** The planned sets' top load, the sets at it and the fewest and most reps among them. */
 export function topOf(sets: SetLike[]): {
   weightKg: number
   sets: number
   fewestReps: number
+  mostReps: number
+  /** All planned sets of the session, lighter ones included. */
+  plannedSets: number
 } | null {
   const planned = sets.filter((set) => set.type === 'normal')
   if (planned.length === 0) {
@@ -57,6 +64,8 @@ export function topOf(sets: SetLike[]): {
     weightKg,
     sets: atTop.length,
     fewestReps: Math.min(...atTop.map((set) => set.reps)),
+    mostReps: Math.max(...atTop.map((set) => set.reps)),
+    plannedSets: planned.length,
   }
 }
 
@@ -101,10 +110,17 @@ export function suggestNextLoad(
 /**
  * The suggestion from the last sessions of the exercise (oldest first, each with its
  * completed sets), adding to `suggestNextLoad` what one session cannot tell:
- * - the last session was a deload (clearly lighter than before): back to the last load
- *   before it, with its reps (instead of climbing again from 10% down);
- * - the last TWO sessions at the same load stayed under the bottom of the range: one
- *   step down, at the bottom of the range (one bad day never lowers the load).
+ * - the last session was a deload (clearly lighter than the one before it): back to that
+ *   load, with its reps (instead of climbing again from 10% down). Not when the load came
+ *   down because the range was being missed (that is the "one step down" below, which a
+ *   "resume" would undo the very next session: 40 → 37.5 → 40 → ... on light loads, where
+ *   one step is more than 5%), and not when the lighter load was kept a second session
+ *   (the lifter chose it);
+ * - the last TWO sessions at the same load stayed under the bottom of the range even on
+ *   their best set: one step down, at the bottom of the range (one bad day never lowers
+ *   the load, and neither does a last set that fell short while the first ones were fine);
+ * - the same top-set-plus-back-offs shape two sessions in a row is the plan: the load
+ *   goes up when the sets AT the top load reach the top of the range.
  */
 export function suggestLoad(
   sessions: SetLike[][],
@@ -119,28 +135,39 @@ export function suggestLoad(
   }
 
   const earlier = tops.slice(0, -1).filter((top) => top !== null)
-  const heaviest = Math.max(0, ...earlier.map((top) => top.weightKg))
-  if (last.weightKg < heaviest * DELOAD_THRESHOLD) {
-    const before = earlier.findLast((top) => top.weightKg >= heaviest * DELOAD_THRESHOLD)
-    if (before) {
-      return { kind: 'resume', weightKg: before.weightKg, reps: before.fewestReps }
-    }
+  const previous = earlier.at(-1)
+  const beforePrevious = earlier.at(-2)
+  /** Two sessions in a row at one load, both under the range even on their best set. */
+  const missedRange = (a: typeof previous, b: typeof previous) =>
+    a !== undefined &&
+    b !== undefined &&
+    a.weightKg === b.weightKg &&
+    a.mostReps < range.min &&
+    b.mostReps < range.min
+
+  if (
+    previous &&
+    last.weightKg < previous.weightKg * DELOAD_THRESHOLD &&
+    !missedRange(beforePrevious, previous)
+  ) {
+    return { kind: 'resume', weightKg: previous.weightKg, reps: previous.fewestReps }
   }
 
-  const previous = earlier.at(-1)
   const step = stepKg ?? (last.weightKg > 0 ? ADDED_LOAD_STEP_KG : null)
-  if (
-    step !== null &&
-    previous &&
-    previous.weightKg === last.weightKg &&
-    previous.fewestReps < range.min &&
-    last.fewestReps < range.min &&
-    last.weightKg - step > 0
-  ) {
+  if (step !== null && missedRange(previous, last) && last.weightKg - step > 0) {
     return { kind: 'decrease', weightKg: roundKg(last.weightKg - step), reps: range.min }
   }
 
-  return suggestNextLoad(sessions.at(-1) ?? [], range, stepKg, targetSets)
+  // Fewer sets at the top load than planned: a forced drop, unless the session before had
+  // the very same shape with every planned set done (then the lighter sets are back-offs).
+  const sameShape =
+    previous !== undefined &&
+    previous.sets === last.sets &&
+    previous.plannedSets >= targetSets &&
+    last.plannedSets >= targetSets
+  const topSetsNeeded = sameShape ? Math.min(targetSets, last.sets) : targetSets
+
+  return suggestNextLoad(sessions.at(-1) ?? [], range, stepKg, topSetsNeeded)
 }
 
 /** Planned sets not yet done: these are the ones "Aplicar" changes. */

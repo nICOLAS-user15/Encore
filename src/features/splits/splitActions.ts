@@ -2,12 +2,13 @@ import type { EncoreDB } from '../../db/db'
 import {
   createRecord,
   isActive,
+  restoreRecord,
   softDelete,
   updateRecord,
   updateRecordWith,
 } from '../../db/repository'
 import type { ID, Split } from '../../db/types'
-import { deleteRoutine } from '../routines/routineActions'
+import { deleteRoutine, restoreRoutine } from '../routines/routineActions'
 import { DAYS_IN_WEEK } from './schedule'
 
 /*
@@ -62,17 +63,37 @@ export async function setScheduleDay(
  * confirmation saying how many routines go along.
  *
  * All in one transaction: if something fails midway, nothing is left half done.
- * Returns how many routines were deleted along with it.
+ * Returns the routines deleted along with it (and their exercises), for "Desfazer".
  */
-export async function deleteSplit(db: EncoreDB, splitId: ID): Promise<number> {
+export type DeletedSplit = { routines: Array<{ id: ID; itemIds: ID[] }> }
+
+export async function deleteSplit(db: EncoreDB, splitId: ID): Promise<DeletedSplit> {
   return db.transaction('rw', [db.splits, db.routines, db.routineExercises], async () => {
     const routines = await db.routines.filter(isActive).toArray()
     const inSplit = routines.filter((routine) => routine.splitId === splitId)
+    const deleted: DeletedSplit = { routines: [] }
     for (const routine of inSplit) {
-      await deleteRoutine(db, routine.id)
+      deleted.routines.push({
+        id: routine.id,
+        itemIds: await deleteRoutine(db, routine.id),
+      })
     }
     await softDelete(db.splits, splitId)
-    return inSplit.length
+    return deleted
+  })
+}
+
+/** Undoes `deleteSplit`: the split comes back with the routines it took along. */
+export async function restoreSplit(
+  db: EncoreDB,
+  splitId: ID,
+  deleted: DeletedSplit,
+): Promise<void> {
+  await db.transaction('rw', [db.splits, db.routines, db.routineExercises], async () => {
+    await restoreRecord(db.splits, splitId)
+    for (const routine of deleted.routines) {
+      await restoreRoutine(db, routine.id, routine.itemIds)
+    }
   })
 }
 
