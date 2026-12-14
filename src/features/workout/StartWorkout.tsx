@@ -89,7 +89,7 @@ export function StartWorkout() {
       return
     }
     if (result.status === 'started') {
-      navigate(`/treino/${result.workout.id}`)
+      void navigate(`/treino/${result.workout.id}`)
     } else {
       setBlocked(true)
     }
@@ -278,7 +278,11 @@ export function StartWorkout() {
         title={t.routines.activeTitle}
         description={t.routines.activeDescription(activeName)}
         confirmLabel={t.routines.goToWorkout}
-        onConfirm={() => active && navigate(`/treino/${active.workout.id}`)}
+        onConfirm={() => {
+          if (active) {
+            void navigate(`/treino/${active.workout.id}`)
+          }
+        }}
         onCancel={() => setBlocked(false)}
       />
     </>

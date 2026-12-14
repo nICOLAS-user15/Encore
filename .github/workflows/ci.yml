@@ -8,12 +8,19 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same branch makes the older run pointless: cancel it.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 # Actions are pinned to a commit, not a tag (a tag can be moved by whoever controls the
 # action); the comment keeps the version. Dependabot (security only) proposes new pins.
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    # A hung test must not hold a runner for the default 6 hours.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -33,6 +40,7 @@ jobs:
   e2e:
     # End-to-end tests against the production build (real service worker, offline mode).
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

@@ -68,7 +68,7 @@ export function AppLayout() {
     startRedirectDone.current = true
     if (activeWorkout && location.pathname === '/treino') {
       // `FIRST_PAGE`: this replaced the first page, so "Voltar" knows there is nothing behind it.
-      navigate(`/treino/${activeWorkout.workout.id}`, {
+      void navigate(`/treino/${activeWorkout.workout.id}`, {
         replace: true,
         state: FIRST_PAGE,
       })

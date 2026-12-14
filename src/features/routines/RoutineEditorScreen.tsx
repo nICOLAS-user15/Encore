@@ -215,7 +215,7 @@ function RoutineEditorForm({
       await selectSplit(draft.splitId)
       allowLeave.current = true
       // replace: "Voltar" must not bring the editor back.
-      navigate('/rotinas', { replace: true })
+      void navigate('/rotinas', { replace: true })
     } catch {
       setFailed(true)
       setSaving(false)
@@ -234,7 +234,7 @@ function RoutineEditorForm({
     }
     showUndo(t.routines.deleted, () => restoreRoutine(db, routineId, itemIds))
     allowLeave.current = true
-    navigate('/rotinas', { replace: true })
+    void navigate('/rotinas', { replace: true })
   }
 
   // Message next to the button: says WHY it is enabled or disabled.

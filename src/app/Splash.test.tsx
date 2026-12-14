@@ -37,7 +37,9 @@ describe('Splash', () => {
     expect(screen.getByTestId('splash')).toBeInTheDocument()
 
     // `act` tells React that time has passed and it must update the screen.
-    act(() => vi.advanceTimersByTime(SPLASH_DURATION_MS))
+    act(() => {
+      vi.advanceTimersByTime(SPLASH_DURATION_MS)
+    })
 
     expect(screen.queryByTestId('splash')).not.toBeInTheDocument()
   })

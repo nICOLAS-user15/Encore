@@ -28,30 +28,42 @@ describe('RestTimer', () => {
     expect(screen.getByText('0:02')).toBeInTheDocument()
     expect(playRestBeep).not.toHaveBeenCalled()
 
-    act(() => vi.advanceTimersByTime(2_500))
+    act(() => {
+      vi.advanceTimersByTime(2_500)
+    })
 
     expect(screen.getByRole('timer')).toHaveTextContent('Descanso acabou')
     expect(playRestBeep).toHaveBeenCalledTimes(1)
 
     // Not every second: the next alert comes 4 s later.
-    act(() => vi.advanceTimersByTime(3_000))
+    act(() => {
+      vi.advanceTimersByTime(3_000)
+    })
     expect(playRestBeep).toHaveBeenCalledTimes(1)
-    act(() => vi.advanceTimersByTime(1_000))
+    act(() => {
+      vi.advanceTimersByTime(1_000)
+    })
     expect(playRestBeep).toHaveBeenCalledTimes(2)
 
     // 1 + 3 repeats, then silence, even with the bar still on screen.
-    act(() => vi.advanceTimersByTime(60_000))
+    act(() => {
+      vi.advanceTimersByTime(60_000)
+    })
     expect(playRestBeep).toHaveBeenCalledTimes(4)
   })
 
   it('dismissing the bar stops the repeated alerts', () => {
     const { unmount } = renderTimer(true)
-    act(() => vi.advanceTimersByTime(2_500))
+    act(() => {
+      vi.advanceTimersByTime(2_500)
+    })
     expect(playRestBeep).toHaveBeenCalledTimes(1)
 
     unmount() // "OK" / "Pular" remove the bar
 
-    act(() => vi.advanceTimersByTime(20_000))
+    act(() => {
+      vi.advanceTimersByTime(20_000)
+    })
     expect(playRestBeep).toHaveBeenCalledTimes(1)
   })
 
@@ -60,7 +72,9 @@ describe('RestTimer', () => {
     const flash = screen.getByTestId('rest-flash')
     expect(flash).not.toHaveClass('animate-flash')
 
-    act(() => vi.advanceTimersByTime(2_500))
+    act(() => {
+      vi.advanceTimersByTime(2_500)
+    })
 
     expect(flash).toHaveClass('animate-flash')
   })
@@ -68,7 +82,9 @@ describe('RestTimer', () => {
   it('does not beep with the sound off', () => {
     renderTimer(false)
 
-    act(() => vi.advanceTimersByTime(2_500))
+    act(() => {
+      vi.advanceTimersByTime(2_500)
+    })
 
     expect(screen.getByRole('timer')).toHaveTextContent('Descanso acabou')
     expect(playRestBeep).not.toHaveBeenCalled()
@@ -84,7 +100,9 @@ describe('RestTimer', () => {
       />,
     )
 
-    act(() => vi.advanceTimersByTime(10_000))
+    act(() => {
+      vi.advanceTimersByTime(10_000)
+    })
 
     expect(screen.getByRole('timer')).toHaveTextContent('Descanso acabou')
     expect(playRestBeep).not.toHaveBeenCalled()
@@ -93,7 +111,9 @@ describe('RestTimer', () => {
 
   it('announces the end of the rest to screen readers', () => {
     renderTimer(false)
-    act(() => vi.advanceTimersByTime(2_500))
+    act(() => {
+      vi.advanceTimersByTime(2_500)
+    })
 
     expect(screen.getByRole('status')).toHaveTextContent('Descanso acabou')
   })

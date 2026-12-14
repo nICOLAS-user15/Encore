@@ -66,7 +66,7 @@ export function RoutinesScreen() {
       return // second tap, or the database refused (the toast says so)
     }
     if (result.status === 'started') {
-      navigate(`/treino/${result.workout.id}`)
+      void navigate(`/treino/${result.workout.id}`)
     } else {
       setBlockedOpen(true)
     }
@@ -89,7 +89,7 @@ export function RoutinesScreen() {
   /** Opens the blank editor for a new routine in the chosen split (only exists after "Salvar"). */
   function handleCreate() {
     if (currentSplit) {
-      navigate(`/rotinas/nova?divisao=${currentSplit.id}`)
+      void navigate(`/rotinas/nova?divisao=${currentSplit.id}`)
     }
   }
 
@@ -196,7 +196,11 @@ export function RoutinesScreen() {
         title={t.routines.activeTitle}
         description={t.routines.activeDescription(activeName)}
         confirmLabel={t.routines.goToWorkout}
-        onConfirm={() => active && navigate(`/treino/${active.id}`)}
+        onConfirm={() => {
+          if (active) {
+            void navigate(`/treino/${active.id}`)
+          }
+        }}
         onCancel={() => setBlockedOpen(false)}
       />
     </>

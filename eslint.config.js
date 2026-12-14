@@ -18,6 +18,21 @@ export default defineConfig([
     ],
     languageOptions: {
       globals: globals.browser,
+      // Type information for the promise rules below (reads the tsconfig of each file).
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      // Every database write is a promise. One that is neither awaited nor marked with
+      // `void` fails silently (no toast, no error screen): the linter refuses it.
+      '@typescript-eslint/no-floating-promises': 'error',
+      // An async function where a plain callback is expected (e.g. `onClick={save}`)
+      // also drops its errors: write `() => void save()`.
+      '@typescript-eslint/no-misused-promises': 'error',
+      // `await` on something that is not a promise usually hides a missing call.
+      '@typescript-eslint/await-thenable': 'error',
     },
   },
   // Always last: turns off style rules that would clash with Prettier.

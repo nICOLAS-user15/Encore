@@ -138,7 +138,7 @@ export function WorkoutDetailScreen() {
     }
     showUndo(t.history.workoutDeleted, () => restoreWorkout(db, workout.id, setIds))
     // replace: the "back" button must not bring back a deleted workout.
-    navigate('/historico', { replace: true })
+    void navigate('/historico', { replace: true })
   }
 
   async function handleSaveSet(values: SetValues) {
