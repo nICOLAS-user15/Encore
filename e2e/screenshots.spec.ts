@@ -25,6 +25,7 @@ test('capture the README screenshots', async ({ page }, testInfo) => {
   const file = testInfo.outputPath('showcase-backup.json')
   await writeFile(file, JSON.stringify(buildShowcaseBackup()))
   await page.locator('input[type="file"]').setInputFiles(file)
+  await page.getByRole('button', { name: 'Merge' }).click()
   await expect(
     page.getByRole('status').filter({ hasText: 'Backup imported' }),
   ).toBeVisible()

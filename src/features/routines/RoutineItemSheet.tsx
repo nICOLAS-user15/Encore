@@ -1,4 +1,5 @@
 import { useI18n } from '../../i18n/context'
+import { MAX_LOAD_KG } from '../../lib/limits'
 import { MAX_NOTES_LENGTH } from '../../lib/text'
 import { formatClock } from '../../lib/time'
 import { Button } from '../../ui/Button'
@@ -90,6 +91,7 @@ function RoutineItemForm({ item, onChange, onRemove, onClose }: RoutineItemFormP
           label={t.routines.referenceWeight}
           unit={t.common.kg}
           step={2.5}
+          max={MAX_LOAD_KG}
           value={item.referenceWeightKg ?? 0}
           // 0 on screen = "no reference" in the database.
           onChange={(kg) => onChange({ referenceWeightKg: kg > 0 ? kg : null })}

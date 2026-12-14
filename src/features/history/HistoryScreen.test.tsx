@@ -171,6 +171,28 @@ describe('correcting a finished workout', () => {
     expect(screen.getByText('440 kg')).toBeInTheDocument() // 30 × 8 + 25 × 8
   })
 
+  it('the duration of a workout left open can be corrected', async () => {
+    const workout = await finishBench(2)
+    // Forgotten open and finished 18 hours later (no timer: opening to finishing).
+    const { startedAt } = (await db.workouts.get(workout.id))!
+    await db.workouts.update(workout.id, {
+      endedAt: startedAt + 18 * 60 * 60_000,
+      timerStartedAt: null,
+      timerStoppedAt: null,
+    })
+    renderDetail(workout.id)
+    expect(await screen.findByText('1080 min')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Corrigir duração' }))
+    const editor = await screen.findByRole('dialog', { name: 'Duração do treino' })
+    fireEvent.change(within(editor).getByRole('textbox', { name: 'Duração' }), {
+      target: { value: '65' },
+    })
+    fireEvent.click(within(editor).getByRole('button', { name: 'Salvar' }))
+
+    expect(await screen.findByText('65 min')).toBeInTheDocument()
+  })
+
   it('a double tap on "Excluir" and then "Desfazer" brings the workout back with its sets', async () => {
     const workout = await finishBench(2)
     renderDetail(workout.id)

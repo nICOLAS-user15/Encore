@@ -29,11 +29,18 @@ import {
   restoreSets,
   restoreWorkout,
   setExerciseNote,
+  setWorkoutDuration,
   updateSet,
 } from '../workout/workoutActions'
-import { exerciseNoteOf, groupSetsByExercise, numberSets } from '../workout/workoutStats'
+import {
+  exerciseNoteOf,
+  groupSetsByExercise,
+  numberSets,
+  workoutDurationMs,
+} from '../workout/workoutStats'
 import { getWorkoutSummary } from './historyQueries'
 import { ComparisonCard } from './ComparisonCard'
+import { DurationEditor } from './DurationEditor'
 import { FinishedBanner } from './FinishedBanner'
 import { SummaryStats } from './SummaryStats'
 
@@ -67,6 +74,7 @@ export function WorkoutDetailScreen() {
   const [editingSetId, setEditingSetId] = useState<ID | null>(null)
   // Exercise whose note is open in the editor.
   const [noteExerciseId, setNoteExerciseId] = useState<ID | null>(null)
+  const [durationOpen, setDurationOpen] = useState(false)
   const run = useAction()
   const once = useSingleFlight()
   const { showUndo } = useToast()
@@ -263,6 +271,9 @@ export function WorkoutDetailScreen() {
           )
         })}
 
+        <Button variant="ghost" fullWidth onClick={() => setDurationOpen(true)}>
+          {t.history.fixDuration}
+        </Button>
         <Button variant="ghost" fullWidth onClick={() => setConfirmOpen(true)}>
           {t.history.deleteWorkout}
         </Button>
@@ -291,6 +302,16 @@ export function WorkoutDetailScreen() {
           if (exerciseId) {
             void run(() => setExerciseNote(db, workout.id, exerciseId, text))
           }
+        }}
+      />
+
+      <DurationEditor
+        open={durationOpen}
+        minutes={Math.floor(workoutDurationMs(workout) / 60_000)}
+        onClose={() => setDurationOpen(false)}
+        onSave={(minutes) => {
+          setDurationOpen(false)
+          void run(() => setWorkoutDuration(db, workout.id, minutes))
         }}
       />
 

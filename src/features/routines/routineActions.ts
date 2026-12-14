@@ -1,6 +1,7 @@
 import type { EncoreDB } from '../../db/db'
 import { createRecord, isActive, softDelete, updateRecord } from '../../db/repository'
 import type { ID, Routine, RoutineExercise } from '../../db/types'
+import { clampLoadKg } from '../../lib/limits'
 import { DEFAULT_TARGET, type RoutineDraft, withValidRange } from './routineDraft'
 import { listRoutineExercises } from './routineQueries'
 
@@ -230,7 +231,8 @@ export async function saveRoutine(
         targetSets: item.targetSets,
         targetRepsMin: item.targetRepsMin,
         targetRepsMax: item.targetRepsMax,
-        referenceWeightKg: item.referenceWeightKg,
+        referenceWeightKg:
+          item.referenceWeightKg === null ? null : clampLoadKg(item.referenceWeightKg),
         notes: item.notes,
         restSeconds: item.restSeconds,
         warmupSets: item.warmupSets,

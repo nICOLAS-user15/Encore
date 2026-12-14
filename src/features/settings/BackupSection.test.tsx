@@ -2,6 +2,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { db } from '../../db/db'
 import { SEED_EXERCISES, syncSeedExercises } from '../../db/seed'
+import { importTestProgram } from '../../test/fixtures'
+import {
+  deleteWorkout,
+  finishWorkout,
+  startWorkout,
+  toggleSetCompleted,
+} from '../workout/workoutActions'
+import { listFinishedWorkouts, listWorkoutSets } from '../workout/workoutQueries'
 import { exportBackup } from './backup'
 import { BackupSection } from './BackupSection'
 
@@ -25,6 +33,8 @@ describe('BackupSection', () => {
 
     render(<BackupSection />)
     chooseFile(backup)
+    // The file is read first; then the app asks what to do with it.
+    fireEvent.click(await screen.findByRole('button', { name: 'Mesclar' }))
 
     expect(
       await screen.findByText(
@@ -41,6 +51,70 @@ describe('BackupSection', () => {
     expect(
       await screen.findByText('Esse arquivo não é um backup do Encore.'),
     ).toBeInTheDocument()
+  })
+})
+
+describe('undoing a mistake with a backup', () => {
+  /** A finished workout, a backup of it, and then the workout deleted by accident. */
+  async function deletedAfterBackup() {
+    await importTestProgram(db)
+    const [routine] = await db.routines.orderBy('order').toArray()
+    const workout = await startWorkout(db, routine.id)
+    const [first] = await listWorkoutSets(db, workout.id)
+    await toggleSetCompleted(db, first.id)
+    await finishWorkout(db, workout.id)
+    const backup = JSON.stringify(await exportBackup(db))
+    // The deletion gets a later `updatedAt` than anything in the file.
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    await deleteWorkout(db, workout.id)
+    return { backup, workoutId: workout.id }
+  }
+
+  it('merging cannot bring it back (the deletion is newer) and says rows were skipped', async () => {
+    const { backup } = await deletedAfterBackup()
+    render(<BackupSection />)
+    chooseFile(backup)
+    fireEvent.click(await screen.findByRole('button', { name: 'Mesclar' }))
+
+    expect(
+      await screen.findByText(/ignorados: este aparelho já tinha/),
+    ).toBeInTheDocument()
+    expect(await listFinishedWorkouts(db)).toEqual([])
+  })
+
+  it('"Substituir tudo" asks first, then leaves the device as the file', async () => {
+    const { backup, workoutId } = await deletedAfterBackup()
+    render(<BackupSection />)
+    chooseFile(backup)
+    fireEvent.click(await screen.findByRole('button', { name: 'Substituir tudo' }))
+
+    // Nothing is written before the confirmation, which says what is at stake.
+    expect(
+      await screen.findByText(/Este aparelho tem 0 treinos; o arquivo tem 1\./),
+    ).toBeInTheDocument()
+    expect(await listFinishedWorkouts(db)).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: 'Substituir' }))
+
+    expect(
+      await screen.findByText('Backup restaurado: este aparelho agora tem 1 treino.'),
+    ).toBeInTheDocument()
+    expect((await listFinishedWorkouts(db)).map((workout) => workout.id)).toEqual([
+      workoutId,
+    ])
+    expect(await listWorkoutSets(db, workoutId)).toHaveLength(1)
+  })
+
+  it('cancelling the confirmation changes nothing', async () => {
+    const { backup } = await deletedAfterBackup()
+    render(<BackupSection />)
+    chooseFile(backup)
+    fireEvent.click(await screen.findByRole('button', { name: 'Substituir tudo' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar' }))
+
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Substituir' })).toBeNull(),
+    )
+    expect(await listFinishedWorkouts(db)).toEqual([])
   })
 })
 

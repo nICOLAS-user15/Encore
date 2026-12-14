@@ -34,6 +34,8 @@ test('export a backup and import it into a clean browser profile', async ({
   await other.goto('/treino')
   await other.getByRole('link', { name: 'Configurações' }).click()
   await other.locator('input[type="file"]').setInputFiles(file)
+  // The file is read first; then the app asks: merge, or replace everything?
+  await other.getByRole('button', { name: 'Mesclar' }).click()
   await expect(
     other.getByRole('status').filter({ hasText: 'Backup importado' }),
   ).toBeVisible()

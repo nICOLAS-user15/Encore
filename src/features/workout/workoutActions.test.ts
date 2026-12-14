@@ -19,6 +19,7 @@ import {
   resumeWorkoutTimer,
   setExerciseNote,
   setSetCompleted,
+  setWorkoutDuration,
   startOrSwitchWorkout,
   swapExercise,
   startWorkout,
@@ -296,6 +297,111 @@ describe('workout timer', () => {
 
     const finished = await db.workouts.get(workout.id)
     expect(finished?.timerStoppedAt).toBe(finished?.endedAt)
+  })
+})
+
+describe('a workout forgotten open', () => {
+  const HOUR = 60 * 60 * 1000
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  /** Opens Upper A at `start` and completes its first set 40 minutes later. */
+  async function trainAt(start: number) {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(start)
+    const workout = await startWorkout(db, upperA)
+    const [first] = await listWorkoutSets(db, workout.id)
+    vi.setSystemTime(start + 40 * 60_000)
+    await setSetCompleted(db, first.id, true)
+    return workout
+  }
+
+  it('finished the next morning, it ends at its last set, not 18 hours later', async () => {
+    const start = new Date(2026, 10, 2, 18, 0).getTime()
+    const workout = await trainAt(start)
+
+    vi.setSystemTime(start + 18 * HOUR)
+    await finishWorkout(db, workout.id)
+
+    const finished = (await db.workouts.get(workout.id))!
+    expect(finished.endedAt).toBe(start + 40 * 60_000)
+    expect(finished.timerStoppedAt).toBe(start + 40 * 60_000)
+    // The first set started the timer at its own time: one set, no time between sets.
+    expect(workoutDurationMs(finished)).toBeLessThan(HOUR)
+  })
+
+  it('finished within the hour (cardio, a chat) it ends now, as before', async () => {
+    const start = new Date(2026, 10, 2, 18, 0).getTime()
+    const workout = await trainAt(start)
+
+    vi.setSystemTime(start + 80 * 60_000) // 40 min after the last set
+    await finishWorkout(db, workout.id)
+
+    expect((await db.workouts.get(workout.id))?.endedAt).toBe(start + 80 * 60_000)
+  })
+
+  it('a pause made after the last set of a forgotten workout does not stretch it', async () => {
+    const start = new Date(2026, 10, 2, 18, 0).getTime()
+    const workout = await trainAt(start)
+    vi.setSystemTime(start + 5 * HOUR)
+    await pauseWorkoutTimer(db, workout.id)
+
+    vi.setSystemTime(start + 18 * HOUR)
+    await finishWorkout(db, workout.id)
+
+    const finished = (await db.workouts.get(workout.id))!
+    expect(finished.timerStoppedAt).toBe(start + 40 * 60_000)
+    expect(finished.timerPausedAt ?? null).toBeNull()
+  })
+})
+
+describe('correcting the duration of a finished workout', () => {
+  it('with the timer, it stops that long after it started; the start never moves', async () => {
+    const workout = await startWorkout(db, upperA)
+    await startWorkoutTimer(db, workout.id)
+    const [first] = await listWorkoutSets(db, workout.id)
+    await toggleSetCompleted(db, first.id)
+    await finishWorkout(db, workout.id)
+    const before = (await db.workouts.get(workout.id))!
+
+    await setWorkoutDuration(db, workout.id, 55)
+
+    const after = (await db.workouts.get(workout.id))!
+    expect(workoutDurationMs(after)).toBe(55 * 60_000)
+    expect(after.startedAt).toBe(before.startedAt)
+    expect(after.timerStartedAt).toBe(before.timerStartedAt)
+  })
+
+  it('without the timer, the workout ends that long after it was opened', async () => {
+    const workout = await startWorkout(db, upperA)
+    const [first] = await listWorkoutSets(db, workout.id)
+    await toggleSetCompleted(db, first.id)
+    await finishWorkout(db, workout.id)
+    // A workout from before the timer started on its own.
+    await db.workouts.update(workout.id, { timerStartedAt: null, timerStoppedAt: null })
+
+    await setWorkoutDuration(db, workout.id, 70)
+
+    const after = (await db.workouts.get(workout.id))!
+    expect(after.endedAt).toBe(after.startedAt + 70 * 60_000)
+    expect(workoutDurationMs(after)).toBe(70 * 60_000)
+  })
+
+  it('keeps the duration between 1 minute and 24 hours, and leaves an open workout alone', async () => {
+    const workout = await startWorkout(db, upperA)
+    const [first] = await listWorkoutSets(db, workout.id)
+    await toggleSetCompleted(db, first.id)
+
+    await setWorkoutDuration(db, workout.id, 30)
+    expect((await db.workouts.get(workout.id))?.timerStoppedAt).toBeNull()
+
+    await finishWorkout(db, workout.id)
+    await setWorkoutDuration(db, workout.id, 0)
+    expect(workoutDurationMs((await db.workouts.get(workout.id))!)).toBe(60_000)
+    await setWorkoutDuration(db, workout.id, 99_999)
+    expect(workoutDurationMs((await db.workouts.get(workout.id))!)).toBe(24 * 60 * 60_000)
   })
 })
 

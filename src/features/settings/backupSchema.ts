@@ -8,6 +8,7 @@ import {
   type LoadedEquipment,
 } from '../../db/types'
 import { LEGACY_SPLIT_ID } from '../../db/migrations/v3'
+import { MAX_LOAD_KG, MAX_REPS } from '../../lib/limits'
 import { cleanExerciseNote } from '../workout/workoutStats'
 
 /*
@@ -18,7 +19,15 @@ import { cleanExerciseNote } from '../workout/workoutStats'
  * an id like "__proto__" or "a/b") rejects the whole file. That way a bad file never
  * leaves broken data written (a screen that crashes on every open, a frozen app).
  * Long text is the one exception: it is cut, not rejected (see `text`).
+ *
+ * The EXPORT uses the same code in "repair" mode (`repairRow`): there the rows are the
+ * user's own, so a number or a date out of range is brought back into range instead of
+ * rejected. One typo (1,200 reps) or one day with the phone's clock set ahead must never
+ * make every backup fail. Wrong types, bad ids and unknown options still reject.
  */
+
+/** `true` while `repairRow` runs (the sanitizers are synchronous, so a flag is enough). */
+let repairing = false
 
 export const BACKUP_TABLES = [
   'exercises',
@@ -86,6 +95,9 @@ function num(value: unknown): number {
 /** A number in [min, max]; `integer` also refuses fractions (reps, sets, positions). */
 function numIn(value: unknown, min: number, max: number, integer = false): number {
   const result = num(value)
+  if (repairing) {
+    return Math.min(max, Math.max(min, integer ? Math.round(result) : result))
+  }
   return result >= min && result <= max && (!integer || Number.isInteger(result))
     ? result
     : fail()
@@ -110,17 +122,15 @@ const FUTURE_TOLERANCE_MS = 2 * 24 * 60 * 60 * 1000
  * that formats it, and a far-future `updatedAt` would win every later import.
  */
 function timestamp(value: unknown): number {
-  return numIn(value, 0, Date.now() + FUTURE_TOLERANCE_MS, true)
+  // Repairing: a moment from a clock that ran ahead becomes "now" (the file's own date).
+  const latest = repairing ? Date.now() : Date.now() + FUTURE_TOLERANCE_MS
+  return numIn(value, 0, latest, true)
 }
 
 function timestampOrNull(value: unknown): number | null {
   return value === undefined || value === null ? null : timestamp(value)
 }
 
-/** Largest load the app handles (kg), in sets, references and the plate calculator. */
-export const MAX_LOAD_KG = 1000
-/** Largest rep count in a set. */
-const MAX_REPS = 1000
 /** Most day notes in one workout (one per exercise: no workout has 200 exercises). */
 const MAX_NOTES_PER_WORKOUT = 200
 
@@ -182,8 +192,7 @@ function rir(value: unknown): { rir?: number | null } {
   if (value === null) {
     return { rir: null }
   }
-  const reps = num(value)
-  return Number.isInteger(reps) && reps >= 0 && reps <= 3 ? { rir: reps } : fail()
+  return { rir: numIn(value, 0, 3, true) }
 }
 
 /** A split's optional week plan: 7 slots, each a routine id or null. Missing stays missing. */
@@ -290,7 +299,8 @@ function sanitizers(row: Row): Record<BackupTableName, () => BaseRecord> {
     settings: () => settingsRow(row),
     bodyWeights: () => {
       const weightKg = num(row.weightKg)
-      // A body weight of 0 or 1,000 kg is a broken file, not a measurement.
+      // A body weight of 0 or 1,000 kg is a broken file, not a measurement. (Not repaired:
+      // the screen never saves one, and there is no honest value to put in its place.)
       if (weightKg <= 0 || weightKg >= 1000) {
         return fail()
       }
@@ -310,7 +320,11 @@ function repRange(
 ): { targetRepsMin: number; targetRepsMax: number } {
   const targetRepsMin = numIn(min, 1, 100, true)
   const targetRepsMax = numIn(max, 1, 100, true)
-  return targetRepsMin <= targetRepsMax ? { targetRepsMin, targetRepsMax } : fail()
+  if (targetRepsMin <= targetRepsMax) {
+    return { targetRepsMin, targetRepsMax }
+  }
+  // The same fix as the routine editor (`withValidRange`): the min comes down to the max.
+  return repairing ? { targetRepsMin: targetRepsMax, targetRepsMax } : fail()
 }
 
 /**
@@ -386,6 +400,20 @@ function settingsRow(row: Row): BaseRecord {
     record.activeSplitId = row.activeSplitId === null ? null : id(row.activeSplitId)
   }
   return record as BaseRecord
+}
+
+/**
+ * A row of the user's OWN database, made fit for a backup file: numbers and dates out of
+ * range are brought back into range (see the note at the top). Returns `null` for what
+ * cannot be repaired (a wrong type, a bad id), which the export then reports as a failure.
+ */
+export function repairRow(table: BackupTableName, row: unknown): BaseRecord | null {
+  repairing = true
+  try {
+    return sanitizeRow(table, row)
+  } finally {
+    repairing = false
+  }
 }
 
 /** Checks and copies a table row. Returns `null` if it is invalid. */

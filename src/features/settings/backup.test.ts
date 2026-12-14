@@ -9,6 +9,7 @@ import {
   setExerciseNote,
   toggleSetCompleted,
   finishWorkout,
+  updateSet,
 } from '../workout/workoutActions'
 import { listWorkoutSets } from '../workout/workoutQueries'
 import { logBodyWeight } from '../bodyweight/bodyWeightActions'
@@ -21,6 +22,7 @@ import {
   exportBackup,
   importBackup,
   parseBackup,
+  replaceWithBackup,
   saveBackupFile,
 } from './backup'
 
@@ -602,6 +604,139 @@ describe('backup: no duplicates and no ghost workouts', () => {
     expect((await phone.workouts.get(looked.id))?.deletedAt).not.toBeNull()
     const sets = await phone.setEntries.where({ workoutId: looked.id }).toArray()
     expect(sets.every((set) => set.deletedAt !== null)).toBe(true)
+  })
+})
+
+describe("backup: the device's own out-of-range values never block an export", () => {
+  /** What the export hook does: build the file and run the import's checks on it. */
+  async function exportAndCheck() {
+    return parseBackup(JSON.stringify(await exportBackup(phone)))
+  }
+
+  it('numbers saved before the fields had limits are brought into range in the file', async () => {
+    const workoutId = await trainOnce(phone)
+    const [set] = await phone.setEntries.where({ workoutId }).toArray()
+    // Straight into the table, as an older version of the app could have written them.
+    await phone.setEntries.update(set.id, { reps: 1200.5, weightKg: 8000 })
+    const [item] = await phone.routineExercises.toArray()
+    await phone.routineExercises.update(item.id, {
+      targetSets: 2.5,
+      targetRepsMin: 12,
+      targetRepsMax: 8,
+      referenceWeightKg: 8000,
+    })
+
+    const backup = await exportAndCheck()
+
+    expect(backup.tables.setEntries.find((row) => row.id === set.id)).toMatchObject({
+      reps: 1000,
+      weightKg: 1000,
+    })
+    expect(
+      backup.tables.routineExercises.find((row) => row.id === item.id),
+    ).toMatchObject({
+      targetSets: 3,
+      targetRepsMin: 8,
+      targetRepsMax: 8,
+      referenceWeightKg: 1000,
+    })
+    // Only the file is repaired: the database keeps what it had.
+    expect((await phone.setEntries.get(set.id))?.reps).toBe(1200.5)
+  })
+
+  it('a record written while the clock was set ahead still exports', async () => {
+    const workoutId = await trainOnce(phone)
+    const nextMonth = Date.now() + 30 * 24 * 60 * 60 * 1000
+    await phone.workouts.update(workoutId, { updatedAt: nextMonth, endedAt: nextMonth })
+
+    const before = Date.now()
+    const backup = await exportAndCheck()
+
+    const workout = backup.tables.workouts.find((row) => row.id === workoutId) as
+      (Backup['tables']['workouts'][number] & { endedAt: number }) | undefined
+    expect(workout?.updatedAt).toBeGreaterThanOrEqual(before)
+    expect(workout?.updatedAt).toBeLessThanOrEqual(Date.now())
+    expect(workout?.endedAt).toBeLessThanOrEqual(Date.now())
+  })
+
+  it('what cannot be repaired still fails the self-check instead of leaving quietly', async () => {
+    const workoutId = await trainOnce(phone)
+    const [set] = await phone.setEntries.where({ workoutId }).toArray()
+    await phone.setEntries.update(set.id, { type: 'nonsense' as never })
+
+    await expect(exportAndCheck()).rejects.toThrow(BackupError)
+  })
+
+  it('editing a set never stores a value the backup refuses', async () => {
+    const workoutId = await trainOnce(phone)
+    const [set] = await phone.setEntries.where({ workoutId }).toArray()
+
+    await updateSet(phone, set.id, { reps: 1200.4, weightKg: 5000 })
+
+    expect(await phone.setEntries.get(set.id)).toMatchObject({
+      reps: 1000,
+      weightKg: 1000,
+    })
+    // A field that was not sent is not touched.
+    await updateSet(phone, set.id, { reps: 8 })
+    expect(await phone.setEntries.get(set.id)).toMatchObject({ reps: 8, weightKg: 1000 })
+  })
+})
+
+describe('backup: replacing everything', () => {
+  it('the device ends up exactly as the file: what came after the backup is gone', async () => {
+    const kept = await trainOnce(phone)
+    const backup = parseBackup(JSON.stringify(await exportBackup(phone)))
+    // After the backup: another workout, and a custom exercise.
+    const [routine] = await phone.routines.orderBy('order').toArray()
+    const later = await startWorkout(phone, routine.id)
+    const [first] = await listWorkoutSets(phone, later.id)
+    await toggleSetCompleted(phone, first.id)
+    await finishWorkout(phone, later.id)
+    await createCustomExercise(phone, {
+      name: 'Rosca do dia',
+      muscleGroup: 'biceps',
+      equipment: 'dumbbell',
+    })
+
+    expect(await replaceWithBackup(phone, backup)).toBe(1)
+
+    expect((await phone.workouts.toArray()).map((row) => row.id)).toEqual([kept])
+    for (const name of ['exercises', 'routines', 'setEntries'] as const) {
+      expect(await phone.table(name).count()).toBe(backup.tables[name].length)
+    }
+  })
+
+  it('keeps a single open workout and leaves out sets of a workout missing from the file', async () => {
+    await trainOnce(phone)
+    const backup = parseBackup(JSON.stringify(await exportBackup(phone)))
+    const [workout] = backup.tables.workouts
+    const [set] = backup.tables.setEntries
+    backup.tables.workouts.push(
+      { ...workout, id: 'open-1', endedAt: null, startedAt: 1_000 } as never,
+      { ...workout, id: 'open-2', endedAt: null, startedAt: 2_000 } as never,
+    )
+    backup.tables.setEntries.push({ ...set, id: 'stray', workoutId: 'nowhere' } as never)
+
+    await replaceWithBackup(phone, backup)
+
+    const open = (await phone.workouts.toArray()).filter(
+      (row) => row.deletedAt === null && row.endedAt === null,
+    )
+    expect(open.map((row) => row.id)).toEqual(['open-2'])
+    expect(await phone.setEntries.get('stray')).toBeUndefined()
+  })
+
+  it('a failure in the middle leaves the device as it was', async () => {
+    const kept = await trainOnce(phone)
+    const backup = parseBackup(JSON.stringify(await exportBackup(phone)))
+    // A row IndexedDB cannot store (no primary key) makes the last write fail.
+    backup.tables.bodyWeights.push({ weightKg: 80 } as never)
+
+    await expect(replaceWithBackup(phone, backup)).rejects.toThrow()
+
+    expect((await phone.workouts.toArray()).map((row) => row.id)).toEqual([kept])
+    expect(await phone.exercises.count()).toBeGreaterThan(0)
   })
 })
 

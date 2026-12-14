@@ -7,7 +7,7 @@ import {
 } from '../../db/migrations/v3'
 import type { BaseRecord, ID, Language, RoutineExercise, SetEntry } from '../../db/types'
 import { nameKey } from '../../lib/text'
-import { BACKUP_TABLES, sanitizeRow } from './backupSchema'
+import { BACKUP_TABLES, repairRow, sanitizeRow } from './backupSchema'
 
 /*
  * Backup as a JSON file: the only way (for now) to avoid losing workouts
@@ -48,6 +48,11 @@ export class BackupError extends Error {
 /**
  * Reads ALL rows, including deleted ones (soft delete): that way, a
  * deletion made on one device also reaches the other on import.
+ *
+ * Each row goes through `repairRow`: a number or a date out of range (a typo saved
+ * before the fields had limits, a day with the clock set ahead) is brought into range in
+ * the FILE, so it never blocks the backup. The database itself is not touched. A row that
+ * cannot be repaired goes as it is, and the export's self-check then fails as before.
  */
 export async function exportBackup(db: EncoreDB): Promise<Backup> {
   // A single read transaction: a workout finished during the export does not
@@ -57,9 +62,10 @@ export async function exportBackup(db: EncoreDB): Promise<Backup> {
     TABLES.map((name) => db.table(name)),
     () =>
       Promise.all(
-        TABLES.map(
-          async (name) => [name, await db.table<BaseRecord>(name).toArray()] as const,
-        ),
+        TABLES.map(async (name) => {
+          const rows = await db.table<BaseRecord>(name).toArray()
+          return [name, rows.map((row) => repairRow(name, row) ?? row)] as const
+        }),
       ),
   )
   return {
@@ -383,6 +389,53 @@ export async function importBackup(db: EncoreDB, backup: Backup): Promise<Import
     }
   })
   return result
+}
+
+/** Finished workouts still in the history: what a person means by "my workouts". */
+export function countFinishedWorkouts(rows: BaseRecord[]): number {
+  return (rows as Array<BaseRecord & { endedAt: number | null }>).filter(
+    (row) => row.deletedAt === null && row.endedAt !== null,
+  ).length
+}
+
+/**
+ * "Substituir tudo": the device ends up exactly as the file, whatever it had. This is
+ * what undoes a mistake (a workout deleted by accident, a set edited wrong): the merge
+ * above cannot, because the mistake is the NEWER version and wins.
+ *
+ * The only HARD delete in the app (every table is cleared), and so an exception to "deletion
+ * is always soft", next to the other import exceptions: everything made after the backup is
+ * gone for good, and the screen says so before asking. One transaction: a failure in the
+ * middle leaves the device as it was.
+ *
+ * The file's rows keep their `id` and `updatedAt`. As in the merge, only one workout stays
+ * open (the most recent) and rows pointing at a workout or routine missing from the file
+ * are left out. Returns how many finished workouts the device now has.
+ */
+export async function replaceWithBackup(db: EncoreDB, backup: Backup): Promise<number> {
+  const tables = TABLES.map((name) => db.table<BaseRecord, string>(name))
+  const rows = Object.fromEntries(
+    TABLES.map((name) => [name, backup.tables[name].map((row) => ({ ...row }))]),
+  ) as Backup['tables']
+  closeExtraOpenWorkouts(undefined, rows.workouts, rows.setEntries)
+
+  const workoutIds = new Set(rows.workouts.map((row) => row.id))
+  const routineIds = new Set(rows.routines.map((row) => row.id))
+  rows.setEntries = rows.setEntries.filter((row) =>
+    workoutIds.has((row as SetEntry).workoutId),
+  )
+  rows.routineExercises = rows.routineExercises.filter((row) =>
+    routineIds.has((row as RoutineExercise).routineId),
+  )
+
+  await db.transaction('rw', tables, async () => {
+    for (const name of TABLES) {
+      const table = db.table<BaseRecord, string>(name)
+      await table.clear()
+      await table.bulkPut(rows[name])
+    }
+  })
+  return countFinishedWorkouts(rows.workouts)
 }
 
 /** Ids of a table that exist in the file or on the device (any state). */

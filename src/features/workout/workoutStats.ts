@@ -169,6 +169,45 @@ export function workoutDurationMs(workout: WorkoutTimes, now = Date.now()): numb
   return (workout.endedAt ?? now) - workout.startedAt
 }
 
+/**
+ * A workout whose last completed set is older than this was forgotten open, not still
+ * going: an hour covers a long rest, a chat or some cardio after the last set.
+ */
+export const STALE_FINISH_MS = 60 * 60 * 1000
+
+/**
+ * When a workout being finished at `now` really ended. Normally `now`; but a workout left
+ * open (finished the next morning) ends at its last completed set, or it would go into the
+ * history, the comparison and the review as an 18-hour session.
+ */
+export function finishTime(
+  startedAt: number,
+  completedAt: number[],
+  now: number,
+): number {
+  const lastSet = Math.max(startedAt, ...completedAt)
+  return now - lastSet > STALE_FINISH_MS ? lastSet : now
+}
+
+/** Longest duration a finished workout can be corrected to (minutes). */
+export const MAX_WORKOUT_MINUTES = 24 * 60
+
+/**
+ * The fields that make a finished workout last `minutes` (see `workoutDurationMs`): with
+ * the timer, it stops that long after it started; without it, the workout ends that long
+ * after it was opened. The start never moves: it is the workout's place in the history.
+ */
+export function withDuration(
+  workout: WorkoutTimes,
+  minutes: number,
+): Partial<WorkoutTimes> {
+  const whole = Math.round(Number.isFinite(minutes) ? minutes : 1)
+  const ms = Math.min(MAX_WORKOUT_MINUTES, Math.max(1, whole)) * 60_000
+  return workout.timerStartedAt !== null
+    ? { timerStoppedAt: workout.timerStartedAt + ms, timerPausedAt: null }
+    : { endedAt: workout.startedAt + ms }
+}
+
 /** Completed working sets (what counts as "done" in the history). */
 export function completedWorkingSets(sets: SetEntry[]): SetEntry[] {
   return sets.filter((set) => isCompleted(set) && isWorkingSet(set))

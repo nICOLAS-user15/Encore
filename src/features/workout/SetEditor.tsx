@@ -4,7 +4,7 @@ import { useI18n } from '../../i18n/context'
 import { Button } from '../../ui/Button'
 import { NumberStepper } from '../../ui/NumberStepper'
 import { Sheet } from '../../ui/Sheet'
-import { MAX_LOAD_KG } from '../settings/backupSchema'
+import { MAX_LOAD_KG, MAX_REPS } from '../../lib/limits'
 import { platesPerSide, type PlateSetup } from './plates'
 import { RirPicker } from './RirPicker'
 import { isWorkingSet } from './workoutStats'
@@ -98,6 +98,7 @@ function SetEditorForm({
         label={t.workout.reps}
         step={1}
         min={1}
+        max={MAX_REPS}
         value={reps}
         onChange={setReps}
       />

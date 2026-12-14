@@ -74,6 +74,7 @@ export const pt = {
     databaseDescription:
       'Não foi possível abrir os dados deste aparelho. Feche outras abas do Encore e recarregue; se persistir, verifique o espaço livre e se o navegador não está em modo privado.',
     reload: 'Recarregar',
+    goToStart: 'Ir para Treino',
   },
   update: {
     available: 'Nova versão disponível',
@@ -462,6 +463,12 @@ export const pt = {
     weeklyEmpty: 'Nenhum treino nesta semana ainda.',
     setCount: (n: number) => plural(n, 'série', 'séries'),
     editHint: 'Toque numa série para corrigir a carga ou as repetições.',
+    /** Correcting how long a finished workout lasted. */
+    fixDuration: 'Corrigir duração',
+    durationTitle: 'Duração do treino',
+    durationUnit: 'min',
+    durationHint:
+      'Para um treino que ficou aberto ou com o cronômetro esquecido. O início não muda.',
     addSetTo: (name: string) => `Adicionar série em ${name}`,
     loadMore: 'Carregar mais',
     /** Under the list while there are older workouts to load. */
@@ -563,8 +570,28 @@ export const pt = {
       days === null
         ? 'Último backup: nunca'
         : `Último backup: ${days === 0 ? 'hoje' : days === 1 ? 'ontem' : `há ${days} dias`}`,
-    imported: (added: number, updated: number) =>
-      `Backup importado: ${plural(added, 'registro novo', 'registros novos')}, ${plural(updated, 'atualizado', 'atualizados')}.`,
+    /** `skipped` = rows the device already had in the same or a newer version. */
+    imported: (added: number, updated: number, skipped = 0) =>
+      `Backup importado: ${plural(added, 'registro novo', 'registros novos')}, ${plural(updated, 'atualizado', 'atualizados')}.` +
+      (skipped > 0
+        ? ` ${plural(skipped, 'ignorado', 'ignorados')}: este aparelho já tinha uma versão igual ou mais nova.`
+        : ''),
+    /** After picking a file: merge it, or make the device equal to it. */
+    importTitle: 'Importar backup',
+    importFile: (date: string, workouts: number) =>
+      `Arquivo de ${date}, com ${plural(workouts, 'treino', 'treinos')}.`,
+    importMerge: 'Mesclar',
+    importMergeHint:
+      'Junta o arquivo com o que está neste aparelho. Em cada registro vale a versão mais recente; nada mais novo é apagado.',
+    importReplace: 'Substituir tudo',
+    importReplaceHint:
+      'Este aparelho fica exatamente como o arquivo. É o que desfaz um erro, como um treino apagado sem querer.',
+    replaceTitle: 'Substituir tudo?',
+    replaceDescription: (local: number, file: number) =>
+      `Este aparelho tem ${plural(local, 'treino', 'treinos')}; o arquivo tem ${file}. Tudo o que foi feito depois desse backup será apagado, e não dá para desfazer. Para guardar o que está aqui, cancele e exporte um backup antes.`,
+    replaceConfirm: 'Substituir',
+    replaced: (workouts: number) =>
+      `Backup restaurado: este aparelho agora tem ${plural(workouts, 'treino', 'treinos')}.`,
     importInvalid: 'Esse arquivo não é um backup do Encore.',
     importFailed: 'Não foi possível importar o backup. Seus dados não foram alterados.',
     exportFailed: 'Não foi possível criar o backup.',

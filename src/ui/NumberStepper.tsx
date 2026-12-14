@@ -49,7 +49,9 @@ export function NumberStepper({
   const [draft, setDraft] = useState<string | null>(null)
 
   function clamp(next: number): number {
-    return Math.min(max, Math.max(min, roundToHundredths(next)))
+    // A whole-number field (reps, sets) never keeps a fraction: "8,5" reps is not a count.
+    const rounded = decimal ? roundToHundredths(next) : Math.round(next)
+    return Math.min(max, Math.max(min, rounded))
   }
 
   function change(delta: number) {
@@ -67,7 +69,14 @@ export function NumberStepper({
     // Invalid (or empty) text changes nothing: the last number stays.
     const parsed = parseDecimal(text)
     if (parsed !== null) {
-      onChange(clamp(parsed), 'typed')
+      const value = clamp(parsed)
+      onChange(value, 'typed')
+      // Past the maximum, the field shows what was actually kept (on iOS the text would
+      // otherwise stay until the field loses focus, showing 1200 while 1000 is saved).
+      // Below the minimum it is left alone: "1" may be on its way to "12".
+      if (parsed > max) {
+        setDraft(format.decimal(value))
+      }
     }
   }
 

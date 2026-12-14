@@ -66,6 +66,7 @@ export const en: Messages = {
     databaseDescription:
       "Could not open this device's data. Close other Encore tabs and reload; if it persists, check free storage and that the browser is not in private mode.",
     reload: 'Reload',
+    goToStart: 'Go to Workout',
   },
   update: {
     available: 'New version available',
@@ -420,6 +421,12 @@ export const en: Messages = {
     weeklyLabel: 'Weekly volume by muscle group',
     weeklyEmpty: 'No workouts this week yet.',
     setCount: (n) => plural(n, 'set', 'sets'),
+    /** Correcting how long a finished workout lasted. */
+    fixDuration: 'Fix duration',
+    durationTitle: 'Workout duration',
+    durationUnit: 'min',
+    durationHint:
+      'For a workout left open or with the timer forgotten. The start does not change.',
     editHint: 'Tap a set to fix its load or reps.',
     addSetTo: (name) => `Add a set to ${name}`,
     loadMore: 'Load more',
@@ -513,8 +520,26 @@ export const en: Messages = {
       days === null
         ? 'Last backup: never'
         : `Last backup: ${days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`}`,
-    imported: (added, updated) =>
-      `Backup imported: ${plural(added, 'new record', 'new records')}, ${updated} updated.`,
+    imported: (added, updated, skipped = 0) =>
+      `Backup imported: ${plural(added, 'new record', 'new records')}, ${updated} updated.` +
+      (skipped > 0
+        ? ` ${skipped} skipped: this device already had the same or a newer version.`
+        : ''),
+    importTitle: 'Import backup',
+    importFile: (date, workouts) =>
+      `File from ${date}, with ${plural(workouts, 'workout', 'workouts')}.`,
+    importMerge: 'Merge',
+    importMergeHint:
+      'Joins the file with what is on this device. For each record the most recent version wins; nothing newer is erased.',
+    importReplace: 'Replace everything',
+    importReplaceHint:
+      'This device ends up exactly as the file. It is what undoes a mistake, such as a workout deleted by accident.',
+    replaceTitle: 'Replace everything?',
+    replaceDescription: (local, file) =>
+      `This device has ${plural(local, 'workout', 'workouts')}; the file has ${file}. Everything done after that backup will be erased, and it cannot be undone. To keep what is here, cancel and export a backup first.`,
+    replaceConfirm: 'Replace',
+    replaced: (workouts) =>
+      `Backup restored: this device now has ${plural(workouts, 'workout', 'workouts')}.`,
     importInvalid: 'This file is not an Encore backup.',
     importFailed: 'Could not import the backup. Your data was not changed.',
     exportFailed: 'Could not create the backup.',

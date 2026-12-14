@@ -29,6 +29,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- **Restoring a backup can now undo a mistake:** after you pick the file, choose "Merge" (as before) or "Replace everything", which leaves the phone exactly as the file and so brings back a workout deleted by accident. It asks before erasing anything. The merge also says how many records it skipped because the phone already had a newer version.
 - With a weekly plan, today's workout shows "done today" once finished, and the highlight moves to the next planned day.
 - More rest options: 45 seconds and 2:30, 4:00 and 5:00 minutes, in Settings and per exercise in a routine.
 - Cleaner workout screen: the next set stands out and finished sets step back, loads never break across lines on small phones, the timer buttons fit, and titles are no longer cut off.
@@ -53,6 +54,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- The error screen is no longer a dead end: besides "Reload", it offers "Go to Workout", so a screen that keeps failing does not trap you in it.
+- One mistyped number can no longer make every backup fail: reps and loads have a limit on screen (reps are always whole numbers), and a value out of range that is already saved, or a record made while the phone's clock was set ahead, is corrected in the backup file instead of blocking it.
+- A workout you forgot to finish no longer goes into the history as an 18-hour session: finished more than an hour after its last set, it ends at that set. A workout that already has the wrong time can be fixed with "Fix duration" on its history page.
+- A number field shows the value it actually kept when you type past its maximum.
 - A broken or tampered backup file can no longer leave the app stuck: impossible dates, absurd loads or rep counts, unsafe ids and records pointing at nothing are rejected or skipped, and a huge file is refused instead of freezing the import.
 - A very long note no longer makes every backup fail: names and notes now have a length limit, and over-long text in a backup is shortened instead of rejected.
 - Restoring a backup on a phone where an exercise was renamed and a new one created with the old name keeps the two apart.

@@ -9,6 +9,7 @@ import {
   updateRecordWith,
 } from '../../db/repository'
 import type { ID, SetEntry, SetType, Workout } from '../../db/types'
+import { clampLoadKg, clampReps } from '../../lib/limits'
 import { listRoutineExercises } from '../routines/routineQueries'
 import { getSettings, weightStepFor } from '../settings/settingsRepository'
 import {
@@ -19,10 +20,12 @@ import {
 } from './workoutQueries'
 import { pendingPlannedSets, type PlannedValues } from './progression'
 import {
+  finishTime,
   hasWorkoutBegun,
   isWorkingSet,
   warmupRamp,
   warmupValues,
+  withDuration,
   withExerciseNote,
 } from './workoutStats'
 
@@ -314,7 +317,12 @@ export async function updateSet(
   setId: ID,
   changes: Partial<Pick<SetEntry, 'weightKg' | 'reps' | 'rir'>>,
 ): Promise<void> {
-  await updateRecord(db.setEntries, setId, changes)
+  // Whatever the screen sent, only values a backup accepts are written (see limits.ts).
+  await updateRecord(db.setEntries, setId, {
+    ...changes,
+    ...(changes.weightKg !== undefined && { weightKg: clampLoadKg(changes.weightKg) }),
+    ...(changes.reps !== undefined && { reps: clampReps(changes.reps) }),
+  })
 }
 
 /** Logs (or clears, with `null`) the reps in reserve of a set: one tap on the rest bar. */
@@ -609,6 +617,7 @@ export async function restoreWorkout(
 /**
  * Finishes the workout: discards the uncompleted sets and writes `endedAt`.
  * With no completed set there is nothing to save: the workout is discarded.
+ * A workout forgotten open ends at its last completed set, not now (`finishTime`).
  */
 export async function finishWorkout(
   db: EncoreDB,
@@ -639,18 +648,38 @@ export async function finishWorkout(
       workout !== undefined &&
       workout.timerStartedAt !== null &&
       workout.timerStoppedAt === null
-    const now = Date.now()
+    const endedAt = finishTime(
+      existing?.startedAt ?? Date.now(),
+      completed.flatMap((set) => (set.completedAt === null ? [] : [set.completedAt])),
+      Date.now(),
+    )
     await updateRecord(
       db.workouts,
       workoutId,
       timerRunning
         ? {
-            endedAt: now,
-            timerStoppedAt: workout.timerPausedAt ?? now,
+            endedAt,
+            // Paused before the end: the pause stands. (A pause after a forgotten
+            // workout's last set does not stretch it either.)
+            timerStoppedAt: Math.min(workout.timerPausedAt ?? endedAt, endedAt),
             timerPausedAt: null,
           }
-        : { endedAt: now },
+        : { endedAt },
     )
     return 'finished'
   })
+}
+
+/**
+ * Corrects how long a FINISHED workout lasted (history detail), for one that was left
+ * open or whose timer was forgotten. An open workout is not touched: its timer is live.
+ */
+export async function setWorkoutDuration(
+  db: EncoreDB,
+  workoutId: ID,
+  minutes: number,
+): Promise<void> {
+  await updateRecordWith(db.workouts, workoutId, (workout) =>
+    workout.endedAt === null ? {} : withDuration(workout, minutes),
+  )
 }

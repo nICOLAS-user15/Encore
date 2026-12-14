@@ -63,4 +63,33 @@ describe('NumberStepper', () => {
 
     expect(input()).toHaveValue('40')
   })
+
+  it('past the maximum, the field shows the value that was kept, not the typed one', () => {
+    render(<Harness initial={20} max={1000} />)
+
+    fireEvent.focus(input())
+    fireEvent.change(input(), { target: { value: '1200' } })
+
+    // No blur: on iOS tapping a button does not take focus off the field.
+    expect(input()).toHaveValue('1000')
+  })
+
+  it('a whole-number field never keeps a fraction', () => {
+    function Reps() {
+      const [value, setValue] = useState(8)
+      return (
+        <>
+          <NumberStepper label="Reps" value={value} onChange={setValue} max={1000} />
+          <output>{value}</output>
+        </>
+      )
+    }
+    render(<Reps />)
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Reps' }), {
+      target: { value: '8,4' },
+    })
+
+    expect(screen.getByRole('status')).toHaveTextContent(/^8$/)
+  })
 })
