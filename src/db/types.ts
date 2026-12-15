@@ -193,6 +193,23 @@ export type Workout = BaseRecord & {
   swaps?: Record<ID, ID>
 }
 
+/** Fixed id of the single sync-state record. */
+export const SYNC_STATE_ID = 'sync'
+
+/**
+ * Where this device stands with the server (table `syncState`, schema v6). Not a
+ * `BaseRecord`: it describes this device only, so it is never synced and never in a backup.
+ * It lives in the database, not in localStorage: if the database is wiped and the cursor
+ * survived, the device would believe it already has everything and never download it.
+ */
+export type SyncState = {
+  id: typeof SYNC_STATE_ID
+  /** The account this device syncs with. Another account's data is never merged in. */
+  account: string
+  /** Sequence number of the last server change already applied here. */
+  cursor: number
+}
+
 /** Fixed id of the single settings record. */
 export const SETTINGS_ID = 'app-settings'
 

@@ -160,8 +160,9 @@ export function parseBackup(text: string): Backup {
   if (backup.schemaVersion <= 3) {
     upgradeBackupFromV3(backup as Backup)
   }
-  // v4 -> v5 needs no step: v5 only added the local `unsynced` mark, which is never in a
-  // file (the row copy below drops it, and an import marks what it writes).
+  // v4 -> v5 -> v6 need no step: v6 added a table that is not in the backup, and v5 only
+  // added the local `unsynced` mark, which is never in a file (the row copy below drops
+  // it, and an import marks what it writes).
   // Checks and copies each row (field by field): a malformed file is rejected entirely.
   const tables = {} as Backup['tables']
   for (const name of TABLES) {

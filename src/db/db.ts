@@ -10,6 +10,7 @@ import type {
   RoutineExercise,
   SetEntry,
   Settings,
+  SyncState,
   Split,
   Workout,
 } from './types'
@@ -27,6 +28,7 @@ export type EncoreDB = Dexie & {
   setEntries: Table<SetEntry, ID>
   settings: Table<Settings, ID>
   bodyWeights: Table<BodyWeight, ID>
+  syncState: Table<SyncState, string>
 }
 
 /**
@@ -50,7 +52,7 @@ export const SCHEMA_V1 = {
 }
 
 /** Current schema version (the highest `db.version(...)` below). The backup records this number. */
-export const SCHEMA_VERSION = 5
+export const SCHEMA_VERSION = 6
 
 /**
  * Creates (or opens) the database. Takes the name so tests can use
@@ -105,6 +107,12 @@ export function createDatabase(name: string): EncoreDB {
       bodyWeights: 'id, measuredAt, updatedAt, unsynced',
     })
     .upgrade(upgradeToV5)
+
+  // v6: `syncState`, one record saying how far this device has synced (see `SyncState`).
+  // A new, empty table: no upgrade function (migrations/v6.test.ts).
+  db.version(6).stores({
+    syncState: 'id',
+  })
 
   // `updatedAt` appears in every table so future sync
   // can ask "what changed since last time?".
