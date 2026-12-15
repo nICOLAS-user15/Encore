@@ -70,3 +70,48 @@ describe('load steps in settings', () => {
     expect(weightStepFor(DEFAULT_SETTINGS, 'bodyweight')).toBe(2.5)
   })
 })
+
+describe('device preferences and account preferences share a record', () => {
+  it('an account preference is a new version, marked to be sent', async () => {
+    await updateSettings(db, { restSeconds: 120 })
+    const first = await db.settings.get(SETTINGS_ID)
+    await updateSettings(db, { language: 'en' })
+    const second = await db.settings.get(SETTINGS_ID)
+
+    expect(first?.unsynced).toBe(1)
+    expect(second!.updatedAt).toBeGreaterThan(first!.updatedAt)
+  })
+
+  it('a device-only preference is not a new version', async () => {
+    await updateSettings(db, { restSeconds: 120 })
+    await db.settings.update(SETTINGS_ID, { unsynced: undefined, updatedAt: 500 })
+
+    await updateSettings(db, {
+      lastBackupAt: 9_000,
+      keepScreenOn: false,
+      restSound: false,
+    })
+
+    const row = await db.settings.get(SETTINGS_ID)
+    expect(row).toMatchObject({
+      lastBackupAt: 9_000,
+      keepScreenOn: false,
+      updatedAt: 500,
+    })
+    expect(row).not.toHaveProperty('unsynced')
+  })
+
+  it('a record created by a device-only preference never beats a real version', async () => {
+    await updateSettings(db, { lastBackupAt: 9_000 })
+
+    const row = await db.settings.get(SETTINGS_ID)
+    expect(row?.updatedAt).toBe(0)
+    expect(row).not.toHaveProperty('unsynced')
+    expect((await getSettings(db)).lastBackupAt).toBe(9_000)
+  })
+
+  it('a change that mixes both kinds is a new version', async () => {
+    await updateSettings(db, { restSound: false, restSeconds: 60 })
+    expect((await db.settings.get(SETTINGS_ID))?.unsynced).toBe(1)
+  })
+})

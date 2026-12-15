@@ -876,3 +876,48 @@ describe('backup: hostile or broken files', () => {
     expect(exerciseNoteOf({ exerciseNotes: {} }, 'toString')).toBe('')
   })
 })
+
+describe('backup: the unsynced mark stays on the device', () => {
+  it('is never in the file, and an import marks what it writes', async () => {
+    await trainOnce(phone)
+    await createCustomExercise(phone, {
+      name: 'Rosca no banco',
+      muscleGroup: 'biceps',
+      equipment: 'dumbbell',
+    })
+    const text = JSON.stringify(await exportBackup(phone))
+    expect(text).not.toContain('unsynced')
+
+    const newPhone = newDatabase()
+    await syncSeedExercises(newPhone)
+    await importBackup(newPhone, parseBackup(text))
+
+    const pending = (table: string) =>
+      newPhone.table(table).where('unsynced').equals(1).count()
+    expect(await pending('workouts')).toBe(1)
+    expect(await pending('setEntries')).toBe(await newPhone.setEntries.count())
+    expect(await pending('routines')).toBe(await newPhone.routines.count())
+    // Only the custom exercises: the library ones are on every device already.
+    const custom = (await newPhone.exercises.toArray()).filter((row) => row.isCustom)
+    expect(custom.length).toBeGreaterThan(0)
+    expect(await pending('exercises')).toBe(custom.length)
+  })
+
+  it('"replace everything" marks the rows too', async () => {
+    await trainOnce(phone)
+    const backup = parseBackup(JSON.stringify(await exportBackup(phone)))
+
+    const newPhone = newDatabase()
+    await replaceWithBackup(newPhone, backup)
+
+    expect(await newPhone.workouts.where('unsynced').equals(1).count()).toBe(1)
+  })
+
+  it('a file from schema v4 is accepted as it is', async () => {
+    await trainOnce(phone)
+    const old = JSON.parse(JSON.stringify(await exportBackup(phone)))
+    old.schemaVersion = 4
+
+    expect(parseBackup(JSON.stringify(old)).tables.workouts).toHaveLength(1)
+  })
+})

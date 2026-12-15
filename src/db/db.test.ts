@@ -245,3 +245,38 @@ describe('repository: atomic writes and undo', () => {
     expect((await db.exercises.get(created.id))?.deletedAt).toBeNull()
   })
 })
+
+describe('repository: ready for sync', () => {
+  it('updatedAt never goes back, even with the device clock set back', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(10_000)
+    const exercise = await createRecord(db.exercises, benchPress)
+
+    vi.setSystemTime(4_000)
+    await updateRecord(db.exercises, exercise.id, { muscleGroup: 'back' })
+    await softDelete(db.exercises, exercise.id)
+
+    const saved = await db.exercises.get(exercise.id)
+    expect(saved?.updatedAt).toBe(10_002)
+    expect(saved?.deletedAt).toBe(10_002)
+  })
+
+  it('every write marks the record as unsynced, findable through the index', async () => {
+    const created = await createRecord(db.exercises, benchPress)
+    expect(created.unsynced).toBe(1)
+
+    // As if a sync had confirmed it.
+    await db.exercises.update(created.id, { unsynced: undefined })
+    expect(await db.exercises.where('unsynced').equals(1).count()).toBe(0)
+
+    await updateRecord(db.exercises, created.id, { muscleGroup: 'back' })
+    expect(await db.exercises.where('unsynced').equals(1).primaryKeys()).toEqual([
+      created.id,
+    ])
+  })
+
+  it('library exercises from the seed are not marked', async () => {
+    await syncSeedExercises(db)
+    expect(await db.exercises.where('unsynced').equals(1).count()).toBe(0)
+  })
+})

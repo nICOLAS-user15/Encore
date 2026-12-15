@@ -20,10 +20,31 @@ export type BaseRecord = {
   updatedAt: Timestamp
   /** `null` = active record. Set = deleted (soft delete). */
   deletedAt: Timestamp | null
+  /**
+   * `1` = changed on this device and not yet confirmed by the server (sync). Local
+   * bookkeeping only: it never goes into a backup file or to another device. It is a mark
+   * and not "`updatedAt` after the last sync" because a wrong clock or an imported backup
+   * (which keeps the file's old `updatedAt`) would then never be sent. Absent = nothing to
+   * send (IndexedDB leaves rows without the field out of the index). Written by
+   * `repository.ts`; library exercises never get it (every device has them, by fixed id).
+   */
+  unsynced?: 1
 }
 
 /** The "real" data of a record, without the automatic fields. */
 export type NewRecord<T extends BaseRecord> = Omit<T, keyof BaseRecord>
+
+/**
+ * The `updatedAt` of a write made now. It never goes back or repeats for a record, even
+ * when the device clock was set back: "the newest version wins" (backup merge, sync)
+ * would otherwise throw away the edit just made.
+ */
+export function nextUpdatedAt(
+  previous: Timestamp | undefined,
+  now: Timestamp,
+): Timestamp {
+  return previous === undefined ? now : Math.max(now, previous + 1)
+}
 
 export const MUSCLE_GROUPS = [
   'chest',

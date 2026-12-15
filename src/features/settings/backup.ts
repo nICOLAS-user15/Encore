@@ -160,6 +160,8 @@ export function parseBackup(text: string): Backup {
   if (backup.schemaVersion <= 3) {
     upgradeBackupFromV3(backup as Backup)
   }
+  // v4 -> v5 needs no step: v5 only added the local `unsynced` mark, which is never in a
+  // file (the row copy below drops it, and an import marks what it writes).
   // Checks and copies each row (field by field): a malformed file is rejected entirely.
   const tables = {} as Backup['tables']
   for (const name of TABLES) {
@@ -385,10 +387,22 @@ export async function importBackup(db: EncoreDB, backup: Backup): Promise<Import
           result.skipped++
         }
       })
-      await table.bulkPut(toWrite)
+      await table.bulkPut(markUnsynced(name, toWrite))
     }
   })
   return result
+}
+
+/**
+ * Rows written by an import are new to the server too: they get the `unsynced` mark
+ * (the file never carries it). Library exercises are the exception, as everywhere.
+ */
+function markUnsynced(name: TableName, rows: BaseRecord[]): BaseRecord[] {
+  return rows.map((row) =>
+    name === 'exercises' && (row as { isCustom?: boolean }).isCustom !== true
+      ? row
+      : { ...row, unsynced: 1 as const },
+  )
 }
 
 /** Finished workouts still in the history: what a person means by "my workouts". */
@@ -432,7 +446,7 @@ export async function replaceWithBackup(db: EncoreDB, backup: Backup): Promise<n
     for (const name of TABLES) {
       const table = db.table<BaseRecord, string>(name)
       await table.clear()
-      await table.bulkPut(rows[name])
+      await table.bulkPut(markUnsynced(name, rows[name]))
     }
   })
   return countFinishedWorkouts(rows.workouts)

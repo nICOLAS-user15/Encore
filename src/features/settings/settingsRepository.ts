@@ -1,5 +1,5 @@
 import type { EncoreDB } from '../../db/db'
-import { SETTINGS_ID, type Equipment, type Settings } from '../../db/types'
+import { nextUpdatedAt, SETTINGS_ID, type Equipment, type Settings } from '../../db/types'
 import type { PlateSetup } from '../workout/plates'
 
 /** The preferences themselves (without the record's automatic fields). */
@@ -17,6 +17,23 @@ export type AppSettings = Pick<
   | 'barWeightKg'
   | 'platesKg'
 >
+
+/**
+ * Preferences that belong to THIS device, not to the person: when the last backup was
+ * made here, and how this phone behaves (screen, sound). They live in the same record, but
+ * changing them is not a new version of it (see `updateSettings`), and sync will neither
+ * send them nor overwrite them.
+ */
+export const DEVICE_SETTINGS_KEYS = [
+  'lastBackupAt',
+  'keepScreenOn',
+  'restSound',
+] as const satisfies ReadonlyArray<keyof AppSettings>
+
+function isDeviceOnly(changes: Partial<AppSettings>): boolean {
+  const device: readonly string[] = DEVICE_SETTINGS_KEYS
+  return Object.keys(changes).every((key) => device.includes(key))
+}
 
 export const DEFAULT_SETTINGS: AppSettings = {
   language: 'pt',
@@ -107,6 +124,11 @@ export async function getSettings(db: EncoreDB): Promise<AppSettings> {
  * Saves one or more preferences.
  * Exception to the "every write goes through repository.ts" rule: settings are
  * a single record with a FIXED id (not a new UUID), so they are written here.
+ *
+ * A change to device-only preferences keeps `updatedAt` and the `unsynced` mark as they
+ * were: exporting a backup on the tablet must not make its (older) rest time or language
+ * "the newest version" and undo a change made on the phone. A record created by such a
+ * change gets `updatedAt: 0`, like seed rows: it never beats a real version.
  */
 export async function updateSettings(
   db: EncoreDB,
@@ -115,14 +137,17 @@ export async function updateSettings(
   await db.transaction('rw', db.settings, async () => {
     const existing = await db.settings.get(SETTINGS_ID)
     const now = Date.now()
+    const version = isDeviceOnly(changes)
+      ? { updatedAt: existing?.updatedAt ?? 0 }
+      : { updatedAt: nextUpdatedAt(existing?.updatedAt, now), unsynced: 1 as const }
     await db.settings.put({
       ...DEFAULT_SETTINGS,
       ...existing,
       ...changes,
       id: SETTINGS_ID,
       createdAt: existing?.createdAt ?? now,
-      updatedAt: now,
       deletedAt: null,
+      ...version,
     })
   })
 }

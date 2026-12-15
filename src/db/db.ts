@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import { upgradeToV2 } from './migrations/v2'
 import { upgradeToV3 } from './migrations/v3'
+import { upgradeToV5 } from './migrations/v5'
 import type {
   BodyWeight,
   Exercise,
@@ -49,7 +50,7 @@ export const SCHEMA_V1 = {
 }
 
 /** Current schema version (the highest `db.version(...)` below). The backup records this number. */
-export const SCHEMA_VERSION = 4
+export const SCHEMA_VERSION = 5
 
 /**
  * Creates (or opens) the database. Takes the name so tests can use
@@ -87,6 +88,23 @@ export function createDatabase(name: string): EncoreDB {
   db.version(4).stores({
     bodyWeights: 'id, measuredAt, updatedAt',
   })
+
+  // v5: the `unsynced` mark (see `BaseRecord`), indexed in every table so sync can ask
+  // "what is waiting to be sent?" without reading everything. The migration marks what
+  // already exists, so the first sync sends the whole history.
+  db.version(5)
+    .stores({
+      exercises: 'id, muscleGroup, updatedAt, unsynced',
+      splits: 'id, order, updatedAt, unsynced',
+      routines: 'id, order, updatedAt, unsynced',
+      routineExercises: 'id, [routineId+position], exerciseId, updatedAt, unsynced',
+      workouts: 'id, startedAt, routineId, updatedAt, unsynced',
+      setEntries:
+        'id, [workoutId+position], [exerciseId+completedAt], updatedAt, unsynced',
+      settings: 'id, updatedAt, unsynced',
+      bodyWeights: 'id, measuredAt, updatedAt, unsynced',
+    })
+    .upgrade(upgradeToV5)
 
   // `updatedAt` appears in every table so future sync
   // can ask "what changed since last time?".

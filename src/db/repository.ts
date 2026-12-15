@@ -1,10 +1,10 @@
 import type { Table } from 'dexie'
-import type { BaseRecord, ID, NewRecord } from './types'
+import { nextUpdatedAt, type BaseRecord, type ID, type NewRecord } from './types'
 
 /*
  * Generic write functions. Every write goes through here to guarantee
  * that `id`, `createdAt`, `updatedAt` and `deletedAt` are always filled in
- * the same way, in any table.
+ * the same way, in any table, and that the record is marked `unsynced` (see `BaseRecord`).
  */
 
 /** Automatic fields of a new record. */
@@ -14,6 +14,7 @@ export function newBaseRecord(now: number = Date.now()): BaseRecord {
     createdAt: now,
     updatedAt: now,
     deletedAt: null,
+    unsynced: 1,
   }
 }
 
@@ -37,6 +38,7 @@ export async function createRecord<T extends BaseRecord>(
 async function modifyRecord<T extends BaseRecord>(
   table: Table<T, ID>,
   id: ID,
+  /** `now` is the record's new `updatedAt`, which `modifyRecord` writes itself. */
   change: (record: T, now: number) => T,
 ): Promise<void> {
   await table.db.transaction('rw', table, async () => {
@@ -44,7 +46,8 @@ async function modifyRecord<T extends BaseRecord>(
     if (!record) {
       throw new Error(`Record ${id} not found`)
     }
-    await table.put(change(record, Date.now()))
+    const now = nextUpdatedAt(record.updatedAt, Date.now())
+    await table.put({ ...change(record, now), updatedAt: now, unsynced: 1 })
   })
 }
 
@@ -66,10 +69,9 @@ export async function updateRecordWith<T extends BaseRecord>(
   id: ID,
   changesFrom: (current: T) => Partial<NewRecord<T>>,
 ): Promise<void> {
-  await modifyRecord(table, id, (record, now) => ({
+  await modifyRecord(table, id, (record) => ({
     ...record,
     ...changesFrom(record),
-    updatedAt: now,
   }))
 }
 
@@ -81,7 +83,6 @@ export async function softDelete<T extends BaseRecord>(
   await modifyRecord(table, id, (record, now) => ({
     ...record,
     deletedAt: now,
-    updatedAt: now,
   }))
 }
 
@@ -90,10 +91,9 @@ export async function restoreRecord<T extends BaseRecord>(
   table: Table<T, ID>,
   id: ID,
 ): Promise<void> {
-  await modifyRecord(table, id, (record, now) => ({
+  await modifyRecord(table, id, (record) => ({
     ...record,
     deletedAt: null,
-    updatedAt: now,
   }))
 }
 
