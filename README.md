@@ -70,7 +70,6 @@ src/
 
 ## Roadmap
 
-- [ ] Edit and delete custom exercises
 - [ ] Unit preference (kg/lb)
 - [ ] Account and sync between devices
 
