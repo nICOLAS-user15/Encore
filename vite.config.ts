@@ -87,5 +87,9 @@ export default defineConfig({
     setupFiles: ['src/test/setup.ts'],
     // End-to-end specs (Playwright) run with `pnpm e2e`, not with Vitest.
     exclude: [...configDefaults.exclude, 'e2e/**'],
+    // Screen tests wait up to 5 s for each thing on screen (src/test/setup.ts), and a whole
+    // test had those same 5 s: with every file running in parallel, the first test of a
+    // file (which also pays for loading the app) hit the limit on a busy machine.
+    testTimeout: 15_000,
   },
 })
