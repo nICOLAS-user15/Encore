@@ -70,9 +70,9 @@ src/
 
 ## Roadmap
 
-Version 2 is in progress. It stays a personal, offline-first PWA (no app store), built in this order:
+Version 2 is in progress. It stays a personal, offline-first PWA (no app store). Each step ships as a 1.x release, and the last one becomes 2.0.0. In this order:
 
-- [x] Fix the defects found in the v1 review
+- [x] Fix the defects found in the v1 review (1.2.0)
 - [ ] A richer exercise model: primary and secondary muscles, timed sets, per-side, bodyweight and assisted loads; a library of about 200 exercises
 - [ ] Design refinement, with real tablet and desktop layouts
 - [ ] Training features: add an exercise to a finished workout, log a past workout, duplicate a routine, save a free workout as a routine, supersets and drop sets, open a workout from the calendar

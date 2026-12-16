@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-16
+
+The first step towards version 2: the defects found in the review of v1.
+
 ### Changed
 
 - **Done and to do, at a glance:** a set still to do is now an empty box, and only a completed set shows the ✓. Before, every row had a ✓ and only its shade changed.
@@ -140,7 +144,8 @@ First version.
 - Undo after deleting, backup export and import, and a reminder when the last backup is old.
 - Portuguese and English, screen kept awake during a workout and a sound when rest is over.
 
-[Unreleased]: https://github.com/nICOLAS-user15/Encore/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/nICOLAS-user15/Encore/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/nICOLAS-user15/Encore/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/nICOLAS-user15/Encore/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/nICOLAS-user15/Encore/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/nICOLAS-user15/Encore/releases/tag/v0.1.0

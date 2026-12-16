@@ -121,7 +121,7 @@ Dirty, dark and minimalist: grit is the texture, minimalism is the structure. Si
 
 ## Releases
 
-Versions follow Semantic Versioning (bug fixes = patch, new features = minor, breaking changes, such as dropping old backups, = major). The About screen shows the `package.json` version.
+Versions follow Semantic Versioning (bug fixes = patch, new features = minor, breaking changes, such as dropping old backups, = major). The About screen shows the `package.json` version. While v2 is being built, each roadmap step (README) ships as the next 1.x minor, with no pre-release suffix; `2.0.0` is only for the finished v2 (decided by the author).
 
 1. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`, add a new empty `## [Unreleased]` above it and update the compare links at the bottom.
 2. Set `"version": "X.Y.Z"` in `package.json`.
