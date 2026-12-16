@@ -261,13 +261,25 @@ function closeExtraOpenWorkouts(
         null,
       )
 
+  // Grouped once: searching every set for every open workout made a crafted file (thousands
+  // of open workouts) freeze the app: 11 s for a 7.5 MB one, growing with its square.
+  const setsByWorkout = new Map<ID, SetRow[]>()
+  for (const set of open.length === 0 ? [] : (sets as SetRow[])) {
+    if (set.deletedAt === null) {
+      const group = setsByWorkout.get(set.workoutId)
+      if (group) {
+        group.push(set)
+      } else {
+        setsByWorkout.set(set.workoutId, [set])
+      }
+    }
+  }
+
   for (const row of open) {
     if (row === keep) {
       continue
     }
-    const own = (sets as SetRow[]).filter(
-      (set) => set.workoutId === row.id && set.deletedAt === null,
-    )
+    const own = setsByWorkout.get(row.id) ?? []
     const completedAt = own.flatMap((set) =>
       set.completedAt === null ? [] : [set.completedAt],
     )
@@ -279,7 +291,8 @@ function closeExtraOpenWorkouts(
       }
       continue
     }
-    row.endedAt = Math.max(row.startedAt, ...completedAt)
+    // Not `Math.max(...completedAt)`: that many arguments overflow the stack.
+    row.endedAt = completedAt.reduce((a, b) => Math.max(a, b), row.startedAt)
     for (const set of own) {
       if (set.completedAt === null) {
         set.deletedAt = row.endedAt

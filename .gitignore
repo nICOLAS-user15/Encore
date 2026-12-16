@@ -32,5 +32,16 @@ coverage
 playwright-report
 test-results
 
+# Private data and keys: never in this public repository. An exported backup is a person's
+# whole training history in plain text, and `git add .` would publish one saved here.
+encore-backup-*.json
+*.pem
+*.key
+*.p12
+client_secret*.json
+.vercel
+supabase/.temp
+supabase/.branches
+
 # AI tooling (local settings)
 .claude/

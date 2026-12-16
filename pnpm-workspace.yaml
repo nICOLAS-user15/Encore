@@ -1,6 +1,15 @@
 # Marks this folder as the root of the pnpm project
 # (stops pnpm from climbing up to a workspace in a parent folder).
 
+# Supply-chain protection. Hijacked npm packages are usually found and removed within
+# hours or days, so a version younger than 3 days is not installed (minutes; a security fix
+# needed sooner goes in `minimumReleaseAgeExclude`).
+minimumReleaseAge: 4320
+# A package that wants to run a script when installed stops the install until approved.
+strictDepBuilds: true
+# Dependencies of dependencies come only from the registry, never from a git or file URL.
+blockExoticSubdeps: true
+
 # Security override (GHSA-g3hv-75wg-m249 in minimatch, GHSA-3g3m-2fjr-6pw4 in glob):
 # workbox-build 7.4.1, the latest, still asks for glob 11, whose minimatch 10 is vulnerable.
 # glob 14 keeps the `globSync` API that workbox-build uses. Build-time only: none of this

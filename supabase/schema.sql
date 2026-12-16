@@ -9,6 +9,8 @@
 --      keeps them marked as waiting instead of believing they were saved.
 
 create sequence if not exists public.sync_seq;
+-- Supabase grants new objects to the API roles by default. Only sync_push uses this one.
+revoke all on sequence public.sync_seq from public, anon, authenticated;
 
 create table if not exists public.sync_rows (
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -73,8 +75,11 @@ begin
     r -> 'data',
     nextval('public.sync_seq')
   from jsonb_array_elements(rows) as r
-  where (r ->> 'updatedAt')::bigint <= latest
-    and pg_column_size(r -> 'data') <= 65536
+  -- coalesce: a row with no date or no data gives null, which must count as "refused".
+  where coalesce(
+    (r ->> 'updatedAt')::bigint <= latest and pg_column_size(r -> 'data') <= 65536,
+    false
+  )
   on conflict (user_id, table_name, id) do update
     set updated_at = excluded.updated_at,
         data = excluded.data,
@@ -88,9 +93,9 @@ begin
   )
   into refused
   from jsonb_array_elements(rows) as r
-  where not (
-    (r ->> 'updatedAt')::bigint <= latest
-    and pg_column_size(r -> 'data') <= 65536
+  where not coalesce(
+    (r ->> 'updatedAt')::bigint <= latest and pg_column_size(r -> 'data') <= 65536,
+    false
   );
 
   return jsonb_build_object('refused', refused);
