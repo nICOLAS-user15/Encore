@@ -71,7 +71,7 @@ export const SEED_EXERCISES_V1: readonly SeedExercise[] = [
 ]
 
 /**
- * Extended library (about 80 more exercises). On devices already in use,
+ * Extended library (200 exercises with the original ones). On devices already in use,
  * they are added by syncSeedExercises. syncSeedExercises skips names that already exist,
  * so an exercise created earlier with the same name does not show up duplicated.
  */
@@ -159,6 +159,100 @@ export const SEED_EXERCISES_LIBRARY: readonly SeedExercise[] = [
   { id: '1000d692-94d1-442d-82e0-866635900983', names: { pt: 'Rosca de punho com barra', en: 'Barbell Wrist Curl' }, muscleGroup: 'forearms', equipment: 'barbell' },
   { id: '3300825f-f810-4f51-b6d4-d5279ae420b6', names: { pt: 'Rosca de punho inversa com barra', en: 'Reverse Barbell Wrist Curl' }, muscleGroup: 'forearms', equipment: 'barbell' },
   { id: '6307ee40-d08f-4567-bfc3-ddda628f0c85', names: { pt: 'Rosca inversa com barra', en: 'Reverse Barbell Curl' }, muscleGroup: 'forearms', equipment: 'barbell' },
+  // Added in 1.3.0
+  { id: '80eac60a-17ca-49c5-855c-8160fc2e44bf', names: { pt: 'Supino inclinado no Smith', en: 'Incline Smith Machine Press' }, muscleGroup: 'chest', equipment: 'machine' },
+  { id: '01711690-31f7-4270-bd62-ef6290832b4a', names: { pt: 'Supino declinado com halteres', en: 'Decline Dumbbell Bench Press' }, muscleGroup: 'chest', equipment: 'dumbbell' },
+  { id: '2d738ada-8e36-4e90-a2ef-b13746132ef6', names: { pt: 'Supino articulado', en: 'Plate-Loaded Chest Press' }, muscleGroup: 'chest', equipment: 'machine' },
+  { id: '3da5be21-f826-4363-944a-cee6045297af', names: { pt: 'Supino inclinado articulado', en: 'Plate-Loaded Incline Press' }, muscleGroup: 'chest', equipment: 'machine' },
+  { id: '70c3ded6-3416-47ca-b482-9c4a11dd6b4b', names: { pt: 'Crucifixo inclinado na polia', en: 'Incline Cable Fly' }, muscleGroup: 'chest', equipment: 'cable' },
+  { id: 'c25a94fd-0ded-4f4b-a005-8d5da9523508', names: { pt: 'Flexão inclinada (mãos no banco)', en: 'Incline Push-up' }, muscleGroup: 'chest', equipment: 'bodyweight' },
+  { id: 'eda3212c-fd6f-410e-a4e2-3acdb6b27018', names: { pt: 'Flexão declinada (pés no banco)', en: 'Decline Push-up' }, muscleGroup: 'chest', equipment: 'bodyweight' },
+  { id: '42f6bb15-5aeb-427d-b731-56d900472284', names: { pt: 'Flexão com joelhos apoiados', en: 'Knee Push-up' }, muscleGroup: 'chest', equipment: 'bodyweight' },
+  { id: 'f075584e-60df-4d35-87c1-b1bde2a120d0', names: { pt: 'Paralelas com foco no peito', en: 'Chest Dips' }, muscleGroup: 'chest', equipment: 'bodyweight' },
+  { id: '04d804d8-5eaf-4c40-9f9b-9a35760109fb', names: { pt: 'Barra fixa assistida (graviton)', en: 'Assisted Pull-up' }, muscleGroup: 'back', equipment: 'machine' },
+  { id: '67c42438-e151-4c4a-9543-e178bb1c436c', names: { pt: 'Barra fixa com pegada neutra', en: 'Neutral-Grip Pull-up' }, muscleGroup: 'back', equipment: 'bodyweight' },
+  { id: '13601e67-9128-4c25-9d00-0bcc89cfd0ad', names: { pt: 'Remada articulada', en: 'Plate-Loaded Row' }, muscleGroup: 'back', equipment: 'machine' },
+  { id: '686827b4-9836-4f11-9d1b-c05a6b633abd', names: { pt: 'Puxada articulada', en: 'Plate-Loaded Pulldown' }, muscleGroup: 'back', equipment: 'machine' },
+  { id: '702e2e80-349f-4903-a5b5-3a864416c34e', names: { pt: 'Remada curvada supinada', en: 'Underhand Barbell Row' }, muscleGroup: 'back', equipment: 'barbell' },
+  { id: '221cd2f3-ab98-4b4d-84ee-0ba13417b189', names: { pt: 'Remada curvada com halteres', en: 'Bent-Over Dumbbell Row' }, muscleGroup: 'back', equipment: 'dumbbell' },
+  { id: 'd96fb762-ea75-48ec-bee6-b5af3b2aeada', names: { pt: 'Remada no banco inclinado com halteres', en: 'Chest-Supported Dumbbell Row' }, muscleGroup: 'back', equipment: 'dumbbell' },
+  { id: '4000296b-bb0e-44ea-bac6-536ddfda3ad0', names: { pt: 'Remada unilateral na polia', en: 'One-Arm Cable Row' }, muscleGroup: 'back', equipment: 'cable' },
+  { id: 'd7520621-1ed4-4e9d-9eeb-257945d23840', names: { pt: 'Puxada unilateral na polia', en: 'One-Arm Lat Pulldown' }, muscleGroup: 'back', equipment: 'cable' },
+  { id: '5f59df28-09cf-4833-995c-4b280ab06df1', names: { pt: 'Remada invertida', en: 'Inverted Row' }, muscleGroup: 'back', equipment: 'bodyweight' },
+  { id: '013e8a2b-6859-45ca-93d2-ef9a5bb9ad5b', names: { pt: 'Cadeira lombar', en: 'Back Extension Machine' }, muscleGroup: 'back', equipment: 'machine' },
+  { id: 'aded6d91-12d3-45a7-8fa8-366087868f37', names: { pt: 'Pullover na máquina', en: 'Pullover Machine' }, muscleGroup: 'back', equipment: 'machine' },
+  { id: 'c1a0e6ca-0196-42ab-82ae-de740db83e4b', names: { pt: 'Encolhimento com barra', en: 'Barbell Shrug' }, muscleGroup: 'traps', equipment: 'barbell' },
+  { id: 'e523552d-bc82-4009-8c1e-b38aef59e8eb', names: { pt: 'Encolhimento no Smith', en: 'Smith Machine Shrug' }, muscleGroup: 'traps', equipment: 'machine' },
+  { id: '4a4f7c76-8786-4353-88a2-4d88f214971e', names: { pt: 'Encolhimento na máquina', en: 'Shrug Machine' }, muscleGroup: 'traps', equipment: 'machine' },
+  { id: 'b83905a2-46c7-46e4-8674-124a3d56fbc3', names: { pt: 'Desenvolvimento no Smith', en: 'Smith Machine Shoulder Press' }, muscleGroup: 'shoulders', equipment: 'machine' },
+  { id: '14407730-a2c6-4382-a10a-3c9dd034c8c7', names: { pt: 'Desenvolvimento articulado', en: 'Plate-Loaded Shoulder Press' }, muscleGroup: 'shoulders', equipment: 'machine' },
+  { id: 'b9990acc-c0eb-40e6-879e-3612002d5b75', names: { pt: 'Desenvolvimento unilateral com kettlebell', en: 'One-Arm Kettlebell Press' }, muscleGroup: 'shoulders', equipment: 'kettlebell' },
+  { id: 'd6a0c714-899f-48ff-8c78-37fa9bd42a17', names: { pt: 'Elevação frontal na polia', en: 'Cable Front Raises' }, muscleGroup: 'shoulders', equipment: 'cable' },
+  { id: 'b0966f88-d8ae-4451-ab8a-7fa92121d73a', names: { pt: 'Crucifixo inverso na polia', en: 'Cable Reverse Fly' }, muscleGroup: 'shoulders', equipment: 'cable' },
+  { id: 'c0bf36b9-c91a-4ed0-9a40-83b2357de0f0', names: { pt: 'Rotação externa na polia', en: 'Cable External Rotation' }, muscleGroup: 'shoulders', equipment: 'cable' },
+  { id: 'fb371e5c-7faa-46ac-b696-5280fbcce61c', names: { pt: 'Rosca simultânea com halteres', en: 'Dumbbell Curl' }, muscleGroup: 'biceps', equipment: 'dumbbell' },
+  { id: '8ec94881-d682-4044-9d30-167da03b7320', names: { pt: 'Rosca Scott com halter', en: 'Dumbbell Preacher Curl' }, muscleGroup: 'biceps', equipment: 'dumbbell' },
+  { id: '9764aeeb-3887-4830-ba18-053460d60bd5', names: { pt: 'Rosca spider', en: 'Spider Curl' }, muscleGroup: 'biceps', equipment: 'dumbbell' },
+  { id: 'ccf03043-a375-484f-b9f7-d40864b8716a', names: { pt: 'Rosca bayesiana', en: 'Bayesian Curl' }, muscleGroup: 'biceps', equipment: 'cable' },
+  { id: '1b00a5fc-402a-48ba-8b2f-451a9ca1014e', names: { pt: 'Rosca unilateral na polia', en: 'One-Arm Cable Curl' }, muscleGroup: 'biceps', equipment: 'cable' },
+  { id: 'fbb831df-8bbd-4205-99b0-2ff7e12566f4', names: { pt: 'Rosca na polia alta', en: 'High Cable Curl' }, muscleGroup: 'biceps', equipment: 'cable' },
+  { id: 'e23bb709-89d1-4883-8794-78e22281468d', names: { pt: 'Rosca direta na máquina', en: 'Biceps Curl Machine' }, muscleGroup: 'biceps', equipment: 'machine' },
+  { id: '94243e96-3837-4886-92fe-a2a02bef1d95', names: { pt: 'Tríceps unilateral na polia', en: 'One-Arm Cable Pushdown' }, muscleGroup: 'triceps', equipment: 'cable' },
+  { id: '120c2a4b-a080-4514-8cda-d5a43793d668', names: { pt: 'Tríceps inverso na polia', en: 'Reverse-Grip Pushdown' }, muscleGroup: 'triceps', equipment: 'cable' },
+  { id: '9158916a-8d7c-4440-bc04-b1045f11eff7', names: { pt: 'Tríceps testa com halteres', en: 'Dumbbell Skull Crusher' }, muscleGroup: 'triceps', equipment: 'dumbbell' },
+  { id: '8ff12b8c-09dd-4817-9bc8-8d3af5f5e552', names: { pt: 'Tríceps francês unilateral', en: 'One-Arm Overhead Dumbbell Extension' }, muscleGroup: 'triceps', equipment: 'dumbbell' },
+  { id: 'e936805f-f1f0-4130-b313-e168a4b4542e', names: { pt: 'Tríceps francês com barra W', en: 'EZ-Bar Overhead Extension' }, muscleGroup: 'triceps', equipment: 'barbell' },
+  { id: '48b1c040-3d01-436e-903d-572093182e84', names: { pt: 'Tríceps coice na polia', en: 'Cable Triceps Kickback' }, muscleGroup: 'triceps', equipment: 'cable' },
+  { id: '6010efe7-1347-41bb-873a-d46c4c9cc428', names: { pt: 'Paralelas assistidas (graviton)', en: 'Assisted Dips' }, muscleGroup: 'triceps', equipment: 'machine' },
+  { id: '9722d154-b869-4f78-8c2d-201d052eefeb', names: { pt: 'Flexão diamante', en: 'Diamond Push-up' }, muscleGroup: 'triceps', equipment: 'bodyweight' },
+  { id: '71d60d65-91e3-4232-9f94-0b78b18f6f13', names: { pt: 'Extensão de tríceps na máquina', en: 'Triceps Extension Machine' }, muscleGroup: 'triceps', equipment: 'machine' },
+  { id: 'df9b8c85-ea97-491a-94c1-61be95b19657', names: { pt: 'Rosca de punho com halteres', en: 'Dumbbell Wrist Curl' }, muscleGroup: 'forearms', equipment: 'dumbbell' },
+  { id: '03743ea3-0f12-4647-b1b1-1e279fa9f93a', names: { pt: 'Caminhada do fazendeiro', en: "Farmer's Walk" }, muscleGroup: 'forearms', equipment: 'dumbbell' },
+  { id: '103f0808-0a17-4d88-8751-0b36ea042764', names: { pt: 'Suspensão na barra', en: 'Dead Hang' }, muscleGroup: 'forearms', equipment: 'bodyweight' },
+  { id: '8801d107-ae88-4378-a2f7-621eea7be449', names: { pt: 'Rosca inversa na polia', en: 'Reverse Cable Curl' }, muscleGroup: 'forearms', equipment: 'cable' },
+  { id: 'f64fc55b-af41-45b1-b90e-f4a5100e948f', names: { pt: 'Levantamento terra com barra hexagonal', en: 'Trap Bar Deadlift' }, muscleGroup: 'quads', equipment: 'barbell' },
+  { id: 'd843df42-657f-4d17-bce0-b9a06a972459', names: { pt: 'Afundo com barra', en: 'Barbell Lunges' }, muscleGroup: 'quads', equipment: 'barbell' },
+  { id: '7ae1cf87-2088-423b-bc7d-5b16fe7d560e', names: { pt: 'Passada com halteres', en: 'Walking Lunges' }, muscleGroup: 'quads', equipment: 'dumbbell' },
+  { id: '77969936-f7a1-4865-821f-95d54858ce13', names: { pt: 'Afundo no Smith', en: 'Smith Machine Split Squat' }, muscleGroup: 'quads', equipment: 'machine' },
+  { id: '31239139-7847-45a7-951d-053ec52a402a', names: { pt: 'Subida no banco com halteres', en: 'Dumbbell Step-up' }, muscleGroup: 'quads', equipment: 'dumbbell' },
+  { id: '2e067eab-72fd-4898-b22c-4ab22acdd0b8', names: { pt: 'Agachamento com cinto', en: 'Belt Squat' }, muscleGroup: 'quads', equipment: 'machine' },
+  { id: '29a0405f-8f38-46ee-acf9-0db3f949e83c', names: { pt: 'Cadeira extensora unilateral', en: 'Single-Leg Extension' }, muscleGroup: 'quads', equipment: 'machine' },
+  { id: '519c8e6a-3dfd-4820-aaec-f8a4ac748e9f', names: { pt: 'Agachamento com peso corporal', en: 'Bodyweight Squat' }, muscleGroup: 'quads', equipment: 'bodyweight' },
+  { id: '767d7fa6-79f8-4f56-8892-6ea919f97db5', names: { pt: 'Agachamento sissy', en: 'Sissy Squat' }, muscleGroup: 'quads', equipment: 'bodyweight' },
+  { id: '00b38c3a-4792-460b-9543-1688e288b42a', names: { pt: 'Cadeirinha na parede', en: 'Wall Sit' }, muscleGroup: 'quads', equipment: 'bodyweight' },
+  { id: 'fd132c0a-28a0-4eb2-917e-7e3cfdccdce7', names: { pt: 'Agachamento sumô com halter', en: 'Dumbbell Sumo Squat' }, muscleGroup: 'quads', equipment: 'dumbbell' },
+  { id: '70e32273-eefd-4ff6-9364-c86b6dc038d4', names: { pt: 'Terra romeno unilateral', en: 'Single-Leg Romanian Deadlift' }, muscleGroup: 'hamstrings', equipment: 'dumbbell' },
+  { id: '8e0220a1-279c-4a48-9eae-25feee459ecb', names: { pt: 'Stiff com halteres', en: 'Dumbbell Stiff-Leg Deadlift' }, muscleGroup: 'hamstrings', equipment: 'dumbbell' },
+  { id: '41416200-26a5-46c6-889e-328422ee2596', names: { pt: 'Mesa flexora unilateral', en: 'Single-Leg Lying Leg Curl' }, muscleGroup: 'hamstrings', equipment: 'machine' },
+  { id: '8da3c9c6-e7b7-4e6f-92a9-f222e3290d68', names: { pt: 'Flexora na bola', en: 'Swiss Ball Leg Curl' }, muscleGroup: 'hamstrings', equipment: 'bodyweight' },
+  { id: '3a6ec9c7-d6c5-45c5-9efa-84070cbc1dfa', names: { pt: 'Terra romeno no Smith', en: 'Smith Machine Romanian Deadlift' }, muscleGroup: 'hamstrings', equipment: 'machine' },
+  { id: 'b4177d0f-7da7-4aeb-aaf6-2ac1e2ff98e9', names: { pt: 'Adução na polia', en: 'Cable Hip Adduction' }, muscleGroup: 'adductors', equipment: 'cable' },
+  { id: '5d0f7882-e66f-46fc-a378-5b247aa1ce4b', names: { pt: 'Prancha Copenhague', en: 'Copenhagen Plank' }, muscleGroup: 'adductors', equipment: 'bodyweight' },
+  { id: 'dd59117e-2634-4018-9b78-283219d08ed6', names: { pt: 'Afundo lateral', en: 'Lateral Lunge' }, muscleGroup: 'adductors', equipment: 'bodyweight' },
+  { id: '743f964e-3a3c-4935-bbbd-c7b45523cff6', names: { pt: 'Abdução na polia', en: 'Cable Hip Abduction' }, muscleGroup: 'glutes', equipment: 'cable' },
+  { id: '669cdece-5421-4f99-a5c7-02006c0d2eef', names: { pt: 'Elevação pélvica no Smith', en: 'Smith Machine Hip Thrust' }, muscleGroup: 'glutes', equipment: 'machine' },
+  { id: '4f2518bb-ff74-45dc-b2a1-48e93869da8e', names: { pt: 'Elevação pélvica unilateral', en: 'Single-Leg Hip Thrust' }, muscleGroup: 'glutes', equipment: 'bodyweight' },
+  { id: 'e8ef62ce-eaa9-46c6-90c5-0dc1cbefd646', names: { pt: 'Puxada entre as pernas na polia', en: 'Cable Pull-Through' }, muscleGroup: 'glutes', equipment: 'cable' },
+  { id: '2453de17-da28-4742-a44d-60848f330a34', names: { pt: 'Glúteo quatro apoios', en: 'Donkey Kick' }, muscleGroup: 'glutes', equipment: 'bodyweight' },
+  { id: '5d179e81-ec1a-4edd-9ade-456e9315fe34', names: { pt: 'Recuo com halteres', en: 'Dumbbell Reverse Lunge' }, muscleGroup: 'glutes', equipment: 'dumbbell' },
+  { id: 'a9073b49-5085-47c7-afb8-d9c60b140513', names: { pt: 'Panturrilha em pé no Smith', en: 'Smith Machine Calf Raises' }, muscleGroup: 'calves', equipment: 'machine' },
+  { id: '5f082a39-293d-45e5-bf2b-b0cca79b04f6', names: { pt: 'Panturrilha burrinho', en: 'Donkey Calf Raises' }, muscleGroup: 'calves', equipment: 'machine' },
+  { id: 'acdbccf6-6f86-407d-9028-766c40e226ff', names: { pt: 'Panturrilha em pé com peso corporal', en: 'Bodyweight Calf Raises' }, muscleGroup: 'calves', equipment: 'bodyweight' },
+  { id: 'e1d67ce8-7bb7-45df-a911-449130697da7', names: { pt: 'Panturrilha unilateral na máquina', en: 'Single-Leg Calf Raise Machine' }, muscleGroup: 'calves', equipment: 'machine' },
+  { id: '3a51fc0f-58ac-494b-9fa4-cb064fdce131', names: { pt: 'Elevação de ponta dos pés (tibial)', en: 'Tibialis Raises' }, muscleGroup: 'calves', equipment: 'bodyweight' },
+  { id: 'f88e35e2-3812-405c-afda-64c8e48ed28a', names: { pt: 'Abdominal remador', en: 'Tuck-up' }, muscleGroup: 'core', equipment: 'bodyweight' },
+  { id: '3c476959-eeca-4ad0-98b8-42bc297b3de7', names: { pt: 'Abdominal canivete', en: 'V-up' }, muscleGroup: 'core', equipment: 'bodyweight' },
+  { id: 'db855012-764f-4f25-899f-ef383ed390f4', names: { pt: 'Abdominal oblíquo', en: 'Oblique Crunch' }, muscleGroup: 'core', equipment: 'bodyweight' },
+  { id: 'a6623552-c9a3-48a8-abde-fe06e97ee58b', names: { pt: 'Abdominal no banco declinado', en: 'Decline Sit-up' }, muscleGroup: 'core', equipment: 'bodyweight' },
+  { id: '797f3144-bcf3-4097-9426-5b6dd5c1cfd2', names: { pt: 'Abdominal completo', en: 'Sit-up' }, muscleGroup: 'core', equipment: 'bodyweight' },
+  { id: '40cd4e6c-3675-40c7-8292-008b21be0ffd', names: { pt: 'Elevação de joelhos na paralela', en: "Captain's Chair Knee Raise" }, muscleGroup: 'core', equipment: 'bodyweight' },
+  { id: '2330fd79-6fad-49e3-9852-effd793e900b', names: { pt: 'Rotação russa', en: 'Russian Twist' }, muscleGroup: 'core', equipment: 'bodyweight' },
+  { id: '11b33142-caee-49aa-8906-79c37f43aa13', names: { pt: 'Lenhador na polia', en: 'Cable Woodchopper' }, muscleGroup: 'core', equipment: 'cable' },
+  { id: 'fb841363-5a1c-45d2-b124-afdc13b0af6d', names: { pt: 'Inseto morto (dead bug)', en: 'Dead Bug' }, muscleGroup: 'core', equipment: 'bodyweight' },
+  { id: '0c986f86-c835-4f7f-93cd-aa6577e3d6e6', names: { pt: 'Canoa isométrica', en: 'Hollow Hold' }, muscleGroup: 'core', equipment: 'bodyweight' },
+  { id: '78ab833f-a03e-425e-857b-0847d3781f07', names: { pt: 'Escalador', en: 'Mountain Climber' }, muscleGroup: 'core', equipment: 'bodyweight' },
+  { id: 'f8e989e5-4f81-48a5-8f72-e9bc0a6564f4', names: { pt: 'Rotação de tronco na máquina', en: 'Torso Rotation Machine' }, muscleGroup: 'core', equipment: 'machine' },
+  { id: '014f619b-94c6-4d48-81f4-aa1485fabc5c', names: { pt: 'Flexão lateral com halter', en: 'Dumbbell Side Bend' }, muscleGroup: 'core', equipment: 'dumbbell' },
 ]
 
 /** An exercise of the library as it goes to the database. */
@@ -256,9 +350,7 @@ export async function refreshExerciseTraits(db: EncoreDB): Promise<number> {
       if (exercise.traits) {
         continue
       }
-      const twin = LANGUAGES.map((lang) =>
-        libraryByName.get(nameKey(exercise.names[lang])),
-      ).find((match) => match !== undefined)
+      const twin = libraryExerciseOf(exercise)
       if (twin) {
         await updateRecord(db.exercises, exercise.id, {
           muscleGroup: twin.muscleGroup,
@@ -269,6 +361,21 @@ export async function refreshExerciseTraits(db: EncoreDB): Promise<number> {
     }
     return changed
   })
+}
+
+/**
+ * The library exercise this one is: itself, or the one with the same name (in any language)
+ * when it was created by the user or by the old sample program.
+ */
+export function libraryExerciseOf(
+  exercise: Pick<Exercise, 'id' | 'names'>,
+): LibraryExercise | undefined {
+  return (
+    libraryById.get(exercise.id) ??
+    LANGUAGES.map((lang) => libraryByName.get(nameKey(exercise.names[lang]))).find(
+      (match) => match !== undefined,
+    )
+  )
 }
 
 const libraryById = new Map(SEED_EXERCISES.map((seed) => [seed.id, seed]))

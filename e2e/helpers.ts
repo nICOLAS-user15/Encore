@@ -40,7 +40,7 @@ export async function logOneSet(
 
   const picker = page.getByRole('dialog', { name: 'Adicionar exercício' })
   await picker
-    .getByRole('searchbox', { name: 'Buscar exercício' })
+    .getByRole('searchbox', { name: 'Buscar por nome ou músculo' })
     .fill('supino reto com barra')
   await picker.getByRole('button', { name: /Supino reto com barra/ }).click()
 

@@ -29,13 +29,13 @@ describe('createCustomExercise', () => {
     const before = await db.exercises.count()
 
     const created = await createCustomExercise(db, {
-      name: '  Remada  articulada ',
+      name: '  Remada  do João ',
       muscleGroup: 'back',
       equipment: 'machine',
     })
 
     expect(created).toMatchObject({
-      names: { pt: 'Remada articulada', en: 'Remada articulada' },
+      names: { pt: 'Remada do João', en: 'Remada do João' },
       muscleGroup: 'back',
       equipment: 'machine',
       isCustom: true,
@@ -114,7 +114,7 @@ describe('findExerciseByName', () => {
 })
 
 describe('editing and deleting a custom exercise', () => {
-  async function custom(name = 'Remada articulada') {
+  async function custom(name = 'Remada do João') {
     return createCustomExercise(db, { name, muscleGroup: 'back', equipment: 'machine' })
   }
 
@@ -174,7 +174,7 @@ describe('editing and deleting a custom exercise', () => {
     ).toBe('nameTaken')
     expect(
       await updateCustomExercise(db, exercise.id, {
-        name: 'REMADA articulada',
+        name: 'REMADA do joao',
         muscleGroup: 'back',
         equipment: 'cable',
       }),
@@ -219,6 +219,6 @@ describe('editing and deleting a custom exercise', () => {
     expect(await deleteCustomExercise(db, exercise.id)).toEqual({ kind: 'deleted' })
 
     expect((await db.exercises.get(exercise.id))?.deletedAt).not.toBeNull()
-    expect(await findExerciseByName(db, 'Remada articulada')).toBeUndefined()
+    expect(await findExerciseByName(db, 'Remada do João')).toBeUndefined()
   })
 })

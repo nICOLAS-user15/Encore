@@ -27,16 +27,16 @@ describe('exercise outside the library', () => {
     const { router, picker } = await openPicker()
 
     fireEvent.change(await within(picker).findByRole('searchbox'), {
-      target: { value: 'Remada articulada' },
+      target: { value: 'Remada do João' },
     })
     fireEvent.click(
-      await within(picker).findByRole('button', { name: '+ Criar “Remada articulada”' }),
+      await within(picker).findByRole('button', { name: '+ Criar “Remada do João”' }),
     )
 
     // The form already comes with the name; group and equipment are required.
     const form = await screen.findByRole('dialog', { name: 'Novo exercício' })
     expect(within(form).getByRole('textbox', { name: 'Nome do exercício' })).toHaveValue(
-      'Remada articulada',
+      'Remada do João',
     )
     const create = within(form).getByRole('button', { name: 'Criar e adicionar' })
     expect(create).toBeDisabled()
@@ -48,11 +48,11 @@ describe('exercise outside the library', () => {
 
     // It went into the workout...
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Remada articulada' }),
+      await screen.findByRole('heading', { level: 2, name: 'Remada do João' }),
     ).toBeInTheDocument()
     // ...was saved to the library as a user exercise...
     const saved = (await db.exercises.toArray()).find(
-      (exercise) => exercise.names.pt === 'Remada articulada',
+      (exercise) => exercise.names.pt === 'Remada do João',
     )
     expect(saved).toMatchObject({
       isCustom: true,
@@ -64,7 +64,7 @@ describe('exercise outside the library', () => {
     await act(async () => {
       await router.navigate('/exercicios')
     })
-    expect(await screen.findByText('Remada articulada')).toBeInTheDocument()
+    expect(await screen.findByText('Remada do João')).toBeInTheDocument()
   })
 
   it('a name that already exists does not offer to create (avoids duplicates)', async () => {
@@ -88,6 +88,43 @@ describe('exercise outside the library', () => {
     expect(
       within(picker).queryByRole('button', { name: /Criar/ }),
     ).not.toBeInTheDocument()
+  })
+
+  it('a nickname finds the exercise, says why, and does not offer to create', async () => {
+    const { picker } = await openPicker()
+    fireEvent.change(await within(picker).findByRole('searchbox'), {
+      target: { value: 'voador' },
+    })
+
+    expect(
+      within(picker).getByRole('button', { name: /^Crucifixo na máquina.*ou “voador”/ }),
+    ).toBeInTheDocument()
+    expect(within(picker).queryByText('Supino reto com barra')).not.toBeInTheDocument()
+    expect(
+      within(picker).queryByRole('button', { name: /Criar/ }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('says when the filters hide what was found, and takes them off', async () => {
+    const { picker } = await openPicker()
+    fireEvent.click(await within(picker).findByRole('button', { name: 'Peito' }))
+    fireEvent.click(within(picker).getByRole('button', { name: 'Livres' }))
+    fireEvent.change(within(picker).getByRole('searchbox'), {
+      target: { value: 'graviton' },
+    })
+
+    expect(
+      within(picker).getByText('2 exercícios encontrados fora dos filtros escolhidos.'),
+    ).toBeInTheDocument()
+    fireEvent.click(within(picker).getByRole('button', { name: 'Buscar em todos' }))
+
+    expect(
+      within(picker).getByText('Barra fixa assistida (graviton)'),
+    ).toBeInTheDocument()
+    expect(
+      within(picker).getByText('Paralelas assistidas (graviton)'),
+    ).toBeInTheDocument()
+    expect(within(picker).getByRole('searchbox')).toHaveValue('graviton')
   })
 
   it('"Cancelar" goes back to the list without creating anything', async () => {

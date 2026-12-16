@@ -5,13 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-16
+
+The second step towards version 2: the app now knows what each exercise is (muscles, reps or time, kind of load), and the library has almost doubled.
+
 ### Added
 
+- **200 exercises in the library** (there were 107): more Smith and plate-loaded machines, one-arm and one-leg versions, bodyweight exercises, forearms, adductors and the assisted pull-up and dip machines. One you created with the same name stays yours and is not repeated.
+- **Smarter search:** type the words in any order ("dumbbell incline"), a muscle ("back", "legs") or a nickname ("pec deck", "hack machine"); when a nickname matched, the list says so. If the chosen filters hide what you are looking for, one tap searches everything.
 - **Muscles that help count too:** each set is one set for the exercise's main muscle and half a set for the ones that help (a bench press also works triceps and shoulders). It applies to "This week" and to the 8-week view, and changes the numbers of past weeks. An exercise shows which muscles it also works, and you can choose them for your own exercises.
 - **Exercises counted in time:** planks are now logged in seconds ("45 s", or "10 kg × 45 s" with added load) in the workout, the routine, the history and the progress screen, with a target such as 3 × 30–60 s and suggestions of 5 more seconds. Your own exercises can be counted in time too. Planks you already logged keep their number, now read as seconds.
-- **Assisted exercises** (pull-up machine, bands): create an exercise whose load is the assistance. It reads "−20 kg × 8", the app suggests LESS assistance when you reach the top of the range, and its progress shows the least assistance you needed.
+- **Assisted exercises** (pull-up and dip machines, or one you create): the load is the assistance. It reads "−20 kg × 8", the app suggests LESS assistance when you reach the top of the range, and its progress shows the least assistance you needed.
 - **Records for everything:** more reps in bodyweight exercises and in sets above 12 reps, more time in timed exercises and less assistance in assisted ones. Your body weight never makes a record on its own.
-- **New muscle groups:** forearms, adductors and traps. The hip adduction machine and the shrug moved to their own groups, and the library has three forearm exercises.
+- **New muscle groups:** forearms, adductors and traps. The hip adduction machine and the shrug moved to their own groups.
 
 ### Changed
 
@@ -161,7 +167,8 @@ First version.
 - Undo after deleting, backup export and import, and a reminder when the last backup is old.
 - Portuguese and English, screen kept awake during a workout and a sound when rest is over.
 
-[Unreleased]: https://github.com/nICOLAS-user15/Encore/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/nICOLAS-user15/Encore/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/nICOLAS-user15/Encore/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/nICOLAS-user15/Encore/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/nICOLAS-user15/Encore/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/nICOLAS-user15/Encore/compare/v0.1.0...v1.0.0

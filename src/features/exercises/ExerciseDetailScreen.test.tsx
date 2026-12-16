@@ -114,7 +114,7 @@ describe('chart period', () => {
 describe('managing a custom exercise', () => {
   const custom = () =>
     createCustomExercise(db, {
-      name: 'Remada articulada',
+      name: 'Remada do João',
       muscleGroup: 'back',
       equipment: 'machine',
     })
@@ -126,12 +126,12 @@ describe('managing a custom exercise', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Editar exercício' }))
     const sheet = await screen.findByRole('dialog', { name: 'Editar exercício' })
     fireEvent.change(within(sheet).getByLabelText('Nome do exercício'), {
-      target: { value: 'Remada articulada pronada' },
+      target: { value: 'Remada do João pronada' },
     })
     fireEvent.click(within(sheet).getByRole('button', { name: 'Salvar' }))
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Remada articulada pronada' }),
+      await screen.findByRole('heading', { level: 1, name: 'Remada do João pronada' }),
     ).toBeInTheDocument()
   })
 

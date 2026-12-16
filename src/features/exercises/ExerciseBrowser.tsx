@@ -1,16 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { LANGUAGES, MUSCLE_GROUPS, type Exercise, type MuscleGroup } from '../../db/types'
+import { MUSCLE_GROUPS, type Exercise, type MuscleGroup } from '../../db/types'
 import { useI18n } from '../../i18n/context'
 import { cn } from '../../lib/cn'
-import { nameKey } from '../../lib/text'
 import { Button } from '../../ui/Button'
 import { EXERCISE_KINDS, exerciseKind, type ExerciseKind } from './exerciseKind'
-
-/** Search looks in both languages: "supino" and "bench" find the same exercise. */
-function matchesSearch(exercise: Exercise, search: string): boolean {
-  return LANGUAGES.some((language) => nameKey(exercise.names[language]).includes(search))
-}
+import { isKnownAs, matchExercise, searchWords } from './exerciseSearch'
 
 type ExerciseBrowserProps = {
   exercises: Exercise[]
@@ -27,7 +22,7 @@ type ExerciseBrowserProps = {
 
 /**
  * Exercise list with three filters that add up: type (free/machines),
- * search by name and muscle group.
+ * search (name, nickname or muscle) and muscle group.
  */
 export function ExerciseBrowser({
   exercises,
@@ -41,25 +36,24 @@ export function ExerciseBrowser({
   // `null` = all types.
   const [kind, setKind] = useState<ExerciseKind | null>(null)
 
-  const search = nameKey(query)
-  const filtered = exercises.filter(
-    (exercise) =>
+  const words = searchWords(query)
+  const found = exercises.flatMap((exercise) => {
+    const match = matchExercise(exercise, words)
+    return match ? [{ exercise, nickname: match.nickname }] : []
+  })
+  const filtered = found.filter(
+    ({ exercise }) =>
       (kind === null || exerciseKind(exercise.equipment) === kind) &&
-      (group === null || exercise.muscleGroup === group) &&
-      matchesSearch(exercise, search),
+      (group === null || exercise.muscleGroup === group),
   )
 
-  // Only offers to create if the name does not exist yet (in any language): over the
-  // WHOLE list, not the filtered one, so a group filter does not hide the duplicate.
+  // Only offers to create if nothing has that name or nickname yet: over the WHOLE list,
+  // not the filtered one, so a group filter does not hide the duplicate.
   const typedName = query.trim().replace(/\s+/g, ' ')
   const canCreate =
     onCreate !== undefined &&
     typedName !== '' &&
-    !exercises.some((exercise) =>
-      LANGUAGES.some(
-        (language) => nameKey(exercise.names[language]) === nameKey(typedName),
-      ),
-    )
+    !exercises.some((exercise) => isKnownAs(exercise, typedName))
 
   return (
     <div className="flex flex-col gap-4">
@@ -106,10 +100,24 @@ export function ExerciseBrowser({
         ))}
       </div>
 
-      {filtered.length === 0 ? (
-        <p className="py-8 text-center text-muted">{t.exercises.noResults}</p>
+      {filtered.length > 0 ? (
+        <GroupedList items={filtered} onSelect={onSelect} />
+      ) : found.length > 0 ? (
+        // The search did find it, under another filter: say so, or it gets created twice.
+        <div className="flex flex-col items-center gap-4 py-8 text-center text-muted">
+          <p>{t.exercises.hiddenByFilters(found.length)}</p>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setKind(null)
+              setGroup(null)
+            }}
+          >
+            {t.exercises.clearFilters}
+          </Button>
+        </div>
       ) : (
-        <GroupedList exercises={filtered} onSelect={onSelect} />
+        <p className="py-8 text-center text-muted">{t.exercises.noResults}</p>
       )}
     </div>
   )
@@ -154,13 +162,24 @@ function FilterChip({ active, onClick, children }: FilterChipProps) {
   )
 }
 
-function GroupedList({ exercises, onSelect }: ExerciseBrowserProps) {
+type FoundExercise = {
+  exercise: Exercise
+  /** Nickname the search matched, when the name does not explain the result. */
+  nickname: string | null
+}
+
+type GroupedListProps = {
+  items: FoundExercise[]
+  onSelect?: (exercise: Exercise) => void
+}
+
+function GroupedList({ items, onSelect }: GroupedListProps) {
   const { t } = useI18n()
   return (
     <div className="flex flex-col gap-8">
       {MUSCLE_GROUPS.map((group) => {
-        const items = exercises.filter((exercise) => exercise.muscleGroup === group)
-        if (items.length === 0) {
+        const ofGroup = items.filter(({ exercise }) => exercise.muscleGroup === group)
+        if (ofGroup.length === 0) {
           return null
         }
         return (
@@ -168,13 +187,17 @@ function GroupedList({ exercises, onSelect }: ExerciseBrowserProps) {
             <h2 className="flex items-baseline justify-between border-b-2 border-text pb-1 font-display text-xl font-bold uppercase">
               {t.muscleGroups[group]}
               <span className="font-sans text-sm font-semibold text-muted tabular-nums">
-                {items.length}
+                {ofGroup.length}
               </span>
             </h2>
             <ul>
-              {items.map((exercise) => (
+              {ofGroup.map(({ exercise, nickname }) => (
                 <li key={exercise.id} className="border-b border-line">
-                  <ExerciseRow exercise={exercise} onSelect={onSelect} />
+                  <ExerciseRow
+                    exercise={exercise}
+                    nickname={nickname}
+                    onSelect={onSelect}
+                  />
                 </li>
               ))}
             </ul>
@@ -185,16 +208,20 @@ function GroupedList({ exercises, onSelect }: ExerciseBrowserProps) {
   )
 }
 
-type ExerciseRowProps = {
-  exercise: Exercise
+type ExerciseRowProps = FoundExercise & {
   onSelect?: (exercise: Exercise) => void
 }
 
-function ExerciseRow({ exercise, onSelect }: ExerciseRowProps) {
+function ExerciseRow({ exercise, nickname, onSelect }: ExerciseRowProps) {
   const { t, exerciseName } = useI18n()
   const content = (
     <>
-      <span className="font-medium">{exerciseName(exercise)}</span>
+      <span className="flex min-w-0 flex-col py-2">
+        <span className="font-medium">{exerciseName(exercise)}</span>
+        {nickname !== null && (
+          <span className="text-sm text-muted">{t.exercises.alsoCalled(nickname)}</span>
+        )}
+      </span>
       <span className="shrink-0 text-sm text-muted">
         {t.equipment[exercise.equipment]}
       </span>

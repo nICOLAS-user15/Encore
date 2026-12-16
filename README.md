@@ -19,10 +19,10 @@ Encore is a PWA: it installs on the home screen (Android and iOS), opens full sc
 
 - **Active workout:** start from a routine or train freely; every set comes pre-filled with the last time (of the same routine), and a note left on an exercise shows up the next time. Workout timer with pause, automatic rest between sets (showing the next set and its plates), automatic warm-up ramps, swapping an exercise when the machine is taken, and an optional one-tap RIR (reps in reserve) for each set.
 - **Progression:** load suggestions through double progression, using each equipment's load step, and a deload suggestion when an exercise stalls; a plate calculator shows what goes on each side of the bar.
-- **Personal records:** a set that beats your heaviest load or your estimated 1RM (Epley) gets a PR badge the moment you complete it.
+- **Personal records:** a set that beats your heaviest load or your estimated 1RM (Epley) gets a PR badge the moment you complete it. Bodyweight, timed and assisted exercises have records too: more reps, more time, less assistance.
 - **Weekly goal:** one workout per routine of your split, or a number you pick; the Workout tab shows the week's progress and your streak of weeks on target.
 - **Routines and splits:** build splits (Upper/Lower, PPL, ABC...) with their routines, sets, rep ranges and per-exercise rest, and plan the week with a routine per weekday.
-- **Exercises:** a library of about 100 exercises, accent-insensitive search and custom exercises you can edit or delete.
+- **Exercises:** a library of 200 exercises, search by name, muscle or nickname, and custom exercises you can edit or delete.
 - **History:** duration, sets and volume for every workout, compared with the previous time, plus a monthly calendar of the days you trained and this week's volume by muscle group, with an 8-week view of sets per muscle. A month and year review sums it all up. Finishing a workout opens a short summary, and finished workouts can be corrected set by set.
 - **Progress:** each exercise has its own screen with personal bests and charts of the estimated 1RM and the heaviest load, session by session.
 - **Body weight:** log your weight and follow the 7-day average, its weekly change and a chart.
@@ -73,7 +73,7 @@ src/
 Version 2 is in progress. It stays a personal, offline-first PWA (no app store). Each step ships as a 1.x release, and the last one becomes 2.0.0. In this order:
 
 - [x] Fix the defects found in the v1 review (1.2.0)
-- [ ] A richer exercise model: primary and secondary muscles, timed sets, per-side, bodyweight and assisted loads; a library of about 200 exercises
+- [x] A richer exercise model: primary and secondary muscles, timed sets, per-side, bodyweight and assisted loads; a library of 200 exercises (1.3.0)
 - [ ] Design refinement, with real tablet and desktop layouts
 - [ ] Training features: add an exercise to a finished workout, log a past workout, duplicate a routine, save a free workout as a routine, supersets and drop sets, open a workout from the calendar, a stopwatch for timed sets, RIR in the load suggestion, a weekly streak that does not change when the goal does
 - [ ] Speed with years of history (month review, exercise progress)

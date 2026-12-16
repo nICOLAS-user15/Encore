@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { BODY_SHARES } from '../features/exercises/loadAnswer'
 import { importBackup, parseBackup, replaceWithBackup } from '../features/settings/backup'
 import { createDatabase, type EncoreDB } from './db'
 import { LIBRARY_TRAITS, traitsOf } from './exerciseTraits'
@@ -39,6 +40,26 @@ describe('library traits', () => {
       expect(new Set(traits.secondaryMuscles).size, names.en).toBe(
         traits.secondaryMuscles.length,
       )
+    }
+  })
+
+  it('the share of the body is one the form offers, and only where a body is lifted', () => {
+    for (const { names, traits } of SEED_EXERCISES) {
+      expect(Object.values(BODY_SHARES), names.en).toContain(traits.bodyweightShare)
+      if (traits.loadType === 'external') {
+        expect(traits.bodyweightShare, names.en).toBe(0)
+      }
+    }
+  })
+
+  it('the assisted machines lift the whole body, minus the help', () => {
+    const assisted = SEED_EXERCISES.filter((seed) => seed.traits.loadType === 'assisted')
+    expect(assisted.map((seed) => seed.names.en)).toEqual([
+      'Assisted Pull-up',
+      'Assisted Dips',
+    ])
+    for (const { traits } of assisted) {
+      expect(traits).toMatchObject({ bodyweightShare: 1, doubleLoad: false })
     }
   })
 

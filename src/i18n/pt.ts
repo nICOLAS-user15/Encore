@@ -396,7 +396,7 @@ export const pt = {
     count: (n: number) => `${n} na biblioteca`,
     emptyTitle: 'Nenhum exercício',
     emptyDescription: 'Sua biblioteca de exercícios aparece aqui.',
-    search: 'Buscar exercício',
+    search: 'Buscar por nome ou músculo',
     all: 'Todos os grupos',
     kindLabel: 'Tipo de exercício',
     kinds: {
@@ -405,6 +405,12 @@ export const pt = {
       machine: 'Máquinas',
     },
     noResults: 'Nenhum exercício encontrado.',
+    alsoCalled: (nickname: string) => `ou “${nickname}”`,
+    hiddenByFilters: (n: number) =>
+      n === 1
+        ? '1 exercício encontrado fora dos filtros escolhidos.'
+        : `${n} exercícios encontrados fora dos filtros escolhidos.`,
+    clearFilters: 'Buscar em todos',
     detail: {
       alsoWorks: (muscles: string) => `Também trabalha: ${muscles}`,
       records: 'Recordes',

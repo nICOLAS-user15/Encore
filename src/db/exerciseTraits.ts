@@ -135,6 +135,100 @@ export const LIBRARY_TRAITS: Readonly<Record<string, ExerciseTraits>> = {
   '1000d692-94d1-442d-82e0-866635900983': traits([]), // Barbell Wrist Curl
   '3300825f-f810-4f51-b6d4-d5279ae420b6': traits([]), // Reverse Barbell Wrist Curl
   '6307ee40-d08f-4567-bfc3-ddda628f0c85': traits(['biceps']), // Reverse Barbell Curl
+  // Added in 1.3.0
+  '80eac60a-17ca-49c5-855c-8160fc2e44bf': traits(['shoulders', 'triceps'], { doubleLoad: true }), // Incline Smith Machine Press
+  '01711690-31f7-4270-bd62-ef6290832b4a': traits(['triceps'], { doubleLoad: true }), // Decline Dumbbell Bench Press
+  '2d738ada-8e36-4e90-a2ef-b13746132ef6': traits(['triceps', 'shoulders'], { doubleLoad: true }), // Plate-Loaded Chest Press
+  '3da5be21-f826-4363-944a-cee6045297af': traits(['shoulders', 'triceps'], { doubleLoad: true }), // Plate-Loaded Incline Press
+  '70c3ded6-3416-47ca-b482-9c4a11dd6b4b': traits(['shoulders'], { doubleLoad: true }), // Incline Cable Fly
+  'c25a94fd-0ded-4f4b-a005-8d5da9523508': traits(['triceps', 'shoulders'], { loadType: 'bodyweight', bodyweightShare: 0.5 }), // Incline Push-up
+  'eda3212c-fd6f-410e-a4e2-3acdb6b27018': traits(['triceps', 'shoulders'], { loadType: 'bodyweight', bodyweightShare: 0.65 }), // Decline Push-up
+  '42f6bb15-5aeb-427d-b731-56d900472284': traits(['triceps', 'shoulders'], { loadType: 'bodyweight', bodyweightShare: 0.5 }), // Knee Push-up
+  'f075584e-60df-4d35-87c1-b1bde2a120d0': traits(['triceps', 'shoulders'], { loadType: 'bodyweight', bodyweightShare: 1 }), // Chest Dips
+  '04d804d8-5eaf-4c40-9f9b-9a35760109fb': traits(['biceps'], { loadType: 'assisted', bodyweightShare: 1 }), // Assisted Pull-up
+  '67c42438-e151-4c4a-9543-e178bb1c436c': traits(['biceps'], { loadType: 'bodyweight', bodyweightShare: 1 }), // Neutral-Grip Pull-up
+  '13601e67-9128-4c25-9d00-0bcc89cfd0ad': traits(['biceps'], { doubleLoad: true }), // Plate-Loaded Row
+  '686827b4-9836-4f11-9d1b-c05a6b633abd': traits(['biceps'], { doubleLoad: true }), // Plate-Loaded Pulldown
+  '702e2e80-349f-4903-a5b5-3a864416c34e': traits(['biceps']), // Underhand Barbell Row
+  '221cd2f3-ab98-4b4d-84ee-0ba13417b189': traits(['biceps'], { doubleLoad: true }), // Bent-Over Dumbbell Row
+  'd96fb762-ea75-48ec-bee6-b5af3b2aeada': traits(['biceps'], { doubleLoad: true }), // Chest-Supported Dumbbell Row
+  '4000296b-bb0e-44ea-bac6-536ddfda3ad0': traits(['biceps'], { doubleLoad: true }), // One-Arm Cable Row
+  'd7520621-1ed4-4e9d-9eeb-257945d23840': traits(['biceps'], { doubleLoad: true }), // One-Arm Lat Pulldown
+  '5f59df28-09cf-4833-995c-4b280ab06df1': traits(['biceps'], { loadType: 'bodyweight', bodyweightShare: 0.65 }), // Inverted Row
+  '013e8a2b-6859-45ca-93d2-ef9a5bb9ad5b': traits([]), // Back Extension Machine
+  'aded6d91-12d3-45a7-8fa8-366087868f37': traits([]), // Pullover Machine
+  'c1a0e6ca-0196-42ab-82ae-de740db83e4b': traits(['forearms']), // Barbell Shrug
+  'e523552d-bc82-4009-8c1e-b38aef59e8eb': traits(['forearms'], { doubleLoad: true }), // Smith Machine Shrug
+  '4a4f7c76-8786-4353-88a2-4d88f214971e': traits(['forearms'], { doubleLoad: true }), // Shrug Machine
+  'b83905a2-46c7-46e4-8674-124a3d56fbc3': traits(['triceps'], { doubleLoad: true }), // Smith Machine Shoulder Press
+  '14407730-a2c6-4382-a10a-3c9dd034c8c7': traits(['triceps'], { doubleLoad: true }), // Plate-Loaded Shoulder Press
+  'b9990acc-c0eb-40e6-879e-3612002d5b75': traits(['triceps'], { doubleLoad: true }), // One-Arm Kettlebell Press
+  'd6a0c714-899f-48ff-8c78-37fa9bd42a17': traits([]), // Cable Front Raises
+  'b0966f88-d8ae-4451-ab8a-7fa92121d73a': traits([], { doubleLoad: true }), // Cable Reverse Fly
+  'c0bf36b9-c91a-4ed0-9a40-83b2357de0f0': traits([], { doubleLoad: true }), // Cable External Rotation
+  'fb371e5c-7faa-46ac-b696-5280fbcce61c': traits([], { doubleLoad: true }), // Dumbbell Curl
+  '8ec94881-d682-4044-9d30-167da03b7320': traits([], { doubleLoad: true }), // Dumbbell Preacher Curl
+  '9764aeeb-3887-4830-ba18-053460d60bd5': traits([], { doubleLoad: true }), // Spider Curl
+  'ccf03043-a375-484f-b9f7-d40864b8716a': traits([], { doubleLoad: true }), // Bayesian Curl
+  '1b00a5fc-402a-48ba-8b2f-451a9ca1014e': traits([], { doubleLoad: true }), // One-Arm Cable Curl
+  'fbb831df-8bbd-4205-99b0-2ff7e12566f4': traits([], { doubleLoad: true }), // High Cable Curl
+  'e23bb709-89d1-4883-8794-78e22281468d': traits([]), // Biceps Curl Machine
+  '94243e96-3837-4886-92fe-a2a02bef1d95': traits([], { doubleLoad: true }), // One-Arm Cable Pushdown
+  '120c2a4b-a080-4514-8cda-d5a43793d668': traits([]), // Reverse-Grip Pushdown
+  '9158916a-8d7c-4440-bc04-b1045f11eff7': traits([], { doubleLoad: true }), // Dumbbell Skull Crusher
+  '8ff12b8c-09dd-4817-9bc8-8d3af5f5e552': traits([], { doubleLoad: true }), // One-Arm Overhead Dumbbell Extension
+  'e936805f-f1f0-4130-b313-e168a4b4542e': traits([]), // EZ-Bar Overhead Extension
+  '48b1c040-3d01-436e-903d-572093182e84': traits([], { doubleLoad: true }), // Cable Triceps Kickback
+  '6010efe7-1347-41bb-873a-d46c4c9cc428': traits(['chest', 'shoulders'], { loadType: 'assisted', bodyweightShare: 1 }), // Assisted Dips
+  '9722d154-b869-4f78-8c2d-201d052eefeb': traits(['chest', 'shoulders'], { loadType: 'bodyweight', bodyweightShare: 0.65 }), // Diamond Push-up
+  '71d60d65-91e3-4232-9f94-0b78b18f6f13': traits([]), // Triceps Extension Machine
+  'df9b8c85-ea97-491a-94c1-61be95b19657': traits([], { doubleLoad: true }), // Dumbbell Wrist Curl
+  '03743ea3-0f12-4647-b1b1-1e279fa9f93a': traits(['traps', 'core'], { measure: 'time', doubleLoad: true }), // Farmer's Walk
+  '103f0808-0a17-4d88-8751-0b36ea042764': traits([], { measure: 'time', loadType: 'bodyweight', bodyweightShare: 0 }), // Dead Hang
+  '8801d107-ae88-4378-a2f7-621eea7be449': traits(['biceps']), // Reverse Cable Curl
+  'f64fc55b-af41-45b1-b90e-f4a5100e948f': traits(['glutes', 'hamstrings', 'back', 'traps']), // Trap Bar Deadlift
+  'd843df42-657f-4d17-bce0-b9a06a972459': traits(['glutes', 'adductors']), // Barbell Lunges
+  '7ae1cf87-2088-423b-bc7d-5b16fe7d560e': traits(['glutes', 'adductors'], { doubleLoad: true }), // Walking Lunges
+  '77969936-f7a1-4865-821f-95d54858ce13': traits(['glutes', 'adductors'], { doubleLoad: true }), // Smith Machine Split Squat
+  '31239139-7847-45a7-951d-053ec52a402a': traits(['glutes'], { doubleLoad: true }), // Dumbbell Step-up
+  '2e067eab-72fd-4898-b22c-4ab22acdd0b8': traits(['glutes', 'adductors']), // Belt Squat
+  '29a0405f-8f38-46ee-acf9-0db3f949e83c': traits([], { doubleLoad: true }), // Single-Leg Extension
+  '519c8e6a-3dfd-4820-aaec-f8a4ac748e9f': traits(['glutes', 'adductors'], { loadType: 'bodyweight', bodyweightShare: 0 }), // Bodyweight Squat
+  '767d7fa6-79f8-4f56-8892-6ea919f97db5': traits([], { loadType: 'bodyweight', bodyweightShare: 0 }), // Sissy Squat
+  '00b38c3a-4792-460b-9543-1688e288b42a': traits(['glutes'], { measure: 'time', loadType: 'bodyweight', bodyweightShare: 0 }), // Wall Sit
+  'fd132c0a-28a0-4eb2-917e-7e3cfdccdce7': traits(['glutes', 'adductors']), // Dumbbell Sumo Squat
+  '70e32273-eefd-4ff6-9364-c86b6dc038d4': traits(['glutes'], { doubleLoad: true }), // Single-Leg Romanian Deadlift
+  '8e0220a1-279c-4a48-9eae-25feee459ecb': traits(['glutes'], { doubleLoad: true }), // Dumbbell Stiff-Leg Deadlift
+  '41416200-26a5-46c6-889e-328422ee2596': traits([], { doubleLoad: true }), // Single-Leg Lying Leg Curl
+  '8da3c9c6-e7b7-4e6f-92a9-f222e3290d68': traits(['glutes'], { loadType: 'bodyweight', bodyweightShare: 0 }), // Swiss Ball Leg Curl
+  '3a6ec9c7-d6c5-45c5-9efa-84070cbc1dfa': traits(['glutes'], { doubleLoad: true }), // Smith Machine Romanian Deadlift
+  'b4177d0f-7da7-4aeb-aaf6-2ac1e2ff98e9': traits([], { doubleLoad: true }), // Cable Hip Adduction
+  '5d0f7882-e66f-46fc-a378-5b247aa1ce4b': traits(['core'], { measure: 'time', loadType: 'bodyweight', bodyweightShare: 0 }), // Copenhagen Plank
+  'dd59117e-2634-4018-9b78-283219d08ed6': traits(['quads', 'glutes'], { loadType: 'bodyweight', bodyweightShare: 0 }), // Lateral Lunge
+  '743f964e-3a3c-4935-bbbd-c7b45523cff6': traits([], { doubleLoad: true }), // Cable Hip Abduction
+  '669cdece-5421-4f99-a5c7-02006c0d2eef': traits(['hamstrings'], { doubleLoad: true }), // Smith Machine Hip Thrust
+  '4f2518bb-ff74-45dc-b2a1-48e93869da8e': traits(['hamstrings'], { loadType: 'bodyweight', bodyweightShare: 0 }), // Single-Leg Hip Thrust
+  'e8ef62ce-eaa9-46c6-90c5-0dc1cbefd646': traits(['hamstrings']), // Cable Pull-Through
+  '2453de17-da28-4742-a44d-60848f330a34': traits([], { loadType: 'bodyweight', bodyweightShare: 0 }), // Donkey Kick
+  '5d179e81-ec1a-4edd-9ade-456e9315fe34': traits(['quads', 'adductors'], { doubleLoad: true }), // Dumbbell Reverse Lunge
+  'a9073b49-5085-47c7-afb8-d9c60b140513': traits([], { doubleLoad: true }), // Smith Machine Calf Raises
+  '5f082a39-293d-45e5-bf2b-b0cca79b04f6': traits([]), // Donkey Calf Raises
+  'acdbccf6-6f86-407d-9028-766c40e226ff': traits([], { loadType: 'bodyweight', bodyweightShare: 1 }), // Bodyweight Calf Raises
+  'e1d67ce8-7bb7-45df-a911-449130697da7': traits([], { doubleLoad: true }), // Single-Leg Calf Raise Machine
+  '3a51fc0f-58ac-494b-9fa4-cb064fdce131': traits([], { loadType: 'bodyweight', bodyweightShare: 0 }), // Tibialis Raises
+  'f88e35e2-3812-405c-afda-64c8e48ed28a': traits([], { loadType: 'bodyweight', bodyweightShare: 0 }), // Tuck-up
+  '3c476959-eeca-4ad0-98b8-42bc297b3de7': traits([], { loadType: 'bodyweight', bodyweightShare: 0 }), // V-up
+  'db855012-764f-4f25-899f-ef383ed390f4': traits([], { loadType: 'bodyweight', bodyweightShare: 0 }), // Oblique Crunch
+  'a6623552-c9a3-48a8-abde-fe06e97ee58b': traits([], { loadType: 'bodyweight', bodyweightShare: 0 }), // Decline Sit-up
+  '797f3144-bcf3-4097-9426-5b6dd5c1cfd2': traits([], { loadType: 'bodyweight', bodyweightShare: 0 }), // Sit-up
+  '40cd4e6c-3675-40c7-8292-008b21be0ffd': traits([], { loadType: 'bodyweight', bodyweightShare: 0 }), // Captain's Chair Knee Raise
+  '2330fd79-6fad-49e3-9852-effd793e900b': traits([], { loadType: 'bodyweight', bodyweightShare: 0 }), // Russian Twist
+  '11b33142-caee-49aa-8906-79c37f43aa13': traits([], { doubleLoad: true }), // Cable Woodchopper
+  'fb841363-5a1c-45d2-b124-afdc13b0af6d': traits([], { loadType: 'bodyweight', bodyweightShare: 0 }), // Dead Bug
+  '0c986f86-c835-4f7f-93cd-aa6577e3d6e6': traits([], { measure: 'time', loadType: 'bodyweight', bodyweightShare: 0 }), // Hollow Hold
+  '78ab833f-a03e-425e-857b-0847d3781f07': traits(['shoulders'], { measure: 'time', loadType: 'bodyweight', bodyweightShare: 0 }), // Mountain Climber
+  'f8e989e5-4f81-48a5-8f72-e9bc0a6564f4': traits([], { doubleLoad: true }), // Torso Rotation Machine
+  '014f619b-94c6-4d48-81f4-aa1485fabc5c': traits([], { doubleLoad: true }), // Dumbbell Side Bend
 }
 
 /**

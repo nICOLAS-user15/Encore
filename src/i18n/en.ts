@@ -354,7 +354,7 @@ export const en: Messages = {
     count: (n) => `${n} in library`,
     emptyTitle: 'No exercises',
     emptyDescription: 'Your exercise library shows up here.',
-    search: 'Search exercises',
+    search: 'Search by name or muscle',
     all: 'All groups',
     kindLabel: 'Exercise type',
     kinds: {
@@ -363,6 +363,12 @@ export const en: Messages = {
       machine: 'Machines',
     },
     noResults: 'No exercises found.',
+    alsoCalled: (nickname) => `or “${nickname}”`,
+    hiddenByFilters: (n) =>
+      n === 1
+        ? '1 exercise found outside the chosen filters.'
+        : `${n} exercises found outside the chosen filters.`,
+    clearFilters: 'Search everything',
     detail: {
       alsoWorks: (muscles) => `Also works: ${muscles}`,
       records: 'Records',

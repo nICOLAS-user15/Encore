@@ -17,7 +17,9 @@ test('build a routine, train from it and get last time pre-filled', async ({ pag
   await page.getByRole('textbox', { name: 'Nome' }).fill('Push')
   await page.getByRole('button', { name: '+ Adicionar exercício' }).click()
   const picker = page.getByRole('dialog', { name: 'Adicionar exercício' })
-  await picker.getByRole('searchbox', { name: 'Buscar exercício' }).fill('supino reto')
+  await picker
+    .getByRole('searchbox', { name: 'Buscar por nome ou músculo' })
+    .fill('supino reto')
   await picker.getByRole('button', { name: /Supino reto com barra/ }).click()
   await page.getByRole('button', { name: 'Salvar' }).click()
   await expect(page.getByRole('heading', { level: 2, name: 'Push' })).toBeVisible()
