@@ -18,6 +18,7 @@ type NewExerciseFormProps = {
   /** Editing an existing exercise: its current group and equipment. */
   initialMuscleGroup?: MuscleGroup
   initialEquipment?: Equipment
+  initialSecondary?: MuscleGroup[]
   /** Main button text (default "Criar e adicionar"). */
   submitLabel?: string
   /** Shown above the buttons, e.g. "name already in use". */
@@ -28,8 +29,8 @@ type NewExerciseFormProps = {
 
 /**
  * Form for an exercise that is not in the library: name, muscle group and
- * equipment. The last two are required and have no default value on
- * purpose: equipment changes the load step and the "free x machines" filter,
+ * equipment, plus the muscles that help (optional). Muscle and equipment are required and
+ * have no default value on purpose: equipment changes the load step and the "free x machines" filter,
  * and a wrong default would go unnoticed. Also used to EDIT a user exercise (initial values
  * filled in, another button text).
  */
@@ -37,6 +38,7 @@ export function NewExerciseForm({
   initialName,
   initialMuscleGroup,
   initialEquipment,
+  initialSecondary = [],
   submitLabel,
   error = null,
   onCreate,
@@ -46,6 +48,7 @@ export function NewExerciseForm({
   const [name, setName] = useState(initialName)
   const [group, setGroup] = useState<MuscleGroup | null>(initialMuscleGroup ?? null)
   const [equipment, setEquipment] = useState<Equipment | null>(initialEquipment ?? null)
+  const [secondary, setSecondary] = useState<MuscleGroup[]>(initialSecondary)
   const ready = name.trim() !== '' && group !== null && equipment !== null
 
   return (
@@ -87,6 +90,34 @@ export function NewExerciseForm({
         </div>
       </fieldset>
 
+      {/* Last and only after the main muscle: the same names twice would be confusing, and
+          who skips it loses nothing. */}
+      {group !== null && (
+        <fieldset>
+          <legend className="mb-2 text-xs font-semibold tracking-widest text-muted uppercase">
+            {t.exercises.secondaryLabel}
+          </legend>
+          <p className="mb-3 text-sm text-muted">{t.exercises.secondaryHint}</p>
+          <div className="flex flex-wrap gap-2">
+            {MUSCLE_GROUPS.filter((item) => item !== group).map((item) => (
+              <Choice
+                key={item}
+                active={secondary.includes(item)}
+                onClick={() =>
+                  setSecondary(
+                    secondary.includes(item)
+                      ? secondary.filter((muscle) => muscle !== item)
+                      : [...secondary, item],
+                  )
+                }
+              >
+                {t.muscleGroups[item]}
+              </Choice>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
       {submitLabel === undefined && (
         <p className="text-sm text-muted">{t.exercises.customHint}</p>
       )}
@@ -103,7 +134,12 @@ export function NewExerciseForm({
           disabled={!ready}
           onClick={() => {
             if (group !== null && equipment !== null) {
-              onCreate({ name, muscleGroup: group, equipment })
+              onCreate({
+                name,
+                muscleGroup: group,
+                equipment,
+                secondaryMuscles: secondary,
+              })
             }
           }}
         >

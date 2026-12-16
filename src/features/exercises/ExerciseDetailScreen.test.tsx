@@ -135,6 +135,28 @@ describe('managing a custom exercise', () => {
     ).toBeInTheDocument()
   })
 
+  it('secondary muscles: chosen in the form, shown on the screen', async () => {
+    const exercise = await custom()
+    renderAt(`/exercicios/${exercise.id}`)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar exercício' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Editar exercício' })
+    const helpers = within(sheet).getByRole('group', {
+      name: 'Também trabalha (opcional)',
+    })
+    // The main muscle is not offered again.
+    expect(within(helpers).queryByRole('button', { name: 'Costas' })).toBeNull()
+    fireEvent.click(within(helpers).getByRole('button', { name: 'Bíceps' }))
+    fireEvent.click(within(helpers).getByRole('button', { name: 'Trapézio' }))
+    fireEvent.click(within(helpers).getByRole('button', { name: 'Trapézio' })) // undone
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Salvar' }))
+
+    expect(await screen.findByText('Também trabalha: Bíceps')).toBeInTheDocument()
+    expect((await db.exercises.get(exercise.id))?.traits?.secondaryMuscles).toEqual([
+      'biceps',
+    ])
+  })
+
   it('deleting asks first and goes back to the library', async () => {
     const exercise = await custom()
     const router = renderAt(`/exercicios/${exercise.id}`)

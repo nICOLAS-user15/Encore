@@ -396,6 +396,7 @@ export const pt = {
     },
     noResults: 'Nenhum exercício encontrado.',
     detail: {
+      alsoWorks: (muscles: string) => `Também trabalha: ${muscles}`,
       records: 'Recordes',
       heaviest: 'Maior carga',
       bestOneRepMax: '1RM estimado',
@@ -418,7 +419,9 @@ export const pt = {
     createNamed: (name: string) => `+ Criar “${name}”`,
     newTitle: 'Novo exercício',
     nameLabel: 'Nome do exercício',
-    muscleLabel: 'Grupo muscular',
+    muscleLabel: 'Músculo principal',
+    secondaryLabel: 'Também trabalha (opcional)',
+    secondaryHint: 'Cada série conta meia para estes músculos.',
     equipmentLabel: 'Equipamento',
     createAndAdd: 'Criar e adicionar',
     /** Edit and delete a user exercise (its progress screen). */
@@ -467,9 +470,12 @@ export const pt = {
     deleteConfirm: 'Excluir',
     workoutDeleted: 'Treino excluído',
     thisWeek: 'Esta semana',
-    weeklyLabel: 'Volume da semana por grupo muscular',
+    weeklyLabel: 'Séries da semana por grupo muscular',
     weeklyEmpty: 'Nenhum treino nesta semana ainda.',
-    setCount: (n: number) => plural(n, 'série', 'séries'),
+    /** `text` = the number as shown ("4,5"). In Portuguese, below 2 is singular ("1,5 série"). */
+    setCount: (n: number, text: string) =>
+      `${text} ${n > 0 && n < 2 ? 'série' : 'séries'}`,
+    halfSets: 'Cada série conta meia para os músculos que só ajudam no exercício.',
     editHint: 'Toque numa série para corrigir a carga ou as repetições.',
     /** Correcting how long a finished workout lasted. */
     fixDuration: 'Corrigir duração',
@@ -505,7 +511,7 @@ export const pt = {
       title: 'Séries por músculo',
       open: 'Ver as últimas 8 semanas',
       hint: (min: number, max: number) =>
-        `Séries de trabalho por semana, nas últimas 8 semanas. As linhas marcam ${min} e ${max} séries, a faixa usual para hipertrofia.`,
+        `Séries de trabalho por semana, nas últimas 8 semanas; para os músculos que só ajudam, cada série conta meia. As linhas marcam ${min} e ${max} séries, a faixa usual para hipertrofia.`,
       average: (value: string) => `média ${value}/semana`,
       summary: (muscle: string, weeks: string) =>
         `${muscle}: séries por semana, da mais antiga para esta: ${weeks}`,

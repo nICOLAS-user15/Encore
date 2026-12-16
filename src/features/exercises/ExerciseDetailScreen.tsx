@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { db } from '../../db/db'
+import { traitsOf } from '../../db/exerciseTraits'
 import { restoreRecord } from '../../db/repository'
 import type { Exercise } from '../../db/types'
 import { useI18n } from '../../i18n/context'
@@ -77,6 +78,7 @@ export function ExerciseDetailScreen() {
   const loaded = sessions.some((session) => session.topSet.weightKg > 0)
   const charted = inPeriod(sessions, (session) => session.date, period, now)
   // With 2+ sessions overall, fewer in the period is the period's fault, not "train more".
+  const secondary = traitsOf(exercise).secondaryMuscles
   // Dates under the charts' ends: a line of points says nothing about time without them.
   const chartEnds: [string, string] | undefined =
     charted.length >= 2
@@ -95,6 +97,13 @@ export function ExerciseDetailScreen() {
         eyebrow={`${t.muscleGroups[exercise.muscleGroup]} · ${t.equipment[exercise.equipment]}`}
       />
       <div className="stagger flex flex-col gap-4 px-4 py-6">
+        {secondary.length > 0 && (
+          <p className="text-sm text-muted">
+            {t.exercises.detail.alsoWorks(
+              secondary.map((muscle) => t.muscleGroups[muscle]).join(', '),
+            )}
+          </p>
+        )}
         {sessions.length === 0 ? (
           <EmptyState
             icon={<DumbbellIcon />}
@@ -310,6 +319,7 @@ function ManageCustomExercise({ exercise }: { exercise: Exercise }) {
             initialName={exerciseName(exercise)}
             initialMuscleGroup={exercise.muscleGroup}
             initialEquipment={exercise.equipment}
+            initialSecondary={traitsOf(exercise).secondaryMuscles}
             submitLabel={t.common.save}
             error={nameTaken ? t.exercises.manage.nameTaken : null}
             onCancel={() => setPanel(null)}

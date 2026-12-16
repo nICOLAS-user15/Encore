@@ -356,6 +356,7 @@ export const en: Messages = {
     },
     noResults: 'No exercises found.',
     detail: {
+      alsoWorks: (muscles) => `Also works: ${muscles}`,
       records: 'Records',
       heaviest: 'Heaviest load',
       bestOneRepMax: 'Estimated 1RM',
@@ -377,7 +378,9 @@ export const en: Messages = {
     createNamed: (name) => `+ Create “${name}”`,
     newTitle: 'New exercise',
     nameLabel: 'Exercise name',
-    muscleLabel: 'Muscle group',
+    muscleLabel: 'Main muscle',
+    secondaryLabel: 'Also works (optional)',
+    secondaryHint: 'Each set counts half for these muscles.',
     equipmentLabel: 'Equipment',
     createAndAdd: 'Create and add',
     manage: {
@@ -424,9 +427,10 @@ export const en: Messages = {
     deleteConfirm: 'Delete',
     workoutDeleted: 'Workout deleted',
     thisWeek: 'This week',
-    weeklyLabel: 'Weekly volume by muscle group',
+    weeklyLabel: 'Weekly sets by muscle group',
     weeklyEmpty: 'No workouts this week yet.',
-    setCount: (n) => plural(n, 'set', 'sets'),
+    setCount: (n, text) => `${text} ${n === 1 ? 'set' : 'sets'}`,
+    halfSets: 'Each set counts half for the muscles that only help.',
     /** Correcting how long a finished workout lasted. */
     fixDuration: 'Fix duration',
     durationTitle: 'Workout duration',
@@ -459,7 +463,7 @@ export const en: Messages = {
       title: 'Sets per muscle',
       open: 'See the last 8 weeks',
       hint: (min, max) =>
-        `Working sets per week over the last 8 weeks. The lines mark ${min} and ${max} sets, the usual range for hypertrophy.`,
+        `Working sets per week over the last 8 weeks; muscles that only help get half a set. The lines mark ${min} and ${max} sets, the usual range for hypertrophy.`,
       average: (value) => `avg ${value}/week`,
       summary: (muscle, weeks) =>
         `${muscle}: sets per week, oldest to this one: ${weeks}`,

@@ -93,7 +93,11 @@ function TrendRow({ trend }: { trend: MuscleTrend }) {
       </div>
       <div
         role="img"
-        aria-label={t.history.trend.summary(name, trend.sets.join(', '))}
+        aria-label={t.history.trend.summary(
+          name,
+          // ";" between weeks: in Portuguese the comma is already in "4,5".
+          trend.sets.map((sets) => format.decimal(sets)).join('; '),
+        )}
         className="relative flex h-20 items-end gap-1"
       >
         {[REFERENCE_MIN, REFERENCE_MAX].map((line) => (

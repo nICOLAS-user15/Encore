@@ -7,7 +7,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- **Muscles that help count too:** each set is one set for the exercise's main muscle and half a set for the ones that help (a bench press also works triceps and shoulders). It applies to "This week" and to the 8-week view, and changes the numbers of past weeks. An exercise shows which muscles it also works, and you can choose them for your own exercises.
 - **New muscle groups:** forearms, adductors and traps. The hip adduction machine and the shrug moved to their own groups, and the library has three forearm exercises.
+
+### Changed
+
+- "This week" now ranks the muscles by sets instead of kg, which always put the legs first. The week's total in kg is still at the top.
 
 ## [1.2.0] - 2026-12-16
 

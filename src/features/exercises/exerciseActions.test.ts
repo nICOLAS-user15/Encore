@@ -135,6 +135,32 @@ describe('editing and deleting a custom exercise', () => {
     })
   })
 
+  it('secondary muscles: saved without the main one; none chosen = not classified', async () => {
+    const plain = await custom()
+    expect(plain.traits).toBeUndefined()
+
+    const input = { name: 'Remo', muscleGroup: 'back', equipment: 'machine' } as const
+    const created = await createCustomExercise(db, {
+      ...input,
+      secondaryMuscles: ['biceps', 'back'],
+    })
+    expect(created.traits).toMatchObject({
+      secondaryMuscles: ['biceps'],
+      doubleLoad: false,
+    })
+
+    // Another equipment: how the load counts follows it; the muscles stay.
+    await updateCustomExercise(db, created.id, { ...input, equipment: 'dumbbell' })
+    expect((await db.exercises.get(created.id))?.traits).toMatchObject({
+      secondaryMuscles: ['biceps'],
+      doubleLoad: true,
+    })
+
+    // Clearing the choice is an answer too.
+    await updateCustomExercise(db, created.id, { ...input, secondaryMuscles: [] })
+    expect((await db.exercises.get(created.id))?.traits?.secondaryMuscles).toEqual([])
+  })
+
   it('refuses a name another exercise has, but keeps its own', async () => {
     const exercise = await custom()
 

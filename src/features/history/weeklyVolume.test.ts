@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { MuscleGroup, SetEntry, Workout } from '../../db/types'
+import type { Exercise, MuscleGroup, SetEntry, Workout } from '../../db/types'
 import type { WorkoutSummary } from './historyQueries'
 import {
   startOfWeek,
   weeklySetsByMuscle,
-  weeklyVolumeByMuscle,
+  summarizeWeek,
   weekStartsBack,
 } from './weeklyVolume'
 
@@ -30,10 +30,30 @@ function summary(startedAt: number, sets: Array<Partial<SetEntry>>): WorkoutSumm
   }
 }
 
-const exercises = new Map<string, { muscleGroup: MuscleGroup }>([
-  ['bench', { muscleGroup: 'chest' }],
-  ['squat', { muscleGroup: 'quads' }],
-  ['pullup', { muscleGroup: 'back' }],
+type Counted = Pick<Exercise, 'muscleGroup' | 'equipment' | 'traits'>
+
+const exercise = (
+  muscleGroup: MuscleGroup,
+  secondaryMuscles: MuscleGroup[] = [],
+): Counted => ({
+  muscleGroup,
+  equipment: 'barbell',
+  traits: {
+    secondaryMuscles,
+    measure: 'reps',
+    loadType: 'external',
+    bodyweightShare: 0,
+    doubleLoad: false,
+  },
+})
+
+const exercises = new Map<string, Counted>([
+  ['bench', exercise('chest')],
+  ['squat', exercise('quads')],
+  ['pullup', exercise('back')],
+  ['dips', exercise('triceps', ['chest', 'shoulders'])],
+  // A user exercise never classified.
+  ['mine', { muscleGroup: 'calves', equipment: 'machine' }],
 ])
 
 describe('startOfWeek', () => {
@@ -45,10 +65,10 @@ describe('startOfWeek', () => {
   })
 })
 
-describe('weeklyVolumeByMuscle', () => {
-  it('sums this week per muscle group, most volume first', () => {
+describe('summarizeWeek', () => {
+  it('sums the volume and counts sets per muscle group, most sets first', () => {
     const monday = new Date(2026, 10, 16, 9).getTime()
-    const result = weeklyVolumeByMuscle(
+    const result = summarizeWeek(
       [
         summary(monday, [
           { exerciseId: 'bench', weightKg: 80, reps: 8 }, // 640
@@ -60,15 +80,42 @@ describe('weeklyVolumeByMuscle', () => {
       NOW,
     )
 
-    expect(result).toEqual([
-      { muscleGroup: 'chest', volumeKg: 1440, sets: 2 },
-      { muscleGroup: 'quads', volumeKg: 1000, sets: 1 },
+    expect(result).toEqual({
+      volumeKg: 2440,
+      muscles: [
+        { muscleGroup: 'chest', sets: 2 },
+        { muscleGroup: 'quads', sets: 1 },
+      ],
+    })
+  })
+
+  it('a set is one for the main muscle and half for each one that helps', () => {
+    const result = summarizeWeek(
+      [
+        summary(NOW, [
+          { exerciseId: 'bench' },
+          { exerciseId: 'dips' },
+          { exerciseId: 'dips' },
+          { exerciseId: 'dips' },
+          { exerciseId: 'mine' },
+          { exerciseId: 'gone' }, // not in the map: no muscle to give it to
+        ]),
+      ],
+      exercises,
+      NOW,
+    )
+
+    expect(result.muscles).toEqual([
+      { muscleGroup: 'triceps', sets: 3 },
+      { muscleGroup: 'chest', sets: 2.5 },
+      { muscleGroup: 'shoulders', sets: 1.5 },
+      { muscleGroup: 'calves', sets: 1 },
     ])
   })
 
   it('ignores last week, warm-up and pending sets; counts bodyweight sets', () => {
     const lastSunday = new Date(2026, 10, 15, 18).getTime()
-    const result = weeklyVolumeByMuscle(
+    const result = summarizeWeek(
       [
         summary(lastSunday, [{ exerciseId: 'bench', weightKg: 100, reps: 5 }]),
         summary(NOW, [
@@ -81,7 +128,10 @@ describe('weeklyVolumeByMuscle', () => {
       NOW,
     )
 
-    expect(result).toEqual([{ muscleGroup: 'back', volumeKg: 0, sets: 1 }])
+    expect(result).toEqual({
+      volumeKg: 0,
+      muscles: [{ muscleGroup: 'back', sets: 1 }],
+    })
   })
 })
 
@@ -110,6 +160,20 @@ describe('weeklySetsByMuscle', () => {
       muscleGroup: 'quads',
       sets: [0, 0, 0, 0, 0, 0, 0, 1],
     })
+  })
+
+  it('a muscle that only helps gets half sets', () => {
+    const trends = weeklySetsByMuscle(
+      [summary(weeksAgo(1), [{ exerciseId: 'dips' }])],
+      exercises,
+      NOW,
+    )
+
+    expect(trends.map((trend) => [trend.muscleGroup, trend.sets.at(-2)])).toEqual([
+      ['triceps', 1],
+      ['chest', 0.5],
+      ['shoulders', 0.5],
+    ])
   })
 
   it('the average uses the 4 full weeks before this one; most trained first', () => {

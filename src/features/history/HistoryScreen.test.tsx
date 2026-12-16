@@ -420,7 +420,7 @@ describe('sets per muscle over 8 weeks', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/historico/volume'))
     expect(
       await screen.findByRole('img', {
-        name: 'Peito: séries por semana, da mais antiga para esta: 0, 0, 0, 0, 0, 0, 0, 2',
+        name: 'Peito: séries por semana, da mais antiga para esta: 0; 0; 0; 0; 0; 0; 0; 2',
       }),
     ).toBeInTheDocument()
   })

@@ -1,10 +1,12 @@
 import type { EncoreDB } from '../../db/db'
+import { traitsOf } from '../../db/exerciseTraits'
 import { createRecord, isActive, softDelete, updateRecord } from '../../db/repository'
 import {
   LANGUAGES,
   type Equipment,
   type ID,
   type Exercise,
+  type ExerciseTraits,
   type MuscleGroup,
   type Routine,
 } from '../../db/types'
@@ -14,6 +16,38 @@ export type NewExerciseInput = {
   name: string
   muscleGroup: MuscleGroup
   equipment: Equipment
+  /** Muscles that help; each set counts half for them. Absent = keep the current ones. */
+  secondaryMuscles?: MuscleGroup[]
+}
+
+/**
+ * The traits to save with the form's answers. The rest of the traits is kept, except when
+ * the equipment changes: how the load counts comes from it (dumbbells are logged one by
+ * one, a barbell is not).
+ *
+ * With no secondary muscle chosen and nothing classified before, there is nothing to say:
+ * the exercise stays unclassified, and can still inherit from a library exercise of the
+ * same name that a later version brings (`refreshExerciseTraits`).
+ */
+function traitsFromInput(
+  input: NewExerciseInput,
+  current?: Exercise,
+): { traits?: ExerciseTraits } {
+  const secondaryMuscles = (
+    input.secondaryMuscles ??
+    current?.traits?.secondaryMuscles ??
+    []
+  ).filter((muscle) => muscle !== input.muscleGroup)
+  if (secondaryMuscles.length === 0 && !current?.traits) {
+    return {}
+  }
+  const base = traitsOf({
+    muscleGroup: input.muscleGroup,
+    equipment: input.equipment,
+    traits: current?.equipment === input.equipment ? current.traits : undefined,
+  })
+  const measure = current?.traits?.measure ?? base.measure
+  return { traits: { ...base, measure, secondaryMuscles } }
 }
 
 /** Trims and collapses spaces: "  supino   reto " → "supino reto". */
@@ -62,12 +96,13 @@ export async function createCustomExercise(
       muscleGroup: input.muscleGroup,
       equipment: input.equipment,
       isCustom: true,
+      ...traitsFromInput(input),
     })
   })
 }
 
 /**
- * Edits a user exercise (name, muscle group, equipment). The name again applies to both
+ * Edits a user exercise (name, muscles, equipment). The name again applies to both
  * languages. Refuses (`nameTaken`) a name that another active exercise already has, in
  * any language: two exercises with the same name could not be told apart in a picker.
  * Library exercises are not editable (`notCustom`): the seed sync recognizes them by name.
@@ -91,6 +126,7 @@ export async function updateCustomExercise(
       names: { pt: name, en: name },
       muscleGroup: input.muscleGroup,
       equipment: input.equipment,
+      ...traitsFromInput(input, exercise),
     })
     return 'saved'
   })

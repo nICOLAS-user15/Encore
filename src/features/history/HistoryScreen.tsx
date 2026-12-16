@@ -23,7 +23,7 @@ import {
 import { SummaryStats } from './SummaryStats'
 import { TrainingCalendar } from './TrainingCalendar'
 import { WeeklyVolumeCard } from './WeeklyVolumeCard'
-import { startOfWeek, weeklyVolumeByMuscle } from './weeklyVolume'
+import { startOfWeek, summarizeWeek } from './weeklyVolume'
 
 /** Workouts per page: about a month and a half of training. */
 const HISTORY_PAGE_SIZE = 20
@@ -80,9 +80,7 @@ export function HistoryScreen() {
           onOffsetChange={setCalendarOffset}
         />
         {exerciseMap && weekSummaries && (
-          <WeeklyVolumeCard
-            volumes={weeklyVolumeByMuscle(weekSummaries, exerciseMap, now)}
-          >
+          <WeeklyVolumeCard week={summarizeWeek(weekSummaries, exerciseMap, now)}>
             <NavRow to="/historico/volume">{t.history.trend.open}</NavRow>
           </WeeklyVolumeCard>
         )}
