@@ -1,10 +1,13 @@
 import {
   EQUIPMENT,
   LANGUAGES,
+  LOAD_TYPES,
   LOADED_EQUIPMENT,
+  MEASURES,
   MUSCLE_GROUPS,
   SETTINGS_ID,
   type BaseRecord,
+  type ExerciseTraits,
   type LoadedEquipment,
 } from '../../db/types'
 import { LEGACY_SPLIT_ID } from '../../db/migrations/v3'
@@ -195,6 +198,32 @@ function rir(value: unknown): { rir?: number | null } {
   return { rir: numIn(value, 0, 3, true) }
 }
 
+/** An exercise's optional traits: all of them or none. Missing stays missing. */
+function exerciseTraits(value: unknown): { traits?: ExerciseTraits } {
+  if (value === undefined) {
+    return {}
+  }
+  if (
+    !isRow(value) ||
+    !Array.isArray(value.secondaryMuscles) ||
+    value.secondaryMuscles.length > MUSCLE_GROUPS.length ||
+    typeof value.doubleLoad !== 'boolean'
+  ) {
+    return fail()
+  }
+  const muscles = value.secondaryMuscles.map((muscle) => oneOf(muscle, MUSCLE_GROUPS))
+  return {
+    traits: {
+      // A repeated muscle would count its half set twice.
+      secondaryMuscles: [...new Set(muscles)],
+      measure: oneOf(value.measure, MEASURES),
+      loadType: oneOf(value.loadType, LOAD_TYPES),
+      bodyweightShare: numIn(value.bodyweightShare, 0, 1),
+      doubleLoad: value.doubleLoad,
+    },
+  }
+}
+
 /** A split's optional week plan: 7 slots, each a routine id or null. Missing stays missing. */
 function schedule(value: unknown): { schedule?: Array<string | null> } {
   if (value === undefined) {
@@ -230,6 +259,7 @@ function sanitizers(row: Row): Record<BackupTableName, () => BaseRecord> {
         muscleGroup: oneOf(row.muscleGroup, MUSCLE_GROUPS),
         equipment: oneOf(row.equipment, EQUIPMENT),
         isCustom: row.isCustom === true,
+        ...exerciseTraits(row.traits),
       } as BaseRecord
     },
     splits: () =>

@@ -49,11 +49,14 @@ export function nextUpdatedAt(
 export const MUSCLE_GROUPS = [
   'chest',
   'back',
+  'traps',
   'shoulders',
   'biceps',
   'triceps',
+  'forearms',
   'quads',
   'hamstrings',
+  'adductors',
   'glutes',
   'calves',
   'core',
@@ -90,6 +93,38 @@ export type Language = (typeof LANGUAGES)[number]
 /** A text in each app language: `{ pt: 'Supino reto', en: 'Bench Press' }`. */
 export type Translated = Record<Language, string>
 
+/** What the second number of a set is: repetitions, or seconds held (a plank). */
+export const MEASURES = ['reps', 'time'] as const
+export type Measure = (typeof MEASURES)[number]
+
+/**
+ * What the load of a set means:
+ * - `external`: the weight moved (bar, dumbbells, machine);
+ * - `bodyweight`: the body plus the load logged (a belt); 0 = only the body;
+ * - `assisted`: the load logged HELPS (assisted pull-up machine): less is harder.
+ */
+export const LOAD_TYPES = ['external', 'bodyweight', 'assisted'] as const
+export type LoadType = (typeof LOAD_TYPES)[number]
+
+/** What the app needs to know about an exercise to count it right. */
+export type ExerciseTraits = {
+  /** Muscles that help (the main one is `Exercise.muscleGroup`): each set is half a set for them. */
+  secondaryMuscles: MuscleGroup[]
+  measure: Measure
+  loadType: LoadType
+  /**
+   * Share of the body weight that is lifted (0 to 1), for volume: a pull-up is 1, a push-up
+   * about 0.65. 0 = not counted (crunches: there is no honest number).
+   */
+  bodyweightShare: number
+  /**
+   * The load logged is half of what is moved: one dumbbell of two, one side of a
+   * plate-loaded machine, one arm or leg at a time. Only volume counts it twice; the load
+   * on screen, records and 1RM stay as logged.
+   */
+  doubleLoad: boolean
+}
+
 export type Exercise = BaseRecord & {
   /** Name in each language. Exercises created by the user repeat the same name in both. */
   names: Translated
@@ -97,6 +132,12 @@ export type Exercise = BaseRecord & {
   equipment: Equipment
   /** `true` = created by the user; `false` = came from the seed. */
   isCustom: boolean
+  /**
+   * Optional (no index, no migration): library exercises get it from the code at every
+   * launch (`syncSeedExercises`); a user exercise without it was never classified. Always
+   * read it with `traitsOf` (src/db/exerciseTraits.ts), which has the defaults.
+   */
+  traits?: ExerciseTraits
 }
 
 /**

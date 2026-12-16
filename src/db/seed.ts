@@ -1,9 +1,12 @@
 import type { EncoreDB } from './db'
 import { nameKey } from '../lib/text'
+import { LIBRARY_TRAITS } from './exerciseTraits'
+import { updateRecord } from './repository'
 import {
   LANGUAGES,
   type Equipment,
   type Exercise,
+  type ExerciseTraits,
   type MuscleGroup,
   type Translated,
 } from './types'
@@ -94,7 +97,7 @@ export const SEED_EXERCISES_LIBRARY: readonly SeedExercise[] = [
   { id: '81d1a72a-c0d7-44dc-91ec-42314377d551', names: { pt: 'Puxada na máquina', en: 'Machine Lat Pulldown' }, muscleGroup: 'back', equipment: 'machine' },
   { id: '635b5f61-d48d-46cc-b5ed-4e0435133558', names: { pt: 'Barra fixa supinada', en: 'Chin-up' }, muscleGroup: 'back', equipment: 'bodyweight' },
   { id: 'c90b3ea9-95d1-4c63-88e6-2e62c4fb1940', names: { pt: 'Hiperextensão lombar', en: 'Back Extensions' }, muscleGroup: 'back', equipment: 'bodyweight' },
-  { id: '725dd439-48ff-4494-8fd3-70b2e78c5af2', names: { pt: 'Encolhimento com halteres', en: 'Dumbbell Shrug' }, muscleGroup: 'back', equipment: 'dumbbell' },
+  { id: '725dd439-48ff-4494-8fd3-70b2e78c5af2', names: { pt: 'Encolhimento com halteres', en: 'Dumbbell Shrug' }, muscleGroup: 'traps', equipment: 'dumbbell' },
   { id: 'dfc943fb-242e-4896-9e4c-8bc48cca7dd0', names: { pt: 'Desenvolvimento com halteres', en: 'Dumbbell Shoulder Press' }, muscleGroup: 'shoulders', equipment: 'dumbbell' },
   { id: 'f2d4f167-0b44-4d10-9814-32ab5c199aed', names: { pt: 'Desenvolvimento na máquina', en: 'Shoulder Press Machine' }, muscleGroup: 'shoulders', equipment: 'machine' },
   { id: 'b3980f42-16cb-49c1-835e-f7ebabb55488', names: { pt: 'Desenvolvimento Arnold', en: 'Arnold Press' }, muscleGroup: 'shoulders', equipment: 'dumbbell' },
@@ -128,7 +131,7 @@ export const SEED_EXERCISES_LIBRARY: readonly SeedExercise[] = [
   { id: 'e2693e30-d085-4e83-b108-248ea6b4bbe7', names: { pt: 'Agachamento búlgaro', en: 'Bulgarian Split Squat' }, muscleGroup: 'quads', equipment: 'dumbbell' },
   { id: 'e03ea205-bedb-4b85-8659-19f81c528fd6', names: { pt: 'Afundo com halteres', en: 'Dumbbell Lunges' }, muscleGroup: 'quads', equipment: 'dumbbell' },
   { id: 'eb658e68-5211-4b37-9ca9-375fb1e04c45', names: { pt: 'Agachamento goblet', en: 'Goblet Squat' }, muscleGroup: 'quads', equipment: 'kettlebell' },
-  { id: 'd23b61e8-70b3-44c7-a268-e471a0950897', names: { pt: 'Cadeira adutora', en: 'Hip Adduction Machine' }, muscleGroup: 'quads', equipment: 'machine' },
+  { id: 'd23b61e8-70b3-44c7-a268-e471a0950897', names: { pt: 'Cadeira adutora', en: 'Hip Adduction Machine' }, muscleGroup: 'adductors', equipment: 'machine' },
   { id: 'c908bf0c-8e2e-49f1-a9db-3601e9407f81', names: { pt: 'Levantamento terra romeno', en: 'Romanian Deadlift' }, muscleGroup: 'hamstrings', equipment: 'barbell' },
   { id: '4060d00f-c826-4fd1-bfca-7220f4fef219', names: { pt: 'Terra romeno com halteres', en: 'RDL (dumbbells)' }, muscleGroup: 'hamstrings', equipment: 'dumbbell' },
   { id: 'e2d12654-e5db-4aea-b3d1-d005e806d4b4', names: { pt: 'Cadeira flexora', en: 'Seated Leg Curl' }, muscleGroup: 'hamstrings', equipment: 'machine' },
@@ -153,13 +156,22 @@ export const SEED_EXERCISES_LIBRARY: readonly SeedExercise[] = [
   { id: '649466c2-d9e3-4843-90c2-5733d3b75b08', names: { pt: 'Prancha lateral', en: 'Side Plank' }, muscleGroup: 'core', equipment: 'bodyweight' },
   { id: '9df71f4e-6b3c-4533-aa56-52572e50c742', names: { pt: 'Roda abdominal', en: 'Ab Wheel Rollout' }, muscleGroup: 'core', equipment: 'bodyweight' },
   { id: '98165759-8661-4be9-b306-730762adbce6', names: { pt: 'Pallof press', en: 'Pallof Press' }, muscleGroup: 'core', equipment: 'cable' },
+  { id: '1000d692-94d1-442d-82e0-866635900983', names: { pt: 'Rosca de punho com barra', en: 'Barbell Wrist Curl' }, muscleGroup: 'forearms', equipment: 'barbell' },
+  { id: '3300825f-f810-4f51-b6d4-d5279ae420b6', names: { pt: 'Rosca de punho inversa com barra', en: 'Reverse Barbell Wrist Curl' }, muscleGroup: 'forearms', equipment: 'barbell' },
+  { id: '6307ee40-d08f-4567-bfc3-ddda628f0c85', names: { pt: 'Rosca inversa com barra', en: 'Reverse Barbell Curl' }, muscleGroup: 'forearms', equipment: 'barbell' },
 ]
 
-/** All initial exercises: the original list + the extended library. */
-export const SEED_EXERCISES: readonly SeedExercise[] = [
+/** An exercise of the library as it goes to the database. */
+export type LibraryExercise = SeedExercise & { traits: ExerciseTraits }
+
+/**
+ * All initial exercises: the original list + the extended library, with their traits
+ * (kept apart in exerciseTraits.ts, because the original list is frozen).
+ */
+export const SEED_EXERCISES: readonly LibraryExercise[] = [
   ...SEED_EXERCISES_V1,
   ...SEED_EXERCISES_LIBRARY,
-]
+].map((seed) => ({ ...seed, traits: LIBRARY_TRAITS[seed.id] }))
 
 /**
  * Adds to the database the seed exercises that are still missing. Runs every time the app opens.
@@ -174,10 +186,13 @@ export const SEED_EXERCISES: readonly SeedExercise[] = [
  * - runs in a write transaction: two simultaneous calls (e.g. React
  *   StrictMode) cannot insert twice.
  *
+ * Then `refreshExerciseTraits` brings the exercises already here up to date.
+ *
  * Returns how many exercises were inserted.
  */
 export async function syncSeedExercises(db: EncoreDB): Promise<number> {
   return db.transaction('rw', db.exercises, async () => {
+    await refreshExerciseTraits(db)
     const existing = await db.exercises.toArray()
     const ids = new Set(existing.map((exercise) => exercise.id))
     const names = new Set(
@@ -209,3 +224,56 @@ export async function syncSeedExercises(db: EncoreDB): Promise<number> {
     return exercises.length
   })
 }
+
+/**
+ * Gives the exercises already in the database what the code knows about them. Runs at every
+ * launch and after a backup import (an old file brings exercises without traits):
+ * - a library exercise follows the code (muscle group, equipment, traits). Nobody can edit
+ *   it, so nothing is lost; like the rest of the seed it keeps `updatedAt` and is never
+ *   marked `unsynced` (the exception to "writes only through repository.ts");
+ * - an exercise that was never classified and has the NAME of a library one (created before
+ *   the library had it, or by the old sample program) inherits its muscle group and traits.
+ *   One already classified is the user's choice and is left alone.
+ *
+ * Returns how many exercises changed.
+ */
+export async function refreshExerciseTraits(db: EncoreDB): Promise<number> {
+  return db.transaction('rw', db.exercises, async () => {
+    let changed = 0
+    for (const exercise of await db.exercises.toArray()) {
+      const library = exercise.isCustom ? undefined : libraryById.get(exercise.id)
+      if (library) {
+        const { muscleGroup, equipment, traits } = library
+        const current = [exercise.muscleGroup, exercise.equipment, exercise.traits]
+        if (
+          JSON.stringify(current) !== JSON.stringify([muscleGroup, equipment, traits])
+        ) {
+          await db.exercises.put({ ...exercise, muscleGroup, equipment, traits })
+          changed++
+        }
+        continue
+      }
+      if (exercise.traits) {
+        continue
+      }
+      const twin = LANGUAGES.map((lang) =>
+        libraryByName.get(nameKey(exercise.names[lang])),
+      ).find((match) => match !== undefined)
+      if (twin) {
+        await updateRecord(db.exercises, exercise.id, {
+          muscleGroup: twin.muscleGroup,
+          traits: twin.traits,
+        })
+        changed++
+      }
+    }
+    return changed
+  })
+}
+
+const libraryById = new Map(SEED_EXERCISES.map((seed) => [seed.id, seed]))
+const libraryByName = new Map(
+  SEED_EXERCISES.flatMap((seed) =>
+    LANGUAGES.map((lang) => [nameKey(seed.names[lang]), seed] as const),
+  ),
+)

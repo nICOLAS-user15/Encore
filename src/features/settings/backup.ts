@@ -5,6 +5,7 @@ import {
   legacySplitName,
   legacySplitRecord,
 } from '../../db/migrations/v3'
+import { refreshExerciseTraits } from '../../db/seed'
 import type { BaseRecord, ID, Language, RoutineExercise, SetEntry } from '../../db/types'
 import { nameKey } from '../../lib/text'
 import { BACKUP_TABLES, repairRow, sanitizeRow } from './backupSchema'
@@ -390,6 +391,8 @@ export async function importBackup(db: EncoreDB, backup: Backup): Promise<Import
       })
       await table.bulkPut(markUnsynced(name, toWrite))
     }
+    // A file from before the traits existed brings exercises without them.
+    await refreshExerciseTraits(db)
   })
   return result
 }
@@ -449,6 +452,7 @@ export async function replaceWithBackup(db: EncoreDB, backup: Backup): Promise<n
       await table.clear()
       await table.bulkPut(markUnsynced(name, rows[name]))
     }
+    await refreshExerciseTraits(db)
   })
   return countFinishedWorkouts(rows.workouts)
 }

@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **New muscle groups:** forearms, adductors and traps. The hip adduction machine and the shrug moved to their own groups, and the library has three forearm exercises.
+
 ## [1.2.0] - 2026-12-16
 
 The first step towards version 2: the defects found in the review of v1.
