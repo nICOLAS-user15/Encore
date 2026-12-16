@@ -138,13 +138,17 @@ export const LIBRARY_TRAITS: Readonly<Record<string, ExerciseTraits>> = {
 }
 
 /**
- * The traits of an exercise, with defaults for a user exercise never classified: only the
+ * The traits of an exercise (`undefined` = not found: plain load × reps), with defaults for
+ * a user exercise never classified: only the
  * main muscle, repetitions, and what the equipment says (dumbbells are logged one by one;
  * body weight is not added to the volume until someone says how much of it is lifted).
  */
 export function traitsOf(
-  exercise: Pick<Exercise, 'muscleGroup' | 'equipment' | 'traits'>,
+  exercise: Pick<Exercise, 'muscleGroup' | 'equipment' | 'traits'> | undefined,
 ): ExerciseTraits {
+  if (!exercise) {
+    return traits([])
+  }
   if (!exercise.traits) {
     return traits([], {
       loadType: exercise.equipment === 'bodyweight' ? 'bodyweight' : 'external',

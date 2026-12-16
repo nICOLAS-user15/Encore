@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useLocation, useNavigate } from 'react-router'
 import { db } from '../../db/db'
+import { traitsOf } from '../../db/exerciseTraits'
 import { useI18n } from '../../i18n/context'
 import { useExerciseMap } from '../exercises/useExerciseMap'
 import { plateSetupFor } from '../settings/settingsRepository'
@@ -50,7 +51,7 @@ export function RestNext() {
     number == null
       ? t.workout.warmup.toLowerCase()
       : t.workout.rest.setOf(number, working),
-    format.set(next.weightKg, next.reps),
+    format.set(next.weightKg, next.reps, traitsOf(exercise)),
   ]
   const plates = exercise ? plateSetupFor(settings, exercise.equipment) : null
   const load = plates ? platesPerSide(next.weightKg, plates.barKg, plates.platesKg) : null

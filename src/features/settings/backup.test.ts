@@ -921,3 +921,22 @@ describe('backup: the unsynced mark stays on the device', () => {
     expect(parseBackup(JSON.stringify(old)).tables.workouts).toHaveLength(1)
   })
 })
+
+describe('ranges of timed exercises', () => {
+  it('a routine range in seconds (up to 600) goes through a backup; more is refused', async () => {
+    const phone = newDatabase()
+    await importTestProgram(phone)
+    const [item] = await phone.routineExercises.toArray()
+    await phone.routineExercises.update(item.id, {
+      targetRepsMin: 300,
+      targetRepsMax: 600,
+    })
+    const text = JSON.stringify(await exportBackup(phone))
+
+    const row = parseBackup(text).tables.routineExercises.find(({ id }) => id === item.id)
+    expect(row).toMatchObject({ targetRepsMin: 300, targetRepsMax: 600 })
+    expect(() =>
+      parseBackup(text.replace('"targetRepsMax":600', '"targetRepsMax":601')),
+    ).toThrow()
+  })
+})

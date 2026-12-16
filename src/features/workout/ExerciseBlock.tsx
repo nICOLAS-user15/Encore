@@ -1,7 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { db } from '../../db/db'
-import type { ID, RoutineExercise, SetEntry, Timestamp } from '../../db/types'
+import type {
+  ExerciseTraits,
+  ID,
+  RoutineExercise,
+  SetEntry,
+  Timestamp,
+} from '../../db/types'
 import { useI18n } from '../../i18n/context'
 import type { Messages } from '../../i18n/pt'
 import { Button } from '../../ui/Button'
@@ -13,6 +19,7 @@ import { useSingleFlight } from '../../ui/useSingleFlight'
 import { getExerciseBest } from '../records/recordsQueries'
 import { recordSetIds } from '../records/recordsStats'
 import {
+  EFFORT_STEP,
   isPlanApplied,
   isSuggestionSurpassed,
   pendingPlannedSets,
@@ -40,6 +47,8 @@ type ExerciseBlockProps = {
   routineId: ID | null
   exerciseId: ID
   name: string
+  /** What the numbers of a set mean in this exercise. */
+  traits: ExerciseTraits
   sets: SetEntry[]
   /** Routine target for this exercise (absent in a free workout). */
   target?: RoutineExercise
@@ -84,12 +93,18 @@ function usePlateauDismissal(workoutId: ID, exerciseId: ID): [boolean, () => voi
 }
 
 /** The words after "Sugestão ·" for each kind of suggestion. */
-function suggestionLabel(kind: LoadSuggestion['kind'], t: Messages): string {
+function suggestionLabel(
+  kind: LoadSuggestion['kind'],
+  timed: boolean,
+  t: Messages,
+): string {
   switch (kind) {
     case 'increase':
       return t.workout.suggestion.increase
     case 'reps':
-      return t.workout.suggestion.moreReps
+      return timed
+        ? t.workout.suggestion.moreTime(EFFORT_STEP.time)
+        : t.workout.suggestion.moreReps
     case 'decrease':
       return t.workout.suggestion.decrease
     case 'resume':
@@ -104,6 +119,7 @@ export function ExerciseBlock({
   routineId,
   exerciseId,
   name,
+  traits,
   sets,
   target,
   note: todayNote,
@@ -118,6 +134,8 @@ export function ExerciseBlock({
   const [menuOpen, setMenuOpen] = useState(false)
   const [noteOpen, setNoteOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const timed = traits.measure === 'time'
+  const effortStep = EFFORT_STEP[traits.measure]
   const run = useAction()
   // "+ Série" creates a row: a double tap must not create two.
   const once = useSingleFlight()
@@ -150,10 +168,10 @@ export function ExerciseBlock({
   let previous: string | null = null
   // When every set already shows its own "Última:", the card line would only repeat it.
   if (last && previousById.size < sets.filter((set) => set.type !== 'warmup').length) {
-    previous = t.workout.lastTime(format.setsSummary(last.sets))
+    previous = t.workout.lastTime(format.setsSummary(last.sets, traits))
   } else if (last === null && target && target.referenceWeightKg !== null) {
     previous = t.workout.reference(
-      format.reference(target.referenceWeightKg, target.referenceReps),
+      format.reference(target.referenceWeightKg, target.referenceReps, traits),
     )
   }
 
@@ -172,6 +190,7 @@ export function ExerciseBlock({
           { min: target.targetRepsMin, max: target.targetRepsMax },
           progressionStepKg,
           target.targetSets,
+          effortStep,
         )
       : null
 
@@ -186,7 +205,7 @@ export function ExerciseBlock({
     shown = { label: t.workout.plateau.deload, ...plateau }
   } else if (suggestion) {
     shown = {
-      label: `${t.workout.suggestion.label} · ${suggestionLabel(suggestion.kind, t)}`,
+      label: `${t.workout.suggestion.label} · ${suggestionLabel(suggestion.kind, timed, t)}`,
       ...suggestion,
     }
   }
@@ -204,6 +223,7 @@ export function ExerciseBlock({
           progressionStepKg === null && shown.weightKg === 0
             ? null
             : target.targetRepsMax,
+          effortStep,
         )
       : []
 
@@ -230,6 +250,7 @@ export function ExerciseBlock({
                   target.targetSets,
                   target.targetRepsMin,
                   target.targetRepsMax,
+                  traits,
                 )}
               </span>
             )}
@@ -290,7 +311,7 @@ export function ExerciseBlock({
               {shown.label}
             </span>
             <span className="font-display text-xl font-bold tabular-nums">
-              {format.set(shown.weightKg, shown.reps)}
+              {format.set(shown.weightKg, shown.reps, traits)}
             </span>
           </p>
           {/* With no pending sets there is nothing to apply: shows nothing on the right. */}
@@ -317,6 +338,7 @@ export function ExerciseBlock({
             set={set}
             label={numbers[index] ?? t.workout.warmupShort}
             exerciseName={name}
+            traits={traits}
             isNext={set.id === nextSetId}
             isRecord={recordIds.has(set.id)}
             previous={previousById.get(set.id)}
@@ -358,25 +380,28 @@ export function ExerciseBlock({
           >
             {todayNote ? t.workout.note.edit : t.workout.note.add}
           </Button>
-          <Button
-            fullWidth
-            onClick={() => {
-              setMenuOpen(false)
-              void once(() =>
-                run(() =>
-                  addSet(
-                    db,
-                    workoutId,
-                    exerciseId,
-                    'warmup',
-                    progressionStepKg ?? undefined,
+          {/* The warm-up is a lighter set of reps: it means nothing in a timed exercise. */}
+          {!timed && (
+            <Button
+              fullWidth
+              onClick={() => {
+                setMenuOpen(false)
+                void once(() =>
+                  run(() =>
+                    addSet(
+                      db,
+                      workoutId,
+                      exerciseId,
+                      'warmup',
+                      progressionStepKg ?? undefined,
+                    ),
                   ),
-                ),
-              )
-            }}
-          >
-            {t.workout.addWarmup}
-          </Button>
+                )
+              }}
+            >
+              {t.workout.addWarmup}
+            </Button>
+          )}
           {/* Only while there is something left to do: done sets stay with this exercise. */}
           {pending.length > 0 && (
             <Button
@@ -407,6 +432,7 @@ export function ExerciseBlock({
         exerciseId={exerciseId}
         workoutId={workoutId}
         name={name}
+        traits={traits}
         onClose={() => setHistoryOpen(false)}
       />
 

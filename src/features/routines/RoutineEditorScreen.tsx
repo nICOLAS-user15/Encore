@@ -8,6 +8,7 @@ import {
   useSearchParams,
 } from 'react-router'
 import { db } from '../../db/db'
+import { traitsOf } from '../../db/exerciseTraits'
 import type { Exercise, ID, Split } from '../../db/types'
 import { useI18n } from '../../i18n/context'
 import { MAX_NAME_LENGTH, MAX_NOTES_LENGTH } from '../../lib/text'
@@ -201,7 +202,7 @@ function RoutineEditorForm({
   function handlePick(exercise: Exercise) {
     setDraft((current) => ({
       ...current,
-      items: [...current.items, newDraftItem(exercise.id)],
+      items: [...current.items, newDraftItem(exercise.id, traitsOf(exercise).measure)],
     }))
     setPickerOpen(false)
   }
@@ -279,11 +280,21 @@ function RoutineEditorForm({
             <ol className="mb-3 flex flex-col gap-2">
               {draft.items.map((item, index) => {
                 const name = nameOf(item.exerciseId)
+                const traits = traitsOf(exerciseMap?.get(item.exerciseId))
                 const details = [
-                  format.target(item.targetSets, item.targetRepsMin, item.targetRepsMax),
+                  format.target(
+                    item.targetSets,
+                    item.targetRepsMin,
+                    item.targetRepsMax,
+                    traits,
+                  ),
                   item.referenceWeightKg !== null
                     ? t.routines.reference(
-                        format.reference(item.referenceWeightKg, item.referenceReps),
+                        format.reference(
+                          item.referenceWeightKg,
+                          item.referenceReps,
+                          traits,
+                        ),
                       )
                     : null,
                 ].filter(Boolean)
@@ -381,6 +392,7 @@ function RoutineEditorForm({
       <RoutineItemSheet
         item={editingItem}
         exerciseName={editingItem ? nameOf(editingItem.exerciseId) : ''}
+        measure={traitsOf(exerciseMap?.get(editingItem?.exerciseId ?? '')).measure}
         onChange={(changes, keepRange) =>
           editingKey !== null &&
           change({ items: updateDraftItem(draft.items, editingKey, changes, keepRange) })

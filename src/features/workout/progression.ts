@@ -1,4 +1,4 @@
-import type { ID, SetEntry } from '../../db/types'
+import type { ID, Measure, SetEntry } from '../../db/types'
 
 /*
  * Double progression: the classic method for training with a rep range
@@ -16,7 +16,9 @@ import type { ID, SetEntry } from '../../db/types'
  *   lower the load one step (a tired last set is normal, and lowers nothing);
  * - right after a ONE-session deload, the suggestion goes back to the load from before it
  *   (never after the "lower one step" above, and never once the lighter load is kept);
- * - bodyweight with added load (vest, belt) progresses like any load (2.5 kg steps).
+ * - bodyweight with added load (vest, belt) progresses like any load (2.5 kg steps);
+ * - a timed exercise (a plank) follows the same rules with seconds in the place of reps, 5
+ *   at a time: one more second is not a goal anyone can aim for.
  *
  * Pure functions: the screen decides what to show, and the tests cover each case.
  */
@@ -32,6 +34,9 @@ export type LoadSuggestion = {
 }
 
 export type RepRange = { min: number; max: number }
+
+/** The smallest progress worth asking for: one rep, or five seconds. */
+export const EFFORT_STEP: Record<Measure, number> = { reps: 1, time: 5 }
 
 type SetLike = Pick<SetEntry, 'type' | 'weightKg' | 'reps'>
 
@@ -79,6 +84,7 @@ export function topOf(sets: SetLike[]): {
  * @param targetSets planned sets: the load only goes up when at least this many sets
  *   were done at the top load (a session cut short, or a set where the load had to
  *   drop, is not "all sets at the top")
+ * @param effortStep how much "a bit more" is: 1 rep, or 5 seconds (`EFFORT_STEP`)
  * @returns `null` if there is no basis (no planned set from last time)
  */
 export function suggestNextLoad(
@@ -86,6 +92,7 @@ export function suggestNextLoad(
   range: RepRange,
   stepKg: number | null,
   targetSets = 1,
+  effortStep = EFFORT_STEP.reps,
 ): LoadSuggestion | null {
   // Only the planned sets: the "encore" is extra and does not drive progression.
   const top = topOf(lastSets)
@@ -94,7 +101,7 @@ export function suggestNextLoad(
   }
 
   if (stepKg === null && top.weightKg === 0) {
-    return { kind: 'reps', weightKg: 0, reps: top.fewestReps + 1 }
+    return { kind: 'reps', weightKg: 0, reps: top.fewestReps + effortStep }
   }
   const step = stepKg ?? ADDED_LOAD_STEP_KG
   if (top.fewestReps >= range.max && top.sets >= targetSets) {
@@ -103,7 +110,7 @@ export function suggestNextLoad(
   return {
     kind: 'reps',
     weightKg: top.weightKg,
-    reps: Math.min(top.fewestReps + 1, range.max),
+    reps: Math.min(top.fewestReps + effortStep, range.max),
   }
 }
 
@@ -127,6 +134,7 @@ export function suggestLoad(
   range: RepRange,
   stepKg: number | null,
   targetSets = 1,
+  effortStep = EFFORT_STEP.reps,
 ): LoadSuggestion | null {
   const tops = sessions.map(topOf)
   const last = tops.at(-1)
@@ -167,7 +175,7 @@ export function suggestLoad(
     last.plannedSets >= targetSets
   const topSetsNeeded = sameShape ? Math.min(targetSets, last.sets) : targetSets
 
-  return suggestNextLoad(sessions.at(-1) ?? [], range, stepKg, topSetsNeeded)
+  return suggestNextLoad(sessions.at(-1) ?? [], range, stepKg, topSetsNeeded, effortStep)
 }
 
 /** Planned sets not yet done: these are the ones "Aplicar" changes. */
@@ -198,6 +206,7 @@ export function planSuggestion<T extends SetLike & Pick<SetEntry, 'id' | 'comple
   lastSets: SetLike[],
   suggestion: Pick<LoadSuggestion, 'weightKg' | 'reps'> & { kind: string },
   repCeiling: number | null,
+  effortStep = EFFORT_STEP.reps,
 ): PlannedValues[] {
   const lastPlanned = lastSets.filter((set) => set.type === 'normal')
   const lastTop = topOf(lastSets)?.weightKg ?? 0
@@ -215,7 +224,7 @@ export function planSuggestion<T extends SetLike & Pick<SetEntry, 'id' | 'comple
       } else if (counterpart.weightKg < lastTop) {
         plan.push({ id: set.id, weightKg: set.weightKg, reps: set.reps })
       } else if (suggestion.kind === 'reps') {
-        const reps = counterpart.reps + 1
+        const reps = counterpart.reps + effortStep
         plan.push({
           id: set.id,
           weightKg: suggestion.weightKg,

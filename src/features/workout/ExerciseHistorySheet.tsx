@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/db'
-import type { ID } from '../../db/types'
+import type { ExerciseTraits, ID } from '../../db/types'
 import { useI18n } from '../../i18n/context'
 import { NavRow } from '../../ui/NavRow'
 import { Sheet } from '../../ui/Sheet'
@@ -13,6 +13,7 @@ type ExerciseHistorySheetProps = {
   /** The workout in progress (left out of the history). */
   workoutId: ID
   name: string
+  traits: ExerciseTraits
   onClose: () => void
 }
 
@@ -26,12 +27,15 @@ export function ExerciseHistorySheet({
   exerciseId,
   workoutId,
   name,
+  traits,
   onClose,
 }: ExerciseHistorySheetProps) {
   const { t } = useI18n()
   return (
     <Sheet open={open} title={name} onClose={onClose}>
-      {open && <HistoryList exerciseId={exerciseId} workoutId={workoutId} />}
+      {open && (
+        <HistoryList exerciseId={exerciseId} workoutId={workoutId} traits={traits} />
+      )}
       <NavRow to={`/exercicios/${exerciseId}`} className="mt-4">
         {t.workout.history.progress}
       </NavRow>
@@ -39,7 +43,11 @@ export function ExerciseHistorySheet({
   )
 }
 
-function HistoryList({ exerciseId, workoutId }: { exerciseId: ID; workoutId: ID }) {
+function HistoryList({
+  exerciseId,
+  workoutId,
+  traits,
+}: Pick<ExerciseHistorySheetProps, 'exerciseId' | 'workoutId' | 'traits'>) {
   const { t, format } = useI18n()
   const entries = useLiveQuery(
     () => listExerciseHistory(db, exerciseId, workoutId),
@@ -66,7 +74,7 @@ function HistoryList({ exerciseId, workoutId }: { exerciseId: ID; workoutId: ID 
             {entry.sets
               .map(
                 (set) =>
-                  format.set(set.weightKg, set.reps) +
+                  format.set(set.weightKg, set.reps, traits) +
                   (set.rir == null ? '' : ` · ${t.workout.rir.value(set.rir)}`),
               )
               .join(', ')}

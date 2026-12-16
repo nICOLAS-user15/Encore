@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import {
   EQUIPMENT,
+  MEASURES,
   MUSCLE_GROUPS,
   type Equipment,
+  type Measure,
   type MuscleGroup,
 } from '../../db/types'
 import { useI18n } from '../../i18n/context'
@@ -19,6 +21,7 @@ type NewExerciseFormProps = {
   initialMuscleGroup?: MuscleGroup
   initialEquipment?: Equipment
   initialSecondary?: MuscleGroup[]
+  initialMeasure?: Measure
   /** Main button text (default "Criar e adicionar"). */
   submitLabel?: string
   /** Shown above the buttons, e.g. "name already in use". */
@@ -39,6 +42,7 @@ export function NewExerciseForm({
   initialMuscleGroup,
   initialEquipment,
   initialSecondary = [],
+  initialMeasure = 'reps',
   submitLabel,
   error = null,
   onCreate,
@@ -49,6 +53,7 @@ export function NewExerciseForm({
   const [group, setGroup] = useState<MuscleGroup | null>(initialMuscleGroup ?? null)
   const [equipment, setEquipment] = useState<Equipment | null>(initialEquipment ?? null)
   const [secondary, setSecondary] = useState<MuscleGroup[]>(initialSecondary)
+  const [measure, setMeasure] = useState<Measure>(initialMeasure)
   const ready = name.trim() !== '' && group !== null && equipment !== null
 
   return (
@@ -88,6 +93,23 @@ export function NewExerciseForm({
             </Choice>
           ))}
         </div>
+      </fieldset>
+
+      {/* This one HAS a default: nearly every exercise is counted in reps. */}
+      <fieldset>
+        <legend className="mb-2 text-xs font-semibold tracking-widest text-muted uppercase">
+          {t.exercises.measureLabel}
+        </legend>
+        <div className="flex flex-wrap gap-2">
+          {MEASURES.map((item) => (
+            <Choice key={item} active={measure === item} onClick={() => setMeasure(item)}>
+              {t.exercises.measures[item]}
+            </Choice>
+          ))}
+        </div>
+        {submitLabel !== undefined && measure !== initialMeasure && (
+          <p className="mt-2 text-sm text-muted">{t.exercises.measureChangeHint}</p>
+        )}
       </fieldset>
 
       {/* Last and only after the main muscle: the same names twice would be confusing, and
@@ -139,6 +161,7 @@ export function NewExerciseForm({
                 muscleGroup: group,
                 equipment,
                 secondaryMuscles: secondary,
+                measure,
               })
             }
           }}

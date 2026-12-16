@@ -1,4 +1,4 @@
-import type { Language } from '../db/types'
+import type { ExerciseTraits, Language } from '../db/types'
 
 /*
  * Simple number formatting for the screen, in each language's standard
@@ -19,23 +19,48 @@ export function formatDecimal(value: number, language: Language = 'pt'): string 
   return language === 'pt' ? text.replace('.', ',') : text
 }
 
+/**
+ * What decides how a set reads. In a timed exercise the `reps` of a set are SECONDS, and a
+ * load of 0 is not worth saying ("45 s", not "0 kg × 45 s").
+ */
+export type SetStyle = Pick<ExerciseTraits, 'measure'>
+const REPS: SetStyle = { measure: 'reps' }
+
+/** " s" after the number in a timed exercise; nothing after repetitions. */
+function unitOf(style: SetStyle): string {
+  return style.measure === 'time' ? ' s' : ''
+}
+
+/** The load part of a set ("25 kg × "), or nothing in a timed exercise without load. */
+function loadPrefix(weightKg: number, language: Language, style: SetStyle): string {
+  return style.measure === 'time' && weightKg === 0
+    ? ''
+    : `${formatDecimal(weightKg, language)} kg × `
+}
+
 /** Rep range: (6, 10) -> "6–10" | (8, 8) -> "8" */
 export function formatRepRange(min: number, max: number): string {
   return min === max ? String(min) : `${min}–${max}`
 }
 
-/** Target of a routine: (3, 6, 10) -> "3 × 6–10" */
-export function formatTarget(sets: number, repsMin: number, repsMax: number): string {
-  return `${sets} × ${formatRepRange(repsMin, repsMax)}`
+/** Target of a routine: (3, 6, 10) -> "3 × 6–10"; timed: "3 × 30–60 s" */
+export function formatTarget(
+  sets: number,
+  repsMin: number,
+  repsMax: number,
+  style: SetStyle = REPS,
+): string {
+  return `${sets} × ${formatRepRange(repsMin, repsMax)}${unitOf(style)}`
 }
 
-/** A set: (25, 8) -> "25 kg × 8" */
+/** A set: (25, 8) -> "25 kg × 8"; timed: "45 s", or "10 kg × 45 s" with added load */
 export function formatSet(
   weightKg: number,
   reps: number,
   language: Language = 'pt',
+  style: SetStyle = REPS,
 ): string {
-  return `${formatDecimal(weightKg, language)} kg × ${reps}`
+  return `${loadPrefix(weightKg, language, style)}${reps}${unitOf(style)}`
 }
 
 /** Reference of a routine: (25, 8) -> "25 kg × 8" | (15, null) -> "15 kg" */
@@ -43,10 +68,11 @@ export function formatReference(
   weightKg: number,
   reps: number | null,
   language: Language = 'pt',
+  style: SetStyle = REPS,
 ): string {
   return reps === null
     ? `${formatDecimal(weightKg, language)} kg`
-    : formatSet(weightKg, reps, language)
+    : formatSet(weightKg, reps, language, style)
 }
 
 /**
@@ -56,6 +82,7 @@ export function formatReference(
 export function formatSetsSummary(
   sets: Array<{ weightKg: number; reps: number }>,
   language: Language = 'pt',
+  style: SetStyle = REPS,
 ): string {
   if (sets.length === 0) {
     return ''
@@ -63,9 +90,9 @@ export function formatSetsSummary(
   const sameWeight = sets.every((set) => set.weightKg === sets[0].weightKg)
   if (sameWeight) {
     const reps = sets.map((set) => set.reps).join(', ')
-    return `${formatDecimal(sets[0].weightKg, language)} kg × ${reps}`
+    return `${loadPrefix(sets[0].weightKg, language, style)}${reps}${unitOf(style)}`
   }
-  return sets.map((set) => formatSet(set.weightKg, set.reps, language)).join(' · ')
+  return sets.map((set) => formatSet(set.weightKg, set.reps, language, style)).join(' · ')
 }
 
 /** Volume rounded with a thousands separator: pt "12.341 kg" | en "12,341 kg" */

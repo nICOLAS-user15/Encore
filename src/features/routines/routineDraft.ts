@@ -1,4 +1,4 @@
-import type { ID, Routine, RoutineExercise } from '../../db/types'
+import type { ID, Measure, Routine, RoutineExercise } from '../../db/types'
 
 /*
  * Draft of a routine: what the user is editing on screen BEFORE tapping
@@ -36,6 +36,12 @@ export type RoutineDraft = {
 
 /** Default target for an exercise just added to a routine. */
 export const DEFAULT_TARGET = { targetSets: 3, targetRepsMin: 8, targetRepsMax: 12 }
+/** The same for a timed exercise: 3 × 30–60 seconds. */
+export const DEFAULT_TIMED_TARGET = {
+  targetSets: 3,
+  targetRepsMin: 30,
+  targetRepsMax: 60,
+}
 
 /** Draft of a new routine: empty, at the end of the split. */
 export function blankDraft(splitId: ID, routinesInSplit: number): RoutineDraft {
@@ -70,12 +76,12 @@ export function draftFromRoutine(
   }
 }
 
-/** A new exercise in the draft, with the default target (3 × 8–12). */
-export function newDraftItem(exerciseId: ID): DraftItem {
+/** A new exercise in the draft, with the default target of its measure. */
+export function newDraftItem(exerciseId: ID, measure: Measure = 'reps'): DraftItem {
   return {
     key: crypto.randomUUID(),
     exerciseId,
-    ...DEFAULT_TARGET,
+    ...(measure === 'time' ? DEFAULT_TIMED_TARGET : DEFAULT_TARGET),
     referenceWeightKg: null,
     referenceReps: null,
     notes: '',

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { SetEntry } from '../../db/types'
+import type { ExerciseTraits, SetEntry } from '../../db/types'
 import { useI18n } from '../../i18n/context'
 import { cn } from '../../lib/cn'
 import { CheckIcon } from '../../ui/icons'
@@ -12,6 +12,8 @@ type SetRowProps = {
   label: number | string
   /** Exercise name, only for the button's accessible name. */
   exerciseName: string
+  /** How the exercise is measured: "60 kg × 8" or "45 s". */
+  traits: ExerciseTraits
   /** It is the next set to do ("where I am"): gets a light border. */
   isNext: boolean
   /** The set is a personal record (beats everything done before it). */
@@ -35,6 +37,7 @@ export function SetRow({
   set,
   label,
   exerciseName,
+  traits,
   isNext,
   isRecord = false,
   previous,
@@ -43,6 +46,7 @@ export function SetRow({
 }: SetRowProps) {
   const { t, format } = useI18n()
   const completed = set.completedAt !== null
+  const timed = traits.measure === 'time'
   const warmup = set.type === 'warmup'
   const rir = set.rir == null ? null : t.workout.rir.value(set.rir)
   // The ✓ "stamps" only when the user has just tapped it, and not every time that
@@ -67,7 +71,7 @@ export function SetRow({
         aria-label={t.workout.editSet(
           label,
           // "recorde pessoal" stays at the END of the name (screen readers and tests rely on it).
-          `${exerciseName}, ${format.set(set.weightKg, set.reps)}${rir ? `, ${rir}` : ''}${previous ? `, ${t.workout.previousSetLabel(format.set(previous.weightKg, previous.reps))}` : ''}${isRecord ? `, ${t.records.personalRecord}` : ''}`,
+          `${exerciseName}, ${format.set(set.weightKg, set.reps, traits)}${rir ? `, ${rir}` : ''}${previous ? `, ${t.workout.previousSetLabel(format.set(previous.weightKg, previous.reps, traits))}` : ''}${isRecord ? `, ${t.records.personalRecord}` : ''}`,
         )}
         className={cn(
           // transition-colors: the "next" highlight moves from one set to the other smoothly.
@@ -97,10 +101,16 @@ export function SetRow({
               (warmup || completed) && 'text-muted',
             )}
           >
-            {format.decimal(set.weightKg)}
-            <span className="text-base font-semibold text-muted"> {t.common.kg}</span>
-            <span className="text-muted"> × </span>
+            {/* A timed set without load is just its time ("45 s"), as in `formatSet`. */}
+            {!(timed && set.weightKg === 0) && (
+              <>
+                {format.decimal(set.weightKg)}
+                <span className="text-base font-semibold text-muted"> {t.common.kg}</span>
+                <span className="text-muted"> × </span>
+              </>
+            )}
             {set.reps}
+            {timed && <span className="text-base font-semibold text-muted"> s</span>}
             {rir && <span className="text-base font-semibold text-muted"> · {rir}</span>}
           </span>
           {/* Second line: last time's set and the badges (beside the numbers they made
@@ -109,7 +119,9 @@ export function SetRow({
             <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted tabular-nums">
               {previous && (
                 <span>
-                  {t.workout.previousSet(format.set(previous.weightKg, previous.reps))}
+                  {t.workout.previousSet(
+                    format.set(previous.weightKg, previous.reps, traits),
+                  )}
                 </span>
               )}
               {isRecord && <RecordBadge />}

@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
 import { db } from '../../db/db'
+import { traitsOf } from '../../db/exerciseTraits'
 import type { Exercise, ID, SetEntry, Workout } from '../../db/types'
 import { useI18n } from '../../i18n/context'
 import type { Messages } from '../../i18n/pt'
@@ -125,6 +126,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
   // Exercise equipment (barbell if not found): defines the load steps.
   const equipmentOf = (exerciseId: ID) =>
     exerciseMap.get(exerciseId)?.equipment ?? 'barbell'
+  const traitsFor = (exerciseId: ID) => traitsOf(exerciseMap.get(exerciseId))
   /** Step for the suggestion: `null` for bodyweight (progresses in reps). */
   const progressionStepOf = (exerciseId: ID) => {
     const equipment = equipmentOf(exerciseId)
@@ -142,6 +144,18 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
       number == null ? t.workout.warmupTitle(name) : t.workout.setTitle(name, number)
   }
 
+  /**
+   * The routine's target, when its range speaks of the same thing: a plank swapped in for
+   * crunches keeps the sets and the rest, but "8–12" reps are not 8 to 12 seconds.
+   */
+  function rangeTargetFor(exerciseId: ID) {
+    const target = targetFor(targetByExercise, workout, exerciseId)
+    return target &&
+      traitsFor(target.exerciseId).measure === traitsFor(exerciseId).measure
+      ? target
+      : undefined
+  }
+
   /** Rest for the exercise: the routine's, if set; otherwise the Settings default. */
   function restSecondsFor(exerciseId: ID): number {
     const target = targetFor(targetByExercise, workout, exerciseId)
@@ -150,12 +164,13 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
 
   /**
    * Starts the rest, if the user left that on in Settings. A working set also goes along,
-   * so the rest bar can ask for its reps in reserve (warm-up is not asked).
+   * so the rest bar can ask for its reps in reserve (warm-up and timed sets are not asked).
    */
   function maybeStartRest(set: SetEntry) {
     // No rest after a warm-up set: light sets go back to back (tap "Descansar" if wanted).
     if (settings.autoStartRest && isWorkingSet(set)) {
-      rest.start(restSecondsFor(set.exerciseId), set.id)
+      const timed = traitsFor(set.exerciseId).measure === 'time'
+      rest.start(restSecondsFor(set.exerciseId), timed ? undefined : set.id)
     }
   }
 
@@ -326,8 +341,9 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
             routineId={workout.routineId}
             exerciseId={group.exerciseId}
             name={nameOf(group.exerciseId)}
+            traits={traitsFor(group.exerciseId)}
             sets={group.sets}
-            target={targetFor(targetByExercise, workout, group.exerciseId)}
+            target={rangeTargetFor(group.exerciseId)}
             note={exerciseNoteOf(workout, group.exerciseId)}
             nextSetId={nextSetId}
             progressionStepKg={progressionStepOf(group.exerciseId)}
@@ -372,6 +388,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
       <SetEditor
         set={editingSet}
         title={editorTitle}
+        measure={editingSet ? traitsFor(editingSet.exerciseId).measure : 'reps'}
         weightStepKg={
           editingSet ? weightStepFor(settings, equipmentOf(editingSet.exerciseId)) : 2.5
         }

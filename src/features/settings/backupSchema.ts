@@ -11,7 +11,7 @@ import {
   type LoadedEquipment,
 } from '../../db/types'
 import { LEGACY_SPLIT_ID } from '../../db/migrations/v3'
-import { MAX_LOAD_KG, MAX_REPS } from '../../lib/limits'
+import { MAX_LOAD_KG, MAX_REPS, MAX_TARGET_SECONDS } from '../../lib/limits'
 import { cleanExerciseNote } from '../workout/workoutStats'
 
 /*
@@ -343,13 +343,16 @@ function sanitizers(row: Row): Record<BackupTableName, () => BaseRecord> {
   }
 }
 
-/** The rep range of a routine item: whole reps from 1 to 100, min ≤ max (editor bounds). */
+/**
+ * The range of a routine item: whole, at least 1, min ≤ max. The row does not say whether
+ * it is reps or seconds, so the limit is the larger one (seconds).
+ */
 function repRange(
   min: unknown,
   max: unknown,
 ): { targetRepsMin: number; targetRepsMax: number } {
-  const targetRepsMin = numIn(min, 1, 100, true)
-  const targetRepsMax = numIn(max, 1, 100, true)
+  const targetRepsMin = numIn(min, 1, MAX_TARGET_SECONDS, true)
+  const targetRepsMax = numIn(max, 1, MAX_TARGET_SECONDS, true)
   if (targetRepsMin <= targetRepsMax) {
     return { targetRepsMin, targetRepsMax }
   }

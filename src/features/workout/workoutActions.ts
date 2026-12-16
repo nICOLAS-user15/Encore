@@ -1,5 +1,6 @@
 import Dexie from 'dexie'
 import type { EncoreDB } from '../../db/db'
+import { traitsOf } from '../../db/exerciseTraits'
 import {
   createRecord,
   isActive,
@@ -140,9 +141,12 @@ export async function startWorkout(db: EncoreDB, routineId: ID | null): Promise<
             reps: item.referenceReps ?? item.targetRepsMin,
           }
           // Warm-up ramp toward the first working load (none for bodyweight).
-          if (item.warmupSets) {
-            const equipment =
-              (await db.exercises.get(item.exerciseId))?.equipment ?? 'barbell'
+          const exercise = item.warmupSets
+            ? await db.exercises.get(item.exerciseId)
+            : undefined
+          // (A ramp of reps means nothing in a timed exercise.)
+          if (item.warmupSets && traitsOf(exercise).measure === 'reps') {
+            const equipment = exercise?.equipment ?? 'barbell'
             const ramp = warmupRamp(
               pickValues(last, 0, fallback).weightKg,
               item.warmupSets,
@@ -493,7 +497,7 @@ export async function swapExercise(
   fromId: ID,
   toId: ID,
 ): Promise<number> {
-  return db.transaction('rw', [db.workouts, db.setEntries], async () => {
+  return db.transaction('rw', [db.workouts, db.setEntries, db.exercises], async () => {
     const workout = await db.workouts.get(workoutId)
     if (!workout || fromId === toId) {
       return 0
@@ -505,12 +509,22 @@ export async function swapExercise(
       return 0
     }
     const last = await getLastPerformance(db, toId, workoutId, workout.routineId)
+    // Crunches swapped for a plank: "12" reps must not become 12 seconds. With no history of
+    // the substitute, the sets start at 0 and the first ✓ opens the editor; a warm-up of
+    // the other measure means nothing and goes away.
+    const [from, to] = await db.exercises.bulkGet([fromId, toId])
+    const sameMeasure = traitsOf(from).measure === traitsOf(to).measure
     let planned = 0
     for (const set of pending) {
+      if (!sameMeasure && set.type === 'warmup') {
+        await softDelete(db.setEntries, set.id)
+        continue
+      }
+      const kept = sameMeasure ? set.reps : 0
       const values =
         set.type === 'normal'
-          ? pickValues(last, planned++, { weightKg: 0, reps: set.reps })
-          : { weightKg: set.weightKg, reps: set.reps }
+          ? pickValues(last, planned++, { weightKg: 0, reps: kept })
+          : { weightKg: sameMeasure ? set.weightKg : 0, reps: kept }
       await updateRecord(db.setEntries, set.id, { exerciseId: toId, ...values })
     }
     const swaps = workout.swaps ?? {}

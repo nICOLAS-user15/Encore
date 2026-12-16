@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 
 - **Muscles that help count too:** each set is one set for the exercise's main muscle and half a set for the ones that help (a bench press also works triceps and shoulders). It applies to "This week" and to the 8-week view, and changes the numbers of past weeks. An exercise shows which muscles it also works, and you can choose them for your own exercises.
+- **Exercises counted in time:** planks are now logged in seconds ("45 s", or "10 kg × 45 s" with added load) in the workout, the routine, the history and the progress screen, with a target such as 3 × 30–60 s and suggestions of 5 more seconds. Your own exercises can be counted in time too. Planks you already logged keep their number, now read as seconds.
 - **New muscle groups:** forearms, adductors and traps. The hip adduction machine and the shrug moved to their own groups, and the library has three forearm exercises.
 
 ### Changed

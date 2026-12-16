@@ -1,5 +1,6 @@
 import Dexie from 'dexie'
 import type { EncoreDB } from '../../db/db'
+import { traitsOf } from '../../db/exerciseTraits'
 import { isActive } from '../../db/repository'
 import type { ID, SetEntry, Timestamp } from '../../db/types'
 import { bestOf, recordSetIds, type Best } from '../records/recordsStats'
@@ -26,6 +27,10 @@ async function periodHistory(
   const bestBefore = new Map<ID, number>()
 
   for (const exerciseId of exerciseIds) {
+    // No 1RM or load records from seconds (the same rule as `getExerciseBest`).
+    if (traitsOf(await db.exercises.get(exerciseId)).measure === 'time') {
+      continue
+    }
     // Index order = completedAt order: the history of this exercise, oldest first.
     const sets = await db.setEntries
       .where('[exerciseId+completedAt]')

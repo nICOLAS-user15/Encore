@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { db } from '../../db/db'
+import { traitsOf } from '../../db/exerciseTraits'
 import type { Exercise, ID } from '../../db/types'
 import { useI18n } from '../../i18n/context'
 import { Button } from '../../ui/Button'
@@ -241,10 +242,11 @@ function RoutineCard({ entry, exerciseMap, inProgress, onStart }: RoutineCardPro
       </div>
       <ol>
         {items.map((item) => {
+          const traits = traitsOf(exerciseMap.get(item.exerciseId))
           const details = [
             item.referenceWeightKg !== null
               ? t.routines.reference(
-                  format.reference(item.referenceWeightKg, item.referenceReps),
+                  format.reference(item.referenceWeightKg, item.referenceReps, traits),
                 )
               : null,
             item.notes ? note(item.notes) : null,
@@ -264,7 +266,12 @@ function RoutineCard({ entry, exerciseMap, inProgress, onStart }: RoutineCardPro
                 )}
               </div>
               <span className="shrink-0 font-display text-lg font-semibold tabular-nums">
-                {format.target(item.targetSets, item.targetRepsMin, item.targetRepsMax)}
+                {format.target(
+                  item.targetSets,
+                  item.targetRepsMin,
+                  item.targetRepsMax,
+                  traits,
+                )}
               </span>
             </li>
           )

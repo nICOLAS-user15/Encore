@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import type { SetEntry } from '../../db/types'
+import type { Measure, SetEntry } from '../../db/types'
 import { useI18n } from '../../i18n/context'
 import { Button } from '../../ui/Button'
 import { NumberStepper } from '../../ui/NumberStepper'
 import { Sheet } from '../../ui/Sheet'
 import { MAX_LOAD_KG, MAX_REPS } from '../../lib/limits'
+import { EFFORT_STEP } from './progression'
 import { platesPerSide, type PlateSetup } from './plates'
 import { RirPicker } from './RirPicker'
 import { isWorkingSet } from './workoutStats'
@@ -25,6 +26,8 @@ type SetEditorProps = {
   canDelete?: boolean
   /** Shows the plates per side under the load (barbell exercises); absent = hidden. */
   plates?: PlateSetup | null
+  /** `time`: the second field is seconds, and there are no reps in reserve to ask about. */
+  measure: Measure
 }
 
 export function SetEditor({
@@ -36,6 +39,7 @@ export function SetEditor({
   onDelete,
   canDelete = true,
   plates = null,
+  measure,
 }: SetEditorProps) {
   return (
     <Sheet open={set !== null} title={title} onClose={onClose} dismissOnBackdrop={false}>
@@ -49,6 +53,7 @@ export function SetEditor({
           onDelete={onDelete}
           canDelete={canDelete}
           plates={plates}
+          measure={measure}
         />
       )}
     </Sheet>
@@ -62,6 +67,7 @@ type SetEditorFormProps = {
   onDelete: () => void
   canDelete: boolean
   plates: PlateSetup | null
+  measure: Measure
 }
 
 function SetEditorForm({
@@ -71,6 +77,7 @@ function SetEditorForm({
   onDelete,
   canDelete,
   plates,
+  measure,
 }: SetEditorFormProps) {
   const { t } = useI18n()
   // Local copy: nothing is saved until one of the buttons is tapped.
@@ -79,9 +86,10 @@ function SetEditorForm({
   const [rir, setRir] = useState(set.rir ?? null)
   const values: SetValues = { weightKg, reps, rir }
   const completed = set.completedAt !== null
+  const timed = measure === 'time'
 
-  return (
-    <div className="flex flex-col gap-6">
+  const load = (
+    <>
       <NumberStepper
         label={t.workout.weight}
         unit={t.common.kg}
@@ -94,16 +102,27 @@ function SetEditorForm({
         onChange={setWeightKg}
       />
       {plates && <PlatesLine weightKg={weightKg} plates={plates} />}
-      <NumberStepper
-        label={t.workout.reps}
-        step={1}
-        min={1}
-        max={MAX_REPS}
-        value={reps}
-        onChange={setReps}
-      />
+    </>
+  )
+  const effort = (
+    <NumberStepper
+      label={timed ? t.workout.time : t.workout.reps}
+      unit={timed ? 's' : undefined}
+      step={EFFORT_STEP[measure]}
+      min={1}
+      max={MAX_REPS}
+      value={reps}
+      onChange={setReps}
+    />
+  )
+
+  return (
+    <div className="flex flex-col gap-6">
+      {/* Timed exercises rarely have a load: the time comes first. */}
+      {timed ? effort : load}
+      {timed ? load : effort}
       {/* Warm-up is not a working effort: no reps in reserve. */}
-      {isWorkingSet(set) && <RirPicker value={rir} onChange={setRir} />}
+      {isWorkingSet(set) && !timed && <RirPicker value={rir} onChange={setRir} />}
 
       <div className="flex flex-col gap-3">
         {!completed && (

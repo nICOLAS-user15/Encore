@@ -168,12 +168,14 @@ export const en: Messages = {
     warmupTitle: (name) => `${name} · Warm-up`,
     weight: 'Weight',
     reps: 'Reps',
+    time: 'Time',
     completeSetButton: 'Complete set',
     deleteSet: 'Delete set',
     suggestion: {
       label: 'Suggestion',
       increase: 'Add weight',
       moreReps: '+1 rep',
+      moreTime: (seconds) => `+${seconds} s`,
       decrease: 'Lower the load',
       resume: 'Back to the load',
       apply: 'Apply',
@@ -323,6 +325,8 @@ export const en: Messages = {
     sets: 'Sets',
     repsMin: 'Min reps',
     repsMax: 'Max reps',
+    timeMin: 'Min time',
+    timeMax: 'Max time',
     referenceWeight: 'Reference weight',
     referenceHint:
       'Prefills the sets while there is no history for this exercise yet. 0 = no reference.',
@@ -363,6 +367,8 @@ export const en: Messages = {
       oneRepMaxChart: 'Estimated 1RM per session',
       weightChart: 'Heaviest load per session',
       repsChart: 'Most reps per session',
+      timeChart: 'Longest time per session',
+      longest: 'Longest time',
       chartSummary: (what, first, last, sessions) =>
         `${what}: from ${first} to ${last} in ${plural(sessions, 'session', 'sessions')}`,
       needMore: 'Train this exercise once more to see the chart.',
@@ -382,6 +388,10 @@ export const en: Messages = {
     secondaryLabel: 'Also works (optional)',
     secondaryHint: 'Each set counts half for these muscles.',
     equipmentLabel: 'Equipment',
+    measureLabel: 'Counted in',
+    measures: { reps: 'Reps', time: 'Time (seconds)' },
+    measureChangeHint:
+      'Sets already logged and ranges in routines keep their number, now read in the new measure.',
     createAndAdd: 'Create and add',
     manage: {
       edit: 'Edit exercise',

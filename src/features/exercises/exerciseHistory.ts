@@ -1,7 +1,8 @@
 import Dexie from 'dexie'
 import type { EncoreDB } from '../../db/db'
+import { traitsOf } from '../../db/exerciseTraits'
 import { isActive } from '../../db/repository'
-import type { ID, SetEntry, Timestamp, Workout } from '../../db/types'
+import type { ID, Measure, SetEntry, Timestamp, Workout } from '../../db/types'
 import { estimateOneRepMax } from '../../lib/oneRepMax'
 import { isWorkingSet } from '../workout/workoutStats'
 
@@ -12,9 +13,9 @@ export type ExerciseSession = {
   date: Timestamp
   /** Heaviest working set (more reps break a tie). */
   topSet: { weightKg: number; reps: number }
-  /** Best estimated 1RM of the session (Epley). */
+  /** Best estimated 1RM of the session (Epley); 0 in a timed exercise. */
   oneRepMax: number
-  /** Most reps in a single set (what matters for bodyweight exercises). */
+  /** Most reps in a single set (what matters for bodyweight exercises), or the longest time. */
   maxReps: number
   /** Completed working sets. */
   sets: number
@@ -28,6 +29,7 @@ export type ExerciseSession = {
 export function toSessions(
   sets: SetEntry[],
   workouts: Map<ID, Pick<Workout, 'startedAt'>>,
+  measure: Measure = 'reps',
 ): ExerciseSession[] {
   const sessions = new Map<ID, ExerciseSession>()
   for (const set of sets) {
@@ -49,10 +51,12 @@ export function toSessions(
     if (heavier) {
       session.topSet = { weightKg: set.weightKg, reps: set.reps }
     }
-    session.oneRepMax = Math.max(
-      session.oneRepMax,
-      estimateOneRepMax(set.weightKg, set.reps),
-    )
+    if (measure === 'reps') {
+      session.oneRepMax = Math.max(
+        session.oneRepMax,
+        estimateOneRepMax(set.weightKg, set.reps),
+      )
+    }
     session.maxReps = Math.max(session.maxReps, set.reps)
     session.sets++
     sessions.set(set.workoutId, session)
@@ -81,5 +85,6 @@ export async function listExerciseSessions(
       )
       .map((workout) => [workout.id, workout]),
   )
-  return toSessions(sets, finished)
+  const { measure } = traitsOf(await db.exercises.get(exerciseId))
+  return toSessions(sets, finished, measure)
 }

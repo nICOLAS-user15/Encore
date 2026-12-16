@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { db } from '../../db/db'
 import { traitsOf } from '../../db/exerciseTraits'
 import { restoreRecord } from '../../db/repository'
-import type { Exercise } from '../../db/types'
+import type { Exercise, ExerciseTraits } from '../../db/types'
 import { useI18n } from '../../i18n/context'
 import { inPeriod, type Period } from '../../lib/period'
 import { useNow } from '../../lib/useNow'
@@ -78,7 +78,10 @@ export function ExerciseDetailScreen() {
   const loaded = sessions.some((session) => session.topSet.weightKg > 0)
   const charted = inPeriod(sessions, (session) => session.date, period, now)
   // With 2+ sessions overall, fewer in the period is the period's fault, not "train more".
-  const secondary = traitsOf(exercise).secondaryMuscles
+  const traits = traitsOf(exercise)
+  const secondary = traits.secondaryMuscles
+  const timed = traits.measure === 'time'
+  const effort = (value: number) => (timed ? `${value} s` : String(value))
   // Dates under the charts' ends: a line of points says nothing about time without them.
   const chartEnds: [string, string] | undefined =
     charted.length >= 2
@@ -112,35 +115,38 @@ export function ExerciseDetailScreen() {
           />
         ) : (
           <>
-            {loaded && <BestsCard sessions={sessions} kg={kg} />}
+            {(loaded || timed) && <BestsCard sessions={sessions} kg={kg} timed={timed} />}
             {sessions.length >= 2 && <PeriodTabs value={period} onChange={setPeriod} />}
-            {loaded ? (
-              <>
-                <ChartCard
-                  title={t.exercises.detail.oneRepMaxChart}
-                  values={charted.map((session) => session.oneRepMax)}
-                  formatValue={kg}
-                  emptyText={chartEmpty}
-                  ends={chartEnds}
-                />
-                <ChartCard
-                  title={t.exercises.detail.weightChart}
-                  values={charted.map((session) => session.topSet.weightKg)}
-                  formatValue={kg}
-                  emptyText={chartEmpty}
-                  ends={chartEnds}
-                />
-              </>
-            ) : (
+            {loaded && !timed && (
               <ChartCard
-                title={t.exercises.detail.repsChart}
-                values={charted.map((session) => session.maxReps)}
-                formatValue={String}
+                title={t.exercises.detail.oneRepMaxChart}
+                values={charted.map((session) => session.oneRepMax)}
+                formatValue={kg}
                 emptyText={chartEmpty}
                 ends={chartEnds}
               />
             )}
-            <SessionList sessions={sessions} kg={kg} />
+            {loaded && (
+              <ChartCard
+                title={t.exercises.detail.weightChart}
+                values={charted.map((session) => session.topSet.weightKg)}
+                formatValue={kg}
+                emptyText={chartEmpty}
+                ends={chartEnds}
+              />
+            )}
+            {(!loaded || timed) && (
+              <ChartCard
+                title={
+                  timed ? t.exercises.detail.timeChart : t.exercises.detail.repsChart
+                }
+                values={charted.map((session) => session.maxReps)}
+                formatValue={effort}
+                emptyText={chartEmpty}
+                ends={chartEnds}
+              />
+            )}
+            <SessionList sessions={sessions} kg={kg} traits={traits} />
           </>
         )}
         {exercise.isCustom && exercise.deletedAt === null && (
@@ -153,10 +159,12 @@ export function ExerciseDetailScreen() {
 
 type SessionsProps = { sessions: ExerciseSession[]; kg: (value: number) => string }
 
-function BestsCard({ sessions, kg }: SessionsProps) {
+/** The two numbers to beat: load and 1RM, or (timed) the longest time and the load, if any. */
+function BestsCard({ sessions, kg, timed }: SessionsProps & { timed: boolean }) {
   const { t } = useI18n()
   const heaviest = Math.max(...sessions.map((session) => session.topSet.weightKg))
   const bestOneRepMax = Math.max(...sessions.map((session) => session.oneRepMax))
+  const longest = Math.max(...sessions.map((session) => session.maxReps))
   return (
     <Card>
       {/* The PR badge marks both values as records (one red number made the other look less so). */}
@@ -165,20 +173,42 @@ function BestsCard({ sessions, kg }: SessionsProps) {
         <RecordBadge />
       </h2>
       <dl className="grid grid-cols-2 gap-3">
-        <div>
-          <dt className="text-sm text-muted">{t.exercises.detail.heaviest}</dt>
-          <dd className="font-display text-3xl font-bold tabular-nums">
-            <AnimatedNumber value={heaviest} format={kg} />
-          </dd>
-        </div>
-        <div>
-          <dt className="text-sm text-muted">{t.exercises.detail.bestOneRepMax}</dt>
-          <dd className="font-display text-3xl font-bold tabular-nums">
-            <AnimatedNumber value={bestOneRepMax} format={kg} />
-          </dd>
-        </div>
+        {timed && (
+          <BestValue
+            label={t.exercises.detail.longest}
+            value={longest}
+            format={(value) => `${value} s`}
+          />
+        )}
+        {heaviest > 0 && (
+          <BestValue label={t.exercises.detail.heaviest} value={heaviest} format={kg} />
+        )}
+        {!timed && (
+          <BestValue
+            label={t.exercises.detail.bestOneRepMax}
+            value={bestOneRepMax}
+            format={kg}
+          />
+        )}
       </dl>
     </Card>
+  )
+}
+
+type BestValueProps = {
+  label: string
+  value: number
+  format: (value: number) => string
+}
+
+function BestValue({ label, value, format }: BestValueProps) {
+  return (
+    <div>
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="font-display text-3xl font-bold tabular-nums">
+        <AnimatedNumber value={value} format={format} />
+      </dd>
+    </div>
   )
 }
 
@@ -220,7 +250,11 @@ function ChartCard({ title, values, formatValue, emptyText, ends }: ChartCardPro
   )
 }
 
-function SessionList({ sessions, kg }: SessionsProps) {
+function SessionList({
+  sessions,
+  kg,
+  traits,
+}: SessionsProps & { traits: ExerciseTraits }) {
   const { t, format } = useI18n()
   return (
     <section className="flex flex-col gap-2">
@@ -241,7 +275,7 @@ function SessionList({ sessions, kg }: SessionsProps) {
                 </span>
                 <span className="font-display text-xl font-bold tabular-nums">
                   {t.exercises.detail.topSet(
-                    format.set(session.topSet.weightKg, session.topSet.reps),
+                    format.set(session.topSet.weightKg, session.topSet.reps, traits),
                   )}
                 </span>
               </span>
@@ -320,6 +354,7 @@ function ManageCustomExercise({ exercise }: { exercise: Exercise }) {
             initialMuscleGroup={exercise.muscleGroup}
             initialEquipment={exercise.equipment}
             initialSecondary={traitsOf(exercise).secondaryMuscles}
+            initialMeasure={traitsOf(exercise).measure}
             submitLabel={t.common.save}
             error={nameTaken ? t.exercises.manage.nameTaken : null}
             onCancel={() => setPanel(null)}

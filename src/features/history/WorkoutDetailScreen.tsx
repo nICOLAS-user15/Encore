@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { isJustFinished } from '../../app/routeHandle'
 import { db } from '../../db/db'
+import { traitsOf } from '../../db/exerciseTraits'
 import type { ID } from '../../db/types'
 import { useI18n } from '../../i18n/context'
 import { cn } from '../../lib/cn'
@@ -110,6 +111,7 @@ export function WorkoutDetailScreen() {
   const { workout, routineName, sets } = summary
   const groups = groupSetsByExercise(sets)
   const nameOf = (exerciseId: ID) => exerciseName(exerciseMap.get(exerciseId))
+  const traitsFor = (exerciseId: ID) => traitsOf(exerciseMap.get(exerciseId))
 
   // Set being edited, with the editor title ("Supino reto · Série 2") and the load step.
   const editingSet = sets.find((set) => set.id === editingSetId) ?? null
@@ -187,6 +189,7 @@ export function WorkoutDetailScreen() {
 
         {groups.map((group) => {
           const name = nameOf(group.exerciseId)
+          const traits = traitsFor(group.exerciseId)
           const numbers = numberSets(group.sets)
           const note = exerciseNoteOf(workout, group.exerciseId)
           return (
@@ -216,7 +219,7 @@ export function WorkoutDetailScreen() {
                         onClick={() => setEditingSetId(set.id)}
                         aria-label={t.workout.editSet(
                           label,
-                          `${name}, ${format.set(set.weightKg, set.reps)}${rir ? `, ${rir}` : ''}${isRecord ? `, ${t.records.personalRecord}` : ''}`,
+                          `${name}, ${format.set(set.weightKg, set.reps, traits)}${rir ? `, ${rir}` : ''}${isRecord ? `, ${t.records.personalRecord}` : ''}`,
                         )}
                         className="flex min-h-12 w-full items-center gap-3 text-left active:bg-surface-high"
                       >
@@ -231,7 +234,7 @@ export function WorkoutDetailScreen() {
                           {label}
                         </span>
                         <span className="font-display text-xl font-bold tabular-nums">
-                          {format.set(set.weightKg, set.reps)}
+                          {format.set(set.weightKg, set.reps, traits)}
                           {rir && (
                             <span className="text-base font-semibold text-muted">
                               {' '}
@@ -292,6 +295,7 @@ export function WorkoutDetailScreen() {
       <SetEditor
         set={editingSet}
         title={editorTitle}
+        measure={editingSet ? traitsFor(editingSet.exerciseId).measure : 'reps'}
         weightStepKg={editorStepKg}
         plates={editorPlates}
         // The only set left: deleting it would leave an empty workout ("Excluir treino" does that).

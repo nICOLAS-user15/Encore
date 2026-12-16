@@ -1,5 +1,6 @@
 import Dexie from 'dexie'
 import type { EncoreDB } from '../../db/db'
+import { traitsOf } from '../../db/exerciseTraits'
 import { isActive } from '../../db/repository'
 import type { ID, SetEntry, Timestamp } from '../../db/types'
 import { groupSetsByExercise } from '../workout/workoutStats'
@@ -11,13 +12,17 @@ type Reference = { workoutId: ID; startedAt: Timestamp }
 /**
  * Best load and estimated 1RM of an exercise before a given workout. Reads the
  * `[exerciseId+completedAt]` index only up to the workout's start, so later workouts
- * (when looking at an old one in the history) do not count. `null` = never done before.
+ * (when looking at an old one in the history) do not count. `null` = never done before, or
+ * a timed exercise: an estimated 1RM from seconds means nothing, so it has no records yet.
  */
 export async function getExerciseBest(
   db: EncoreDB,
   exerciseId: ID,
   before: Reference,
 ): Promise<Best | null> {
+  if (traitsOf(await db.exercises.get(exerciseId)).measure === 'time') {
+    return null
+  }
   const sets = await db.setEntries
     .where('[exerciseId+completedAt]')
     // Upper bound included: a set finished in the same millisecond the workout started still

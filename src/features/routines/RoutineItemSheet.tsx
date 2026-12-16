@@ -1,5 +1,6 @@
 import { useI18n } from '../../i18n/context'
-import { MAX_LOAD_KG } from '../../lib/limits'
+import type { Measure } from '../../db/types'
+import { MAX_LOAD_KG, MAX_TARGET_REPS, MAX_TARGET_SECONDS } from '../../lib/limits'
 import { MAX_NOTES_LENGTH } from '../../lib/text'
 import { formatClock } from '../../lib/time'
 import { Button } from '../../ui/Button'
@@ -9,12 +10,15 @@ import { Sheet } from '../../ui/Sheet'
 import { TextField } from '../../ui/TextField'
 import { REST_OPTIONS } from '../settings/settingsRepository'
 import { useSettings } from '../settings/useSettings'
+import { EFFORT_STEP } from '../workout/progression'
 import type { DraftItem } from './routineDraft'
 
 type RoutineItemSheetProps = {
   /** Draft exercise being edited, or `null` with the sheet closed. */
   item: DraftItem | null
   exerciseName: string
+  /** `time`: the range is in seconds, and there is no warm-up ramp. */
+  measure: Measure
   /** Changes exercise fields IN THE DRAFT (nothing goes to the database before "Salvar"). */
   /** `keepRange: false` while typing a rep bound (see `updateDraftItem`). */
   onChange: (changes: Partial<DraftItem>, keepRange?: boolean) => void
@@ -31,6 +35,7 @@ type RoutineItemSheetProps = {
 export function RoutineItemSheet({
   item,
   exerciseName,
+  measure,
   onChange,
   onRemove,
   onClose,
@@ -40,6 +45,7 @@ export function RoutineItemSheet({
       {item && (
         <RoutineItemForm
           item={item}
+          measure={measure}
           onChange={onChange}
           onRemove={onRemove}
           onClose={onClose}
@@ -53,9 +59,22 @@ type RoutineItemFormProps = Omit<RoutineItemSheetProps, 'item' | 'exerciseName'>
   item: DraftItem
 }
 
-function RoutineItemForm({ item, onChange, onRemove, onClose }: RoutineItemFormProps) {
+function RoutineItemForm({
+  item,
+  measure,
+  onChange,
+  onRemove,
+  onClose,
+}: RoutineItemFormProps) {
   const { t } = useI18n()
   const { settings } = useSettings()
+  const timed = measure === 'time'
+  const bounds = {
+    min: 1,
+    max: timed ? MAX_TARGET_SECONDS : MAX_TARGET_REPS,
+    step: EFFORT_STEP[measure],
+    unit: timed ? 's' : undefined,
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -68,18 +87,16 @@ function RoutineItemForm({ item, onChange, onRemove, onClose }: RoutineItemFormP
       />
       <div className="grid grid-cols-1 gap-6">
         <NumberStepper
-          label={t.routines.repsMin}
-          min={1}
-          max={100}
+          label={timed ? t.routines.timeMin : t.routines.repsMin}
+          {...bounds}
           value={item.targetRepsMin}
           onChange={(targetRepsMin, source) =>
             onChange({ targetRepsMin }, source === 'step')
           }
         />
         <NumberStepper
-          label={t.routines.repsMax}
-          min={1}
-          max={100}
+          label={timed ? t.routines.timeMax : t.routines.repsMax}
+          {...bounds}
           value={item.targetRepsMax}
           onChange={(targetRepsMax, source) =>
             onChange({ targetRepsMax }, source === 'step')
@@ -121,27 +138,29 @@ function RoutineItemForm({ item, onChange, onRemove, onClose }: RoutineItemFormP
         <p className="mt-2 text-sm text-muted">{t.routines.restHint}</p>
       </fieldset>
 
-      <div
-        role="group"
-        aria-label={t.routines.warmupSets}
-        className="flex flex-col gap-2"
-      >
-        <p className="text-xs font-semibold tracking-widest text-muted uppercase">
-          {t.routines.warmupSets}
-        </p>
-        <div className="grid grid-cols-4 gap-1">
-          {[0, 1, 2, 3].map((count) => (
-            <ChoiceButton
-              key={count}
-              selected={(item.warmupSets ?? 0) === count}
-              onClick={() => onChange({ warmupSets: count })}
-            >
-              {String(count)}
-            </ChoiceButton>
-          ))}
+      {!timed && (
+        <div
+          role="group"
+          aria-label={t.routines.warmupSets}
+          className="flex flex-col gap-2"
+        >
+          <p className="text-xs font-semibold tracking-widest text-muted uppercase">
+            {t.routines.warmupSets}
+          </p>
+          <div className="grid grid-cols-4 gap-1">
+            {[0, 1, 2, 3].map((count) => (
+              <ChoiceButton
+                key={count}
+                selected={(item.warmupSets ?? 0) === count}
+                onClick={() => onChange({ warmupSets: count })}
+              >
+                {String(count)}
+              </ChoiceButton>
+            ))}
+          </div>
+          <p className="text-sm text-muted">{t.routines.warmupHint}</p>
         </div>
-        <p className="text-sm text-muted">{t.routines.warmupHint}</p>
-      </div>
+      )}
       <TextField
         label={t.routines.itemNotes}
         maxLength={MAX_NOTES_LENGTH}

@@ -8,6 +8,7 @@ import {
   formatTarget,
   formatVolume,
   LOCALES,
+  type SetStyle,
 } from '../lib/format'
 import { formatMonthYear, weekdayInitials } from '../lib/calendar'
 import { formatLongDate, formatTime, formatWorkoutDate } from '../lib/time'
@@ -36,13 +37,17 @@ function createFormatters(language: Language) {
   const locale = LOCALES[language]
   return {
     decimal: (value: number) => formatDecimal(value, language),
-    set: (weightKg: number, reps: number) => formatSet(weightKg, reps, language),
-    reference: (weightKg: number, reps: number | null) =>
-      formatReference(weightKg, reps, language),
-    setsSummary: (sets: Array<{ weightKg: number; reps: number }>) =>
-      formatSetsSummary(sets, language),
+    // `style` (the exercise's traits) is required here, on purpose: a screen that forgot it
+    // would show a 45-second plank as "0 kg × 45".
+    set: (weightKg: number, reps: number, style: SetStyle) =>
+      formatSet(weightKg, reps, language, style),
+    reference: (weightKg: number, reps: number | null, style: SetStyle) =>
+      formatReference(weightKg, reps, language, style),
+    setsSummary: (sets: Array<{ weightKg: number; reps: number }>, style: SetStyle) =>
+      formatSetsSummary(sets, language, style),
     volume: (kg: number) => formatVolume(kg, language),
-    target: formatTarget,
+    target: (sets: number, min: number, max: number, style: SetStyle) =>
+      formatTarget(sets, min, max, style),
     workoutDate: (timestamp: number) => formatWorkoutDate(timestamp, locale),
     longDate: (timestamp: number) => formatLongDate(timestamp, locale),
     time: (timestamp: number) => formatTime(timestamp, locale),

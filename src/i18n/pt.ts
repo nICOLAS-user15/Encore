@@ -205,12 +205,15 @@ export const pt = {
     warmupTitle: (name: string) => `${name} · Aquecimento`,
     weight: 'Carga',
     reps: 'Repetições',
+    /** Instead of the reps, in a timed exercise (a plank). */
+    time: 'Tempo',
     completeSetButton: 'Concluir série',
     deleteSet: 'Excluir série',
     suggestion: {
       label: 'Sugestão',
       increase: 'Subir carga',
       moreReps: '+1 rep',
+      moreTime: (seconds: number) => `+${seconds} s`,
       /** Two sessions in a row under the bottom of the range. */
       decrease: 'Reduzir carga',
       /** Right after a deload: back to the load from before it. */
@@ -362,6 +365,8 @@ export const pt = {
     sets: 'Séries',
     repsMin: 'Reps mínimas',
     repsMax: 'Reps máximas',
+    timeMin: 'Tempo mínimo',
+    timeMax: 'Tempo máximo',
     referenceWeight: 'Carga de referência',
     referenceHint:
       'Preenche as séries enquanto ainda não há histórico deste exercício. 0 = sem referência.',
@@ -403,6 +408,8 @@ export const pt = {
       oneRepMaxChart: '1RM estimado por sessão',
       weightChart: 'Carga máxima por sessão',
       repsChart: 'Máximo de repetições por sessão',
+      timeChart: 'Maior tempo por sessão',
+      longest: 'Maior tempo',
       /** Screen-reader summary of a chart. */
       chartSummary: (what: string, first: string, last: string, sessions: number) =>
         `${what}: de ${first} a ${last} em ${plural(sessions, 'sessão', 'sessões')}`,
@@ -423,6 +430,11 @@ export const pt = {
     secondaryLabel: 'Também trabalha (opcional)',
     secondaryHint: 'Cada série conta meia para estes músculos.',
     equipmentLabel: 'Equipamento',
+    measureLabel: 'Contado em',
+    measures: { reps: 'Repetições', time: 'Tempo (segundos)' },
+    /** Editing: the number already logged is kept, only its meaning changes. */
+    measureChangeHint:
+      'As séries já registradas e a faixa nas rotinas mantêm o número e passam a ser lidas na nova medida.',
     createAndAdd: 'Criar e adicionar',
     /** Edit and delete a user exercise (its progress screen). */
     manage: {

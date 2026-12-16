@@ -7,6 +7,7 @@ import {
   type ID,
   type Exercise,
   type ExerciseTraits,
+  type Measure,
   type MuscleGroup,
   type Routine,
 } from '../../db/types'
@@ -18,6 +19,8 @@ export type NewExerciseInput = {
   equipment: Equipment
   /** Muscles that help; each set counts half for them. Absent = keep the current ones. */
   secondaryMuscles?: MuscleGroup[]
+  /** Reps or time. Absent = keep the current one (reps for a new exercise). */
+  measure?: Measure
 }
 
 /**
@@ -25,7 +28,7 @@ export type NewExerciseInput = {
  * the equipment changes: how the load counts comes from it (dumbbells are logged one by
  * one, a barbell is not).
  *
- * With no secondary muscle chosen and nothing classified before, there is nothing to say:
+ * With no secondary muscle, plain reps and nothing classified before, there is nothing to say:
  * the exercise stays unclassified, and can still inherit from a library exercise of the
  * same name that a later version brings (`refreshExerciseTraits`).
  */
@@ -38,7 +41,8 @@ function traitsFromInput(
     current?.traits?.secondaryMuscles ??
     []
   ).filter((muscle) => muscle !== input.muscleGroup)
-  if (secondaryMuscles.length === 0 && !current?.traits) {
+  const measure = input.measure ?? current?.traits?.measure ?? 'reps'
+  if (secondaryMuscles.length === 0 && measure === 'reps' && !current?.traits) {
     return {}
   }
   const base = traitsOf({
@@ -46,7 +50,6 @@ function traitsFromInput(
     equipment: input.equipment,
     traits: current?.equipment === input.equipment ? current.traits : undefined,
   })
-  const measure = current?.traits?.measure ?? base.measure
   return { traits: { ...base, measure, secondaryMuscles } }
 }
 
