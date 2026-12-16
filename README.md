@@ -70,8 +70,17 @@ src/
 
 ## Roadmap
 
+Version 2 is in progress. It stays a personal, offline-first PWA (no app store), built in this order:
+
+- [x] Fix the defects found in the v1 review
+- [ ] A richer exercise model: primary and secondary muscles, timed sets, per-side, bodyweight and assisted loads; a library of about 200 exercises
+- [ ] Design refinement, with real tablet and desktop layouts
+- [ ] Training features: add an exercise to a finished workout, log a past workout, duplicate a routine, save a free workout as a routine, supersets and drop sets, open a workout from the calendar
+- [ ] Speed with years of history (month review, exercise progress)
+- [ ] Google sign-in and sync between devices (the engine is already in `src/features/sync/`)
+- [ ] Ready-made programs, body measurements, planned deload weeks, CSV export
+- [ ] Schedule a workout and send it to Google Calendar
 - [ ] Unit preference (kg/lb)
-- [ ] Account and sync between devices
 
 ## Privacy and security
 
