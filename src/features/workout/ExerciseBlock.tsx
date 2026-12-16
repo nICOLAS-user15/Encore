@@ -14,6 +14,7 @@ import { getExerciseBest } from '../records/recordsQueries'
 import { recordSetIds } from '../records/recordsStats'
 import {
   isPlanApplied,
+  isSuggestionSurpassed,
   pendingPlannedSets,
   planSuggestion,
   suggestLoad,
@@ -188,6 +189,10 @@ export function ExerciseBlock({
       label: `${t.workout.suggestion.label} · ${suggestionLabel(suggestion.kind, t)}`,
       ...suggestion,
     }
+  }
+  // Already lifting more than it proposes today: applying it would lower the next sets.
+  if (shown && isSuggestionSurpassed(sets, shown)) {
+    shown = null
   }
   // "Aplicar", set by set (back-off sets keep their load; "+1 rep" is on each set's own reps).
   const plan =

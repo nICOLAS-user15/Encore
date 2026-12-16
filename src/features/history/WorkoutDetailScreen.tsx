@@ -5,6 +5,7 @@ import { isJustFinished } from '../../app/routeHandle'
 import { db } from '../../db/db'
 import type { ID } from '../../db/types'
 import { useI18n } from '../../i18n/context'
+import { cn } from '../../lib/cn'
 import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
 import { ConfirmSheet } from '../../ui/ConfirmSheet'
@@ -219,7 +220,14 @@ export function WorkoutDetailScreen() {
                         )}
                         className="flex min-h-12 w-full items-center gap-3 text-left active:bg-surface-high"
                       >
-                        <span className="w-6 font-display text-lg font-semibold text-muted tabular-nums">
+                        <span
+                          className={cn(
+                            'shrink-0 font-display font-semibold text-muted tabular-nums',
+                            // "Aquec." needs more room than a set number (it used to
+                            // run over the load: "Aque50 kg").
+                            set.type === 'warmup' ? 'w-12 text-sm' : 'w-6 text-lg',
+                          )}
+                        >
                           {label}
                         </span>
                         <span className="font-display text-xl font-bold tabular-nums">

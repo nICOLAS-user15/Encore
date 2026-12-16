@@ -69,13 +69,15 @@ describe('Workout tab', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Upper A/ }))
 
     const [firstCheck] = await screen.findAllByRole('button', { name: /^Concluir série/ })
+    // A pending set is an empty box: the ✓ is drawn only once it is done.
+    expect(firstCheck.querySelector('svg')).toBeNull()
     fireEvent.click(firstCheck)
 
     const timer = await screen.findByRole('timer', { name: 'Descanso' })
     expect(within(timer).getByText('1:30')).toBeInTheDocument()
-    expect(
-      await screen.findByRole('button', { name: /^Desfazer série 1 de / }),
-    ).toHaveAttribute('aria-pressed', 'true')
+    const done = await screen.findByRole('button', { name: /^Desfazer série 1 de / })
+    expect(done).toHaveAttribute('aria-pressed', 'true')
+    expect(done.querySelector('svg')).not.toBeNull()
   })
 
   it('highlights the next set and the highlight moves on completing', async () => {

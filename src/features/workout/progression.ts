@@ -228,6 +228,24 @@ export function planSuggestion<T extends SetLike & Pick<SetEntry, 'id' | 'comple
   return plan
 }
 
+/**
+ * Has today already gone past the suggestion? True once a planned set was COMPLETED today
+ * with more load than it proposes: the suggestion comes from past sessions only, and
+ * "Aplicar" would then lower the sets still to do. What was done today wins, so the screen
+ * drops the suggestion.
+ */
+export function isSuggestionSurpassed(
+  today: Array<SetLike & Pick<SetEntry, 'completedAt'>>,
+  suggestion: Pick<LoadSuggestion, 'weightKg'>,
+): boolean {
+  return today.some(
+    (set) =>
+      set.type === 'normal' &&
+      set.completedAt !== null &&
+      set.weightKg > suggestion.weightKg,
+  )
+}
+
 /** Is the plan already in the sets? (then the "Aplicar" button disappears) */
 export function isPlanApplied(
   sets: Array<Pick<SetEntry, 'id' | 'weightKg' | 'reps'>>,

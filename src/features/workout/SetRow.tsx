@@ -26,8 +26,10 @@ type SetRowProps = {
  * A set: tapping the row opens the editor; tapping the ✓ completes it (or undoes it).
  * Both targets are large and separate so you do not miss with a sweaty hand.
  *
- * Three visual states, no new color: next (light border), pending (dark
- * border) and completed (inverted ✓, dimmed numbers: already left behind).
+ * Three visual states, no new color: next (light border, empty box), pending (dark
+ * border, empty box) and completed (filled box with the ✓, dimmed numbers). The ✓ is
+ * drawn ONLY on a completed set: when every row had one, a glance could not tell where
+ * the workout was.
  */
 export function SetRow({
   set,
@@ -138,12 +140,11 @@ export function SetRow({
           // Completed = filled but quiet: done sets are behind you, the next one is not.
           // (A solid light block used to be the loudest thing on the screen.) No accent.
           completed && 'border-line-strong bg-surface-high text-text',
-          // Next: ✓ with light border and icon, inviting the tap.
-          !completed &&
-            (isNext ? 'border-text text-text' : 'border-line-strong text-muted'),
+          // Pending: an empty box, like a checkbox. The next one has the light border.
+          !completed && (isNext ? 'border-text' : 'border-line-strong'),
         )}
       >
-        <CheckIcon />
+        {completed && <CheckIcon />}
       </button>
     </li>
   )

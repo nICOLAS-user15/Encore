@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- **Done and to do, at a glance:** a set still to do is now an empty box, and only a completed set shows the ✓. Before, every row had a ✓ and only its shade changed.
+
+### Fixed
+
+- The load suggestion no longer offers to lower your next sets: once you complete a set heavier than the suggestion, it steps aside.
+- In a finished workout, the warm-up label no longer runs over the load ("Aque50 kg").
+
 ## [1.1.0] - 2026-12-15
 
 ### Added

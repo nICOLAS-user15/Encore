@@ -129,6 +129,39 @@ describe('load suggestion on screen', () => {
     expect(benchRows.every((text) => text?.includes('27,5 kg × 6'))).toBe(true)
   })
 
+  it('drops the suggestion once a heavier set was completed today', async () => {
+    const { routineId, bench } = await finishBenchAtTopOfRange(appDb)
+    const workout = await startWorkout(appDb, routineId)
+    const [first] = (await listWorkoutSets(appDb, workout.id)).filter(
+      (set) => set.exerciseId === bench && set.type === 'normal',
+    )
+
+    const router = createMemoryRouter(routes, {
+      initialEntries: [`/treino/${workout.id}`],
+    })
+    render(<RouterProvider router={router} />)
+    await screen.findByRole(
+      'button',
+      { name: 'Aplicar sugestão em Supino reto com barra' },
+      SLOW,
+    )
+
+    // The suggestion is 27.5 kg; 30 kg done today makes "Aplicar" a step back.
+    await updateSet(appDb, first.id, { weightKg: 30, reps: 6 })
+    await toggleSetCompleted(appDb, first.id)
+
+    await waitFor(
+      () =>
+        expect(
+          screen.queryByRole('button', {
+            name: 'Aplicar sugestão em Supino reto com barra',
+          }),
+        ).not.toBeInTheDocument(),
+      SLOW,
+    )
+    expect(screen.queryByText(/Subir carga/)).not.toBeInTheDocument()
+  })
+
   it('with no exercise history, no suggestion appears', async () => {
     const [upperA] = await listRoutinesWithExercises(appDb)
     const workout = await startWorkout(appDb, upperA.routine.id)

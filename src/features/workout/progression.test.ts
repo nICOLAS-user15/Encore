@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { SetType } from '../../db/types'
 import {
   isPlanApplied,
+  isSuggestionSurpassed,
   pendingPlannedSets,
   planSuggestion,
   suggestLoad,
@@ -92,6 +93,22 @@ describe('pending sets and "already applied"', () => {
 
   it('"Aplicar" only changes the planned sets still pending', () => {
     expect(pendingPlannedSets(today)).toHaveLength(2)
+  })
+
+  it('a suggestion lighter than a set already completed today is surpassed', () => {
+    // 25 kg was completed today.
+    expect(isSuggestionSurpassed(today, { weightKg: 22.5 })).toBe(true)
+    expect(isSuggestionSurpassed(today, { weightKg: 25 })).toBe(false)
+    expect(isSuggestionSurpassed(today, { weightKg: 27.5 })).toBe(false)
+  })
+
+  it('pending, warm-up and extra sets never surpass a suggestion', () => {
+    const heavyButNotCounted = [
+      { type: 'warmup' as const, weightKg: 60, reps: 5, completedAt: 1 },
+      { type: 'encore' as const, weightKg: 60, reps: 5, completedAt: 2 },
+      { type: 'normal' as const, weightKg: 60, reps: 5, completedAt: null },
+    ]
+    expect(isSuggestionSurpassed(heavyButNotCounted, { weightKg: 50 })).toBe(false)
   })
 })
 
