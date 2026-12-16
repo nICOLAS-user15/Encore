@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react'
 import type { Exercise, Language } from '../db/types'
 import {
   formatDecimal,
+  formatLoad,
   formatReference,
   formatSet,
   formatSetsSummary,
@@ -39,6 +40,7 @@ function createFormatters(language: Language) {
     decimal: (value: number) => formatDecimal(value, language),
     // `style` (the exercise's traits) is required here, on purpose: a screen that forgot it
     // would show a 45-second plank as "0 kg × 45".
+    load: (weightKg: number, style: SetStyle) => formatLoad(weightKg, language, style),
     set: (weightKg: number, reps: number, style: SetStyle) =>
       formatSet(weightKg, reps, language, style),
     reference: (weightKg: number, reps: number | null, style: SetStyle) =>

@@ -12,7 +12,7 @@ type SetRowProps = {
   label: number | string
   /** Exercise name, only for the button's accessible name. */
   exerciseName: string
-  /** How the exercise is measured: "60 kg × 8" or "45 s". */
+  /** How a set reads: "60 kg × 8", "45 s" or "−20 kg × 8" (assisted). */
   traits: ExerciseTraits
   /** It is the next set to do ("where I am"): gets a light border. */
   isNext: boolean
@@ -104,7 +104,7 @@ export function SetRow({
             {/* A timed set without load is just its time ("45 s"), as in `formatSet`. */}
             {!(timed && set.weightKg === 0) && (
               <>
-                {format.decimal(set.weightKg)}
+                {format.load(set.weightKg, traits)}
                 <span className="text-base font-semibold text-muted"> {t.common.kg}</span>
                 <span className="text-muted"> × </span>
               </>

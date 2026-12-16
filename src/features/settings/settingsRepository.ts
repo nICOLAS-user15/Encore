@@ -1,5 +1,11 @@
 import type { EncoreDB } from '../../db/db'
-import { nextUpdatedAt, SETTINGS_ID, type Equipment, type Settings } from '../../db/types'
+import {
+  nextUpdatedAt,
+  SETTINGS_ID,
+  type Equipment,
+  type ID,
+  type Settings,
+} from '../../db/types'
 import type { PlateSetup } from '../workout/plates'
 
 /** The preferences themselves (without the record's automatic fields). */
@@ -16,7 +22,7 @@ export type AppSettings = Pick<
   | 'weeklyGoal'
   | 'barWeightKg'
   | 'platesKg'
->
+> & { doubleLoad: Record<ID, boolean> }
 
 /**
  * Preferences that belong to THIS device, not to the person: when the last backup was
@@ -57,6 +63,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   // Olympic bar and the plates of a typical Brazilian gym.
   barWeightKg: 20,
   platesKg: [25, 20, 15, 10, 5, 2.5, 1.25],
+  doubleLoad: {},
 }
 
 /** Rest duration options offered on the Settings screen (seconds). */
@@ -117,6 +124,7 @@ export async function getSettings(db: EncoreDB): Promise<AppSettings> {
     weeklyGoal: row.weeklyGoal ?? DEFAULT_SETTINGS.weeklyGoal,
     barWeightKg: row.barWeightKg ?? DEFAULT_SETTINGS.barWeightKg,
     platesKg: row.platesKg ?? DEFAULT_SETTINGS.platesKg,
+    doubleLoad: row.doubleLoad ?? DEFAULT_SETTINGS.doubleLoad,
   }
 }
 
@@ -149,5 +157,20 @@ export async function updateSettings(
       deletedAt: null,
       ...version,
     })
+  })
+}
+
+/**
+ * "The load I log is one side" (`true`) or the total (`false`) for a library exercise.
+ * Read and written in one transaction: two exercises changed in a row both stay.
+ */
+export async function setDoubleLoad(
+  db: EncoreDB,
+  exerciseId: ID,
+  value: boolean,
+): Promise<void> {
+  await db.transaction('rw', db.settings, async () => {
+    const { doubleLoad } = await getSettings(db)
+    await updateSettings(db, { doubleLoad: { ...doubleLoad, [exerciseId]: value } })
   })
 }

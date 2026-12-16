@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { traitsOf } from '../../db/exerciseTraits'
 import type { Exercise, MuscleGroup, SetEntry, Workout } from '../../db/types'
+import { workoutVolumeKg } from '../workout/workoutVolume'
 import type { WorkoutSummary } from './historyQueries'
 import {
   startOfWeek,
@@ -12,21 +14,23 @@ import {
 const NOW = new Date(2026, 10, 18, 15).getTime()
 
 function summary(startedAt: number, sets: Array<Partial<SetEntry>>): WorkoutSummary {
+  const entries = sets.map(
+    (set, index) =>
+      ({
+        id: `s-${startedAt}-${index}`,
+        type: 'normal',
+        completedAt: startedAt,
+        weightKg: 0,
+        reps: 0,
+        exerciseId: 'bench',
+        ...set,
+      }) as SetEntry,
+  )
   return {
     workout: { id: `w-${startedAt}`, startedAt } as Workout,
     routineName: null,
-    sets: sets.map(
-      (set, index) =>
-        ({
-          id: `s-${startedAt}-${index}`,
-          type: 'normal',
-          completedAt: startedAt,
-          weightKg: 0,
-          reps: 0,
-          exerciseId: 'bench',
-          ...set,
-        }) as SetEntry,
-    ),
+    sets: entries,
+    volumeKg: workoutVolumeKg(entries, () => traitsOf(undefined), null),
   }
 }
 

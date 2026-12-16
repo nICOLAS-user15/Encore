@@ -1,10 +1,6 @@
-import { topOf } from '../workout/progression'
-import type { SetEntry, Workout } from '../../db/types'
-import {
-  completedWorkingSets,
-  totalVolumeKg,
-  workoutDurationMs,
-} from '../workout/workoutStats'
+import { flipLoads, topOf } from '../workout/progression'
+import type { ID, SetEntry, Workout } from '../../db/types'
+import { completedWorkingSets, workoutDurationMs } from '../workout/workoutStats'
 
 /*
  * Comparison of a workout with the previous time of the same routine: the "how did I do today?"
@@ -17,6 +13,7 @@ type Comparable = {
     'startedAt' | 'endedAt' | 'timerStartedAt' | 'timerStoppedAt' | 'timerPausedAt'
   >
   sets: SetEntry[]
+  volumeKg: number
 }
 
 export type WorkoutComparison = {
@@ -35,7 +32,7 @@ export function compareWorkouts(
   const minutes = (item: Comparable) =>
     Math.round(workoutDurationMs(item.workout) / 60_000)
   return {
-    volumeKg: totalVolumeKg(today.sets) - totalVolumeKg(previous.sets),
+    volumeKg: today.volumeKg - previous.volumeKg,
     sets:
       completedWorkingSets(today.sets).length -
       completedWorkingSets(previous.sets).length,
@@ -46,17 +43,17 @@ export function compareWorkouts(
 /**
  * Volume change against the previous time, in whole percent (e.g. +8, −3, 0): the
  * headline of the post-workout summary. `null` when the previous time had no volume
- * (only bodyweight work), where a percentage means nothing.
+ * (bodyweight work never measured), where a percentage means nothing.
  */
 export function volumeChangePercent(
-  today: Pick<Comparable, 'sets'>,
-  previous: Pick<Comparable, 'sets'>,
+  today: Pick<Comparable, 'volumeKg'>,
+  previous: Pick<Comparable, 'volumeKg'>,
 ): number | null {
-  const before = totalVolumeKg(previous.sets)
+  const before = previous.volumeKg
   if (before === 0) {
     return null
   }
-  return Math.round(((totalVolumeKg(today.sets) - before) / before) * 100)
+  return Math.round(((today.volumeKg - before) / before) * 100)
 }
 
 /**
@@ -65,10 +62,12 @@ export function volumeChangePercent(
  * at the same top load more reps summed over the sets at it. Only exercises done in
  * both workouts count (`total`). A load jump (60 × 12 → 62.5 × 8) is progress, even
  * though the volume dropped: that is why the post-workout headline uses this, not volume.
+ * In an assisted exercise (`assisted`) less help is the progress, so its loads are flipped.
  */
 export function exercisesProgressed(
   current: { sets: SetEntry[] },
   previous: { sets: SetEntry[] },
+  assisted: (exerciseId: ID) => boolean = () => false,
 ): { progressed: number; total: number } {
   const byExercise = (sets: SetEntry[]) => {
     const map = new Map<string, typeof sets>()
@@ -80,10 +79,12 @@ export function exercisesProgressed(
   const before = byExercise(previous.sets)
   let progressed = 0
   let total = 0
-  for (const [exerciseId, sets] of byExercise(current.sets)) {
-    const old = before.get(exerciseId)
+  for (const [exerciseId, done] of byExercise(current.sets)) {
+    const harder = assisted(exerciseId) ? flipLoads : (list: SetEntry[]) => list
+    const sets = harder(done)
+    const old = harder(before.get(exerciseId) ?? [])
     const now = topOf(sets)
-    const then = old ? topOf(old) : null
+    const then = topOf(old)
     if (!now || !then) {
       continue
     }
@@ -95,7 +96,7 @@ export function exercisesProgressed(
     if (
       now.weightKg > then.weightKg ||
       (now.weightKg === then.weightKg &&
-        repsAt(sets, now.weightKg) > repsAt(old ?? [], then.weightKg))
+        repsAt(sets, now.weightKg) > repsAt(old, then.weightKg))
     ) {
       progressed++
     }

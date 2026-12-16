@@ -5,6 +5,7 @@ import {
   LANGUAGES,
   type Equipment,
   type ID,
+  type LoadType,
   type Exercise,
   type ExerciseTraits,
   type Measure,
@@ -21,15 +22,17 @@ export type NewExerciseInput = {
   secondaryMuscles?: MuscleGroup[]
   /** Reps or time. Absent = keep the current one (reps for a new exercise). */
   measure?: Measure
+  /** What the load logged is (see `ExerciseTraits`). Absent = keep, or what the equipment says. */
+  load?: { type: LoadType; double: boolean; bodyweightShare: number }
 }
 
 /**
- * The traits to save with the form's answers. The rest of the traits is kept, except when
- * the equipment changes: how the load counts comes from it (dumbbells are logged one by
+ * The traits to save with the form's answers. What was not answered is kept, except when the
+ * equipment changes: how the load counts then comes from it (dumbbells are logged one by
  * one, a barbell is not).
  *
- * With no secondary muscle, plain reps and nothing classified before, there is nothing to say:
- * the exercise stays unclassified, and can still inherit from a library exercise of the
+ * When nothing was classified before and every answer is the default one, there is nothing
+ * to say: the exercise stays unclassified, and can still inherit from a library exercise of the
  * same name that a later version brings (`refreshExerciseTraits`).
  */
 function traitsFromInput(
@@ -42,15 +45,34 @@ function traitsFromInput(
     []
   ).filter((muscle) => muscle !== input.muscleGroup)
   const measure = input.measure ?? current?.traits?.measure ?? 'reps'
-  if (secondaryMuscles.length === 0 && measure === 'reps' && !current?.traits) {
-    return {}
-  }
   const base = traitsOf({
     muscleGroup: input.muscleGroup,
     equipment: input.equipment,
     traits: current?.equipment === input.equipment ? current.traits : undefined,
   })
-  return { traits: { ...base, measure, secondaryMuscles } }
+  const load = input.load ?? {
+    type: base.loadType,
+    double: base.doubleLoad,
+    bodyweightShare: base.bodyweightShare,
+  }
+  const allDefault =
+    secondaryMuscles.length === 0 &&
+    measure === 'reps' &&
+    load.type === base.loadType &&
+    load.double === base.doubleLoad &&
+    load.bodyweightShare === base.bodyweightShare
+  if (allDefault && !current?.traits) {
+    return {}
+  }
+  return {
+    traits: {
+      secondaryMuscles,
+      measure,
+      loadType: load.type,
+      bodyweightShare: load.bodyweightShare,
+      doubleLoad: load.double,
+    },
+  }
 }
 
 /** Trims and collapses spaces: "  supino   reto " → "supino reto". */

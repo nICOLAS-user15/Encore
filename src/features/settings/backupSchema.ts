@@ -364,6 +364,9 @@ function repRange(
  * Settings: the record may come from an earlier version (without new fields).
  * Only present and valid fields come in; the app fills in missing ones with the default.
  */
+/** More "one side or total" answers than any library has exercises. */
+const MAX_LOAD_ANSWERS = 1000
+
 function settingsRow(row: Row): BaseRecord {
   const record: Row = { ...base(row) }
   if (record.id !== SETTINGS_ID) {
@@ -428,6 +431,21 @@ function settingsRow(row: Row): BaseRecord {
       const kg = num(plate)
       return kg > 0 && kg <= 100 ? kg : fail()
     })
+  }
+  if (row.doubleLoad !== undefined) {
+    if (!isRow(row.doubleLoad)) {
+      return fail()
+    }
+    const entries = Object.entries(row.doubleLoad)
+    if (entries.length > MAX_LOAD_ANSWERS) {
+      return fail()
+    }
+    record.doubleLoad = Object.fromEntries(
+      entries.map(([key, value]) => [
+        id(key),
+        typeof value === 'boolean' ? value : fail(),
+      ]),
+    )
   }
   if (row.activeSplitId !== undefined) {
     record.activeSplitId = row.activeSplitId === null ? null : id(row.activeSplitId)

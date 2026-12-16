@@ -27,10 +27,7 @@ async function periodHistory(
   const bestBefore = new Map<ID, number>()
 
   for (const exerciseId of exerciseIds) {
-    // No 1RM or load records from seconds (the same rule as `getExerciseBest`).
-    if (traitsOf(await db.exercises.get(exerciseId)).measure === 'time') {
-      continue
-    }
+    const traits = traitsOf(await db.exercises.get(exerciseId))
     // Index order = completedAt order: the history of this exercise, oldest first.
     const sets = await db.setEntries
       .where('[exerciseId+completedAt]')
@@ -52,15 +49,9 @@ async function periodHistory(
         }
         // Screen order (position), like the workout detail's badges.
         const ordered = [...workoutSets].sort((a, b) => a.position - b.position)
-        records += recordSetIds(ordered, best).size
+        records += recordSetIds(ordered, best, traits).size
       }
-      const workoutBest = bestOf(workoutSets)
-      if (workoutBest) {
-        best = {
-          weightKg: Math.max(best?.weightKg ?? 0, workoutBest.weightKg),
-          oneRepMax: Math.max(best?.oneRepMax ?? 0, workoutBest.oneRepMax),
-        }
-      }
+      best = bestOf(workoutSets, traits, best)
     }
   }
   return { records, bestBefore }

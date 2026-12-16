@@ -284,6 +284,13 @@ export type Settings = BaseRecord & {
   barWeightKg: number
   /** Plate sizes the gym has (kg), for the plate calculator. Same: no index, no migration. */
   platesKg: number[]
+  /**
+   * The user's own answer, for LIBRARY exercises, to "is the load you log the total or one
+   * side?" (exercise id → `true` = one side, counted twice in the volume). Here and not in
+   * the exercise because library rows follow the code (`refreshExerciseTraits`). Absent =
+   * `ExerciseTraits.doubleLoad`. Same: no index, no migration.
+   */
+  doubleLoad?: Record<ID, boolean>
 }
 
 /**

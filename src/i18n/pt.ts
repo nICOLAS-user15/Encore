@@ -204,6 +204,8 @@ export const pt = {
     setTitle: (name: string, n: number) => `${name} · Série ${n}`,
     warmupTitle: (name: string) => `${name} · Aquecimento`,
     weight: 'Carga',
+    /** Instead of the load, in an assisted exercise (a pull-up machine). */
+    help: 'Ajuda',
     reps: 'Repetições',
     /** Instead of the reps, in a timed exercise (a plank). */
     time: 'Tempo',
@@ -212,6 +214,8 @@ export const pt = {
     suggestion: {
       label: 'Sugestão',
       increase: 'Subir carga',
+      lessHelp: 'Menos ajuda',
+      moreHelp: 'Mais ajuda',
       moreReps: '+1 rep',
       moreTime: (seconds: number) => `+${seconds} s`,
       /** Two sessions in a row under the bottom of the range. */
@@ -368,6 +372,7 @@ export const pt = {
     timeMin: 'Tempo mínimo',
     timeMax: 'Tempo máximo',
     referenceWeight: 'Carga de referência',
+    referenceHelp: 'Ajuda de referência',
     referenceHint:
       'Preenche as séries enquanto ainda não há histórico deste exercício. 0 = sem referência.',
     rest: 'Descanso',
@@ -404,6 +409,21 @@ export const pt = {
       alsoWorks: (muscles: string) => `Também trabalha: ${muscles}`,
       records: 'Recordes',
       heaviest: 'Maior carga',
+      leastHelp: 'Menor ajuda',
+      mostReps: 'Mais repetições',
+      helpChart: 'Menor ajuda por sessão',
+      /** Library exercises: is the load logged the total, or one side? */
+      loadQuestion: 'A carga que você anota é',
+      loadQuestionHint:
+        'Muda só o volume, também nos treinos antigos. A carga na tela, os recordes e o 1RM ficam como você anotou.',
+      /** Exercises that lift part of the body. */
+      bodyweightCounts: (percent: string) =>
+        `No volume entra ${percent}% do seu peso corporal, mais a carga extra.`,
+      assistedCounts: (percent: string) =>
+        `No volume entra ${percent}% do seu peso corporal, menos a ajuda.`,
+      logBodyWeight: 'Registrar peso corporal',
+      logBodyWeightHint:
+        'Sem o seu peso corporal, o volume deste exercício fica incompleto.',
       bestOneRepMax: '1RM estimado',
       oneRepMaxChart: '1RM estimado por sessão',
       weightChart: 'Carga máxima por sessão',
@@ -432,6 +452,22 @@ export const pt = {
     equipmentLabel: 'Equipamento',
     measureLabel: 'Contado em',
     measures: { reps: 'Repetições', time: 'Tempo (segundos)' },
+    loadLabel: 'A carga anotada é',
+    loads: {
+      total: 'O peso total',
+      side: 'De um lado só',
+      body: 'Extra, além do corpo',
+      help: 'A ajuda da máquina',
+    },
+    loadHints: {
+      total: 'Tudo o que você levanta, contando a barra.',
+      side: 'Um halter de dois, ou um lado da máquina: o volume conta em dobro.',
+      body: 'Barra fixa, paralela: 0 kg é só o peso do corpo.',
+      help: 'Barra fixa assistida, elástico: menos ajuda é progresso.',
+    },
+    shareLabel: 'Quanto do corpo você levanta',
+    shares: { none: 'Não contar', half: 'Metade', most: 'Dois terços', all: 'Inteiro' },
+    shareHint: 'Entra no volume, com o peso da tela Peso corporal.',
     /** Editing: the number already logged is kept, only its meaning changes. */
     measureChangeHint:
       'As séries já registradas e a faixa nas rotinas mantêm o número e passam a ser lidas na nova medida.',

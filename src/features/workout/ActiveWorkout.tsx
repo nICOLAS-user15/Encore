@@ -388,7 +388,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
       <SetEditor
         set={editingSet}
         title={editorTitle}
-        measure={editingSet ? traitsFor(editingSet.exerciseId).measure : 'reps'}
+        traits={traitsFor(editingSet?.exerciseId ?? '')}
         weightStepKg={
           editingSet ? weightStepFor(settings, equipmentOf(editingSet.exerciseId)) : 2.5
         }

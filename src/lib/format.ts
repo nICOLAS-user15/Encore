@@ -21,10 +21,21 @@ export function formatDecimal(value: number, language: Language = 'pt'): string 
 
 /**
  * What decides how a set reads. In a timed exercise the `reps` of a set are SECONDS, and a
- * load of 0 is not worth saying ("45 s", not "0 kg × 45 s").
+ * load of 0 is not worth saying ("45 s", not "0 kg × 45 s"). In an assisted one the load is
+ * help, so it reads as what it takes away: "−20 kg × 8".
  */
-export type SetStyle = Pick<ExerciseTraits, 'measure'>
-const REPS: SetStyle = { measure: 'reps' }
+export type SetStyle = Pick<ExerciseTraits, 'measure' | 'loadType'>
+const REPS: SetStyle = { measure: 'reps', loadType: 'external' }
+
+/** The load of a set, without the unit: "25", or "−20" for 20 kg of help. */
+export function formatLoad(
+  weightKg: number,
+  language: Language = 'pt',
+  style: SetStyle = REPS,
+): string {
+  const sign = style.loadType === 'assisted' && weightKg > 0 ? '−' : ''
+  return sign + formatDecimal(weightKg, language)
+}
 
 /** " s" after the number in a timed exercise; nothing after repetitions. */
 function unitOf(style: SetStyle): string {
@@ -35,7 +46,7 @@ function unitOf(style: SetStyle): string {
 function loadPrefix(weightKg: number, language: Language, style: SetStyle): string {
   return style.measure === 'time' && weightKg === 0
     ? ''
-    : `${formatDecimal(weightKg, language)} kg × `
+    : `${formatLoad(weightKg, language, style)} kg × `
 }
 
 /** Rep range: (6, 10) -> "6–10" | (8, 8) -> "8" */
@@ -71,7 +82,7 @@ export function formatReference(
   style: SetStyle = REPS,
 ): string {
   return reps === null
-    ? `${formatDecimal(weightKg, language)} kg`
+    ? `${formatLoad(weightKg, language, style)} kg`
     : formatSet(weightKg, reps, language, style)
 }
 

@@ -1,6 +1,6 @@
 import { traitsOf } from '../../db/exerciseTraits'
 import type { Exercise, ID, MuscleGroup, Timestamp } from '../../db/types'
-import { completedWorkingSets, totalVolumeKg } from '../workout/workoutStats'
+import { completedWorkingSets } from '../workout/workoutStats'
 import type { WorkoutSummary } from './historyQueries'
 
 /*
@@ -37,7 +37,7 @@ export type MuscleSets = {
 }
 
 export type WeekSummary = {
-  /** Sum of load x reps of the completed working sets of the week. */
+  /** Sum of the week's workout volumes. */
   volumeKg: number
   /** Most sets first. */
   muscles: MuscleSets[]
@@ -71,7 +71,7 @@ export function summarizeWeek(
     if (summary.workout.startedAt < weekStart) {
       continue
     }
-    volumeKg += totalVolumeKg(summary.sets)
+    volumeKg += summary.volumeKg
     for (const set of completedWorkingSets(summary.sets)) {
       countSet(exercises.get(set.exerciseId), (muscle, sets) => {
         byMuscle.set(muscle, (byMuscle.get(muscle) ?? 0) + sets)

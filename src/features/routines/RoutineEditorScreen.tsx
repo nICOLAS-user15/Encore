@@ -392,7 +392,7 @@ function RoutineEditorForm({
       <RoutineItemSheet
         item={editingItem}
         exerciseName={editingItem ? nameOf(editingItem.exerciseId) : ''}
-        measure={traitsOf(exerciseMap?.get(editingItem?.exerciseId ?? '')).measure}
+        traits={traitsOf(exerciseMap?.get(editingItem?.exerciseId ?? ''))}
         onChange={(changes, keepRange) =>
           editingKey !== null &&
           change({ items: updateDraftItem(draft.items, editingKey, changes, keepRange) })

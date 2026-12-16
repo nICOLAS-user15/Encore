@@ -2,20 +2,29 @@ import type { EncoreDB } from '../../db/db'
 import { isActive } from '../../db/repository'
 import type { ID, SetEntry, Timestamp, Workout } from '../../db/types'
 import { listWorkoutSets } from '../workout/workoutQueries'
+import { loadVolumeCounter, type VolumeCounter } from './volumeQueries'
 
 export type WorkoutSummary = {
   workout: Workout
   /** Name of the routine used, or `null` for a free workout. */
   routineName: string | null
   sets: SetEntry[]
+  /** Kilograms moved (see workoutVolume.ts): never sum load × reps by hand. */
+  volumeKg: number
 }
 
-async function summarize(db: EncoreDB, workout: Workout): Promise<WorkoutSummary> {
+async function summarize(
+  db: EncoreDB,
+  workout: Workout,
+  volumeOf: VolumeCounter,
+): Promise<WorkoutSummary> {
   const routine = workout.routineId ? await db.routines.get(workout.routineId) : undefined
+  const sets = await listWorkoutSets(db, workout.id)
   return {
     workout,
     routineName: routine?.name ?? null,
-    sets: await listWorkoutSets(db, workout.id),
+    sets,
+    volumeKg: volumeOf(workout, sets),
   }
 }
 
@@ -34,7 +43,8 @@ export async function listWorkoutSummaries(
   const workouts = await (limit === undefined
     ? newestFirst.toArray()
     : newestFirst.limit(limit).toArray())
-  return Promise.all(workouts.map((workout) => summarize(db, workout)))
+  const volumeOf = await loadVolumeCounter(db)
+  return Promise.all(workouts.map((workout) => summarize(db, workout, volumeOf)))
 }
 
 /**
@@ -47,7 +57,8 @@ export async function listWorkoutSummariesBetween(
   to: Timestamp,
 ): Promise<WorkoutSummary[]> {
   const workouts = await listFinishedWorkoutsBetween(db, from, to)
-  return Promise.all(workouts.map((workout) => summarize(db, workout)))
+  const volumeOf = await loadVolumeCounter(db)
+  return Promise.all(workouts.map((workout) => summarize(db, workout, volumeOf)))
 }
 
 /** Finished workouts started in [from, to), newest first, without their sets. */
@@ -96,7 +107,7 @@ export async function getPreviousSummary(
     .reverse()
     .filter((other) => isFinished(other) && other.routineId === workout.routineId)
     .first()
-  return previous ? summarize(db, previous) : null
+  return previous ? summarize(db, previous, await loadVolumeCounter(db)) : null
 }
 
 /** A finished workout, or `null` if it does not exist / was deleted / is still in progress. */
@@ -108,5 +119,5 @@ export async function getWorkoutSummary(
   if (!workout || !isActive(workout) || workout.endedAt === null) {
     return null
   }
-  return summarize(db, workout)
+  return summarize(db, workout, await loadVolumeCounter(db))
 }

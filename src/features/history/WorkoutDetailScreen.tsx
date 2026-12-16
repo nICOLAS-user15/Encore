@@ -295,7 +295,7 @@ export function WorkoutDetailScreen() {
       <SetEditor
         set={editingSet}
         title={editorTitle}
-        measure={editingSet ? traitsFor(editingSet.exerciseId).measure : 'reps'}
+        traits={traitsFor(editingSet?.exerciseId ?? '')}
         weightStepKg={editorStepKg}
         plates={editorPlates}
         // The only set left: deleting it would leave an empty workout ("Excluir treino" does that).

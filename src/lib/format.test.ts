@@ -35,7 +35,7 @@ describe('formatting by language', () => {
 })
 
 describe('timed exercises (the reps field holds seconds)', () => {
-  const timed = { measure: 'time' } as const
+  const timed = { measure: 'time', loadType: 'bodyweight' } as const
 
   it('a set without load is just its time; added load comes before it', () => {
     expect(formatSet(0, 45, 'pt', timed)).toBe('45 s')
@@ -53,6 +53,18 @@ describe('timed exercises (the reps field holds seconds)', () => {
     expect(formatSetsSummary(sets, 'pt', timed)).toBe('45, 40 s')
     expect(formatSetsSummary([...sets, { weightKg: 5, reps: 30 }], 'pt', timed)).toBe(
       '45 s · 40 s · 5 kg × 30 s',
+    )
+  })
+})
+
+describe('assisted exercises (the load is help)', () => {
+  it('the help reads as what it takes away; without help there is no sign', () => {
+    const assisted = { measure: 'reps', loadType: 'assisted' } as const
+    expect(formatSet(20, 8, 'pt', assisted)).toBe('−20 kg × 8')
+    expect(formatSet(0, 8, 'pt', assisted)).toBe('0 kg × 8')
+    expect(formatReference(12.5, null, 'pt', assisted)).toBe('−12,5 kg')
+    expect(formatSetsSummary([{ weightKg: 20, reps: 8 }], 'pt', assisted)).toBe(
+      '−20 kg × 8',
     )
   })
 })

@@ -8,10 +8,11 @@ type LineChartProps = {
   /** Text under the chart's left and right ends (the first and last dates). */
   ends?: [string, string]
   /**
-   * The highest value is a personal record (exercise progress): its point gets the accent,
-   * the only red in the chart. Off for charts where the top is not an achievement (body weight).
+   * The value that is a personal record (exercise progress): its point gets the accent, the
+   * only red in the chart. `min` where less is better (help in an assisted exercise). Absent
+   * where neither end is an achievement (body weight).
    */
-  highlightMax?: boolean
+  highlight?: 'max' | 'min'
 }
 
 // Drawing space (SVG user units). The SVG stretches to the card width.
@@ -23,7 +24,7 @@ const PAD = { top: 10, right: 12, bottom: 10, left: 12 }
  * Small line chart, drawn by hand in SVG: no chart library (it would add ~100 kB to an
  * offline-first bundle to draw one line). Points are evenly spaced (one per session, not
  * per calendar day). The line is in the text colour: red is for the screen's action and
- * records, so only the record point (with `highlightMax`) is red. The labels (highest,
+ * records, so only the record point (with `highlight`) is red. The labels (highest,
  * lowest, first and last date) are HTML around the SVG, not inside it: inside, they
  * scaled down with the drawing (under 10px on a 320px phone) and sat on the points.
  */
@@ -32,7 +33,7 @@ export function LineChart({
   formatValue,
   label,
   ends,
-  highlightMax = false,
+  highlight,
 }: LineChartProps) {
   const min = Math.min(...values)
   const max = Math.max(...values)
@@ -49,8 +50,9 @@ export function LineChart({
     y: PAD.top + innerHeight - ((value - min) / span) * innerHeight,
   }))
   const last = points[points.length - 1]
-  // The first time the top value was reached is the record.
-  const record = highlightMax ? points.find((point) => point.value === max) : undefined
+  // The first time the best value was reached is the record.
+  const best = highlight === 'min' ? min : max
+  const record = highlight ? points.find((point) => point.value === best) : undefined
 
   return (
     <div className="flex flex-col gap-1">

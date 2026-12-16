@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { traitsOf } from '../../db/exerciseTraits'
 import type { SetEntry } from '../../db/types'
+import { workoutVolumeKg } from '../workout/workoutVolume'
 import {
   compareWorkouts,
   exercisesProgressed,
@@ -26,6 +28,11 @@ function set(
   }
 }
 
+/** Sets with their volume as a barbell exercise (load × reps). */
+function done(sets: SetEntry[]) {
+  return { sets, volumeKg: workoutVolumeKg(sets, () => traitsOf(undefined), null) }
+}
+
 /** Workout that lasted `minutes` minutes (timer started and stopped). */
 function workout(minutes: number) {
   return {
@@ -38,8 +45,11 @@ function workout(minutes: number) {
 
 describe('compareWorkouts', () => {
   it('shows how much volume, sets and duration changed', () => {
-    const previous = { workout: workout(60), sets: [set(25, 8), set(25, 8)] } // 400 kg
-    const today = { workout: workout(55), sets: [set(25, 10), set(25, 10), set(25, 8)] } // 700 kg
+    const previous = { workout: workout(60), ...done([set(25, 8), set(25, 8)]) } // 400 kg
+    const today = {
+      workout: workout(55),
+      ...done([set(25, 10), set(25, 10), set(25, 8)]),
+    } // 700 kg
 
     expect(compareWorkouts(today, previous)).toEqual({
       volumeKg: 300,
@@ -49,8 +59,8 @@ describe('compareWorkouts', () => {
   })
 
   it('warm-up is not part of the comparison', () => {
-    const previous = { workout: workout(50), sets: [set(25, 8)] }
-    const today = { workout: workout(50), sets: [set(25, 8), set(12.5, 8, 'warmup')] }
+    const previous = { workout: workout(50), ...done([set(25, 8)]) }
+    const today = { workout: workout(50), ...done([set(25, 8), set(12.5, 8, 'warmup')]) }
 
     expect(compareWorkouts(today, previous)).toEqual({
       volumeKg: 0,
@@ -62,14 +72,14 @@ describe('compareWorkouts', () => {
 
 describe('volumeChangePercent', () => {
   it('is the whole-percent change of volume against the previous time', () => {
-    const previous = { sets: [set(25, 8), set(25, 8)] } // 400 kg
-    expect(volumeChangePercent({ sets: [set(27, 8), set(27, 8)] }, previous)).toBe(8)
-    expect(volumeChangePercent({ sets: [set(25, 8), set(25, 7)] }, previous)).toBe(-6)
-    expect(volumeChangePercent({ sets: [set(25, 8), set(25, 8)] }, previous)).toBe(0)
+    const previous = done([set(25, 8), set(25, 8)]) // 400 kg
+    expect(volumeChangePercent(done([set(27, 8), set(27, 8)]), previous)).toBe(8)
+    expect(volumeChangePercent(done([set(25, 8), set(25, 7)]), previous)).toBe(-6)
+    expect(volumeChangePercent(done([set(25, 8), set(25, 8)]), previous)).toBe(0)
   })
 
   it('without volume last time (bodyweight only) there is no percentage', () => {
-    expect(volumeChangePercent({ sets: [set(10, 8)] }, { sets: [set(0, 12)] })).toBeNull()
+    expect(volumeChangePercent(done([set(10, 8)]), done([set(0, 12)]))).toBeNull()
   })
 })
 
@@ -78,11 +88,20 @@ describe('exercisesProgressed', () => {
     sets.map((entry) => ({ ...entry, exerciseId }))
 
   it('a load jump with fewer reps is progress (the volume drop is not)', () => {
-    const before = { sets: on('bench', [set(60, 12), set(60, 12), set(60, 12)]) }
-    const after = { sets: on('bench', [set(62.5, 8), set(62.5, 8), set(62.5, 8)]) }
+    const before = done(on('bench', [set(60, 12), set(60, 12), set(60, 12)]))
+    const after = done(on('bench', [set(62.5, 8), set(62.5, 8), set(62.5, 8)]))
 
     expect(exercisesProgressed(after, before)).toEqual({ progressed: 1, total: 1 })
     expect(volumeChangePercent(after, before)).toBeLessThan(0)
+  })
+
+  it('in an assisted exercise less help is progress, and more help is not', () => {
+    const more = { sets: on('pull-up', [set(25, 8), set(25, 8)]) }
+    const less = { sets: on('pull-up', [set(20, 6), set(20, 6)]) }
+    const assisted = () => true
+
+    expect(exercisesProgressed(less, more, assisted).progressed).toBe(1)
+    expect(exercisesProgressed(more, less, assisted).progressed).toBe(0)
   })
 
   it('more reps at the same load counts; equal or less does not; new exercises are left out', () => {

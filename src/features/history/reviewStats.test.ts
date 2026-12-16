@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { traitsOf } from '../../db/exerciseTraits'
 import type { SetEntry, Workout } from '../../db/types'
+import { workoutVolumeKg } from '../workout/workoutVolume'
 import type { WorkoutSummary } from './historyQueries'
 import { reviewOf } from './reviewStats'
 
@@ -10,6 +12,19 @@ const END = new Date(2026, 10, 1).getTime()
 /** A finished 1-hour workout on day `day` of October with the given completed sets. */
 function workout(day: number, sets: Array<Partial<SetEntry>>): WorkoutSummary {
   const startedAt = START + (day - 1) * DAY
+  const entries = sets.map(
+    (set, index) =>
+      ({
+        id: `s${day}-${index}`,
+        workoutId: `w${day}`,
+        type: 'normal',
+        completedAt: startedAt,
+        exerciseId: 'bench',
+        weightKg: 100,
+        reps: 5,
+        ...set,
+      }) as SetEntry,
+  )
   return {
     workout: {
       id: `w${day}`,
@@ -19,19 +34,8 @@ function workout(day: number, sets: Array<Partial<SetEntry>>): WorkoutSummary {
       timerStoppedAt: null,
     } as Workout,
     routineName: null,
-    sets: sets.map(
-      (set, index) =>
-        ({
-          id: `s${day}-${index}`,
-          workoutId: `w${day}`,
-          type: 'normal',
-          completedAt: startedAt,
-          exerciseId: 'bench',
-          weightKg: 100,
-          reps: 5,
-          ...set,
-        }) as SetEntry,
-    ),
+    sets: entries,
+    volumeKg: workoutVolumeKg(entries, () => traitsOf(undefined), null),
   }
 }
 

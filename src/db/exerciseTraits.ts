@@ -139,8 +139,7 @@ export const LIBRARY_TRAITS: Readonly<Record<string, ExerciseTraits>> = {
 
 /**
  * The traits of an exercise (`undefined` = not found: plain load × reps), with defaults for
- * a user exercise never classified: only the
- * main muscle, repetitions, and what the equipment says (dumbbells are logged one by one;
+ * a user exercise never classified: only the main muscle, repetitions, and what the equipment says (dumbbells are logged one by one;
  * body weight is not added to the volume until someone says how much of it is lifted).
  */
 export function traitsOf(
@@ -162,4 +161,17 @@ export function traitsOf(
       (muscle) => muscle !== exercise.muscleGroup,
     ),
   }
+}
+
+/** In an assisted exercise the load is HELP: the less of it, the harder the set. */
+export function isAssisted(traits: Pick<ExerciseTraits, 'loadType'>): boolean {
+  return traits.loadType === 'assisted'
+}
+
+/**
+ * Whether a warm-up (a lighter set of reps) makes sense: not in a timed exercise, and not
+ * in an assisted one, where "half the load" would be half the help, so a HARDER set.
+ */
+export function canWarmUp(traits: Pick<ExerciseTraits, 'loadType' | 'measure'>): boolean {
+  return traits.measure === 'reps' && !isAssisted(traits)
 }

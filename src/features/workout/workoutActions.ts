@@ -1,6 +1,6 @@
 import Dexie from 'dexie'
 import type { EncoreDB } from '../../db/db'
-import { traitsOf } from '../../db/exerciseTraits'
+import { canWarmUp, isAssisted, traitsOf } from '../../db/exerciseTraits'
 import {
   createRecord,
   isActive,
@@ -144,8 +144,7 @@ export async function startWorkout(db: EncoreDB, routineId: ID | null): Promise<
           const exercise = item.warmupSets
             ? await db.exercises.get(item.exerciseId)
             : undefined
-          // (A ramp of reps means nothing in a timed exercise.)
-          if (item.warmupSets && traitsOf(exercise).measure === 'reps') {
+          if (item.warmupSets && canWarmUp(traitsOf(exercise))) {
             const equipment = exercise?.equipment ?? 'barbell'
             const ramp = warmupRamp(
               pickValues(last, 0, fallback).weightKg,
@@ -509,14 +508,16 @@ export async function swapExercise(
       return 0
     }
     const last = await getLastPerformance(db, toId, workoutId, workout.routineId)
-    // Crunches swapped for a plank: "12" reps must not become 12 seconds. With no history of
-    // the substitute, the sets start at 0 and the first ✓ opens the editor; a warm-up of
-    // the other measure means nothing and goes away.
-    const [from, to] = await db.exercises.bulkGet([fromId, toId])
-    const sameMeasure = traitsOf(from).measure === traitsOf(to).measure
+    // Crunches swapped for a plank: "12" reps must not become 12 seconds (with no history of
+    // the substitute the sets start at 0, and the first ✓ opens the editor). The same for a
+    // load that becomes help, or the other way around. A warm-up that would lose its
+    // meaning goes away.
+    const [from, to] = (await db.exercises.bulkGet([fromId, toId])).map(traitsOf)
+    const sameMeasure = from.measure === to.measure
+    const sameLoad = sameMeasure && isAssisted(from) === isAssisted(to)
     let planned = 0
     for (const set of pending) {
-      if (!sameMeasure && set.type === 'warmup') {
+      if (set.type === 'warmup' && !(sameLoad && canWarmUp(to))) {
         await softDelete(db.setEntries, set.id)
         continue
       }
@@ -524,7 +525,7 @@ export async function swapExercise(
       const values =
         set.type === 'normal'
           ? pickValues(last, planned++, { weightKg: 0, reps: kept })
-          : { weightKg: sameMeasure ? set.weightKg : 0, reps: kept }
+          : { weightKg: sameLoad ? set.weightKg : 0, reps: kept }
       await updateRecord(db.setEntries, set.id, { exerciseId: toId, ...values })
     }
     const swaps = workout.swaps ?? {}

@@ -6,7 +6,6 @@ import {
   nextPendingSetId,
   previousSetsById,
   suggestNextRoutineId,
-  totalVolumeKg,
   workoutDurationMs,
 } from './workoutStats'
 
@@ -64,18 +63,6 @@ describe('suggestNextRoutineId', () => {
 
   it('with no routines, suggests nothing', () => {
     expect(suggestNextRoutineId([], null)).toBeNull()
-  })
-})
-
-describe('totalVolumeKg', () => {
-  it('sums load × reps of completed sets only', () => {
-    const sets = [
-      makeSet({ weightKg: 100, reps: 5, completedAt: 1 }),
-      makeSet({ weightKg: 27.5, reps: 8, completedAt: 2 }),
-      makeSet({ weightKg: 999, reps: 10, completedAt: null }),
-    ]
-
-    expect(totalVolumeKg(sets)).toBe(500 + 220)
   })
 })
 

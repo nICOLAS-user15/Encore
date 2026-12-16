@@ -213,14 +213,6 @@ export function completedWorkingSets(sets: SetEntry[]): SetEntry[] {
   return sets.filter((set) => isCompleted(set) && isWorkingSet(set))
 }
 
-/** Volume = sum of load × reps of the completed working sets. */
-export function totalVolumeKg(sets: SetEntry[]): number {
-  return completedWorkingSets(sets).reduce(
-    (total, set) => total + set.weightKg * set.reps,
-    0,
-  )
-}
-
 /**
  * What was done in the SAME set last time, for each set of today: the Nth normal set
  * pairs with last time's Nth normal set, the Nth encore with the Nth encore. Warm-up

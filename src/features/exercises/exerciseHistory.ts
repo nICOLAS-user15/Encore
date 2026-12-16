@@ -2,8 +2,9 @@ import Dexie from 'dexie'
 import type { EncoreDB } from '../../db/db'
 import { traitsOf } from '../../db/exerciseTraits'
 import { isActive } from '../../db/repository'
-import type { ID, Measure, SetEntry, Timestamp, Workout } from '../../db/types'
+import type { ExerciseTraits, ID, SetEntry, Timestamp, Workout } from '../../db/types'
 import { estimateOneRepMax } from '../../lib/oneRepMax'
+import { levelOf, usesOneRepMax } from '../records/recordsStats'
 import { isWorkingSet } from '../workout/workoutStats'
 
 /** One workout in an exercise's history: what was the best done that day. */
@@ -11,9 +12,9 @@ export type ExerciseSession = {
   workoutId: ID
   /** When the workout started. */
   date: Timestamp
-  /** Heaviest working set (more reps break a tie). */
+  /** Hardest working set: heaviest, or least help if assisted (more reps break a tie). */
   topSet: { weightKg: number; reps: number }
-  /** Best estimated 1RM of the session (Epley); 0 in a timed exercise. */
+  /** Best estimated 1RM of the session; 0 = none (bodyweight, assisted, timed, over 12 reps). */
   oneRepMax: number
   /** Most reps in a single set (what matters for bodyweight exercises), or the longest time. */
   maxReps: number
@@ -29,7 +30,7 @@ export type ExerciseSession = {
 export function toSessions(
   sets: SetEntry[],
   workouts: Map<ID, Pick<Workout, 'startedAt'>>,
-  measure: Measure = 'reps',
+  traits: ExerciseTraits,
 ): ExerciseSession[] {
   const sessions = new Map<ID, ExerciseSession>()
   for (const set of sets) {
@@ -45,13 +46,12 @@ export function toSessions(
       maxReps: 0,
       sets: 0,
     }
-    const heavier =
-      set.weightKg > session.topSet.weightKg ||
-      (set.weightKg === session.topSet.weightKg && set.reps > session.topSet.reps)
-    if (heavier) {
+    const level = levelOf(set.weightKg, traits)
+    const topLevel = levelOf(session.topSet.weightKg, traits)
+    if (level > topLevel || (level === topLevel && set.reps > session.topSet.reps)) {
       session.topSet = { weightKg: set.weightKg, reps: set.reps }
     }
-    if (measure === 'reps') {
+    if (usesOneRepMax(traits)) {
       session.oneRepMax = Math.max(
         session.oneRepMax,
         estimateOneRepMax(set.weightKg, set.reps),
@@ -85,6 +85,5 @@ export async function listExerciseSessions(
       )
       .map((workout) => [workout.id, workout]),
   )
-  const { measure } = traitsOf(await db.exercises.get(exerciseId))
-  return toSessions(sets, finished, measure)
+  return toSessions(sets, finished, traitsOf(await db.exercises.get(exerciseId)))
 }

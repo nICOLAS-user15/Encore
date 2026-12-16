@@ -1,10 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router'
 import { db } from '../../db/db'
+import { isAssisted, traitsOf } from '../../db/exerciseTraits'
 import { useI18n } from '../../i18n/context'
 import { useNow } from '../../lib/useNow'
 import { Button } from '../../ui/Button'
 import { useToast } from '../../ui/toastContext'
+import { useExerciseMap } from '../exercises/useExerciseMap'
 import { daysSince, offersPostWorkoutBackup } from '../settings/backupReminder'
 import { exportMessage } from '../settings/exportMessage'
 import { useBackupExport } from '../settings/useBackupExport'
@@ -31,6 +33,7 @@ export function FinishedBanner({
 }) {
   const { t } = useI18n()
   const navigate = useNavigate()
+  const exerciseMap = useExerciseMap()
   const previous = useLiveQuery(
     () => getPreviousSummary(db, summary.workout),
     [summary.workout.id, summary.workout.startedAt, summary.workout.routineId],
@@ -38,8 +41,10 @@ export function FinishedBanner({
 
   let progress: string | null = null
   let volume: string | null = null
-  if (previous) {
-    const { progressed, total } = exercisesProgressed(summary, previous)
+  if (previous && exerciseMap) {
+    const { progressed, total } = exercisesProgressed(summary, previous, (id) =>
+      isAssisted(traitsOf(exerciseMap.get(id))),
+    )
     progress = total > 0 ? t.history.finished.progressed(progressed, total) : null
     const percent = volumeChangePercent(summary, previous)
     volume = percent === null ? null : t.history.finished.volumeChange(percent)

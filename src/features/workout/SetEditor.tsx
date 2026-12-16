@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import type { Measure, SetEntry } from '../../db/types'
+import type { ExerciseTraits, SetEntry } from '../../db/types'
+import { isAssisted } from '../../db/exerciseTraits'
 import { useI18n } from '../../i18n/context'
 import { Button } from '../../ui/Button'
 import { NumberStepper } from '../../ui/NumberStepper'
@@ -26,8 +27,11 @@ type SetEditorProps = {
   canDelete?: boolean
   /** Shows the plates per side under the load (barbell exercises); absent = hidden. */
   plates?: PlateSetup | null
-  /** `time`: the second field is seconds, and there are no reps in reserve to ask about. */
-  measure: Measure
+  /**
+   * What the fields mean: seconds instead of reps (and no reps in reserve to ask about), and
+   * help instead of load in an assisted exercise.
+   */
+  traits: ExerciseTraits
 }
 
 export function SetEditor({
@@ -39,7 +43,7 @@ export function SetEditor({
   onDelete,
   canDelete = true,
   plates = null,
-  measure,
+  traits,
 }: SetEditorProps) {
   return (
     <Sheet open={set !== null} title={title} onClose={onClose} dismissOnBackdrop={false}>
@@ -53,7 +57,7 @@ export function SetEditor({
           onDelete={onDelete}
           canDelete={canDelete}
           plates={plates}
-          measure={measure}
+          traits={traits}
         />
       )}
     </Sheet>
@@ -67,7 +71,7 @@ type SetEditorFormProps = {
   onDelete: () => void
   canDelete: boolean
   plates: PlateSetup | null
-  measure: Measure
+  traits: ExerciseTraits
 }
 
 function SetEditorForm({
@@ -77,7 +81,7 @@ function SetEditorForm({
   onDelete,
   canDelete,
   plates,
-  measure,
+  traits,
 }: SetEditorFormProps) {
   const { t } = useI18n()
   // Local copy: nothing is saved until one of the buttons is tapped.
@@ -86,12 +90,12 @@ function SetEditorForm({
   const [rir, setRir] = useState(set.rir ?? null)
   const values: SetValues = { weightKg, reps, rir }
   const completed = set.completedAt !== null
-  const timed = measure === 'time'
+  const timed = traits.measure === 'time'
 
   const load = (
     <>
       <NumberStepper
-        label={t.workout.weight}
+        label={isAssisted(traits) ? t.workout.help : t.workout.weight}
         unit={t.common.kg}
         step={weightStepKg}
         min={0}
@@ -108,7 +112,7 @@ function SetEditorForm({
     <NumberStepper
       label={timed ? t.workout.time : t.workout.reps}
       unit={timed ? 's' : undefined}
-      step={EFFORT_STEP[measure]}
+      step={EFFORT_STEP[traits.measure]}
       min={1}
       max={MAX_REPS}
       value={reps}

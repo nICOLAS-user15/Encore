@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { db } from '../../db/db'
-import { traitsOf } from '../../db/exerciseTraits'
+import { isAssisted, traitsOf } from '../../db/exerciseTraits'
 import { restoreRecord } from '../../db/repository'
 import type { Exercise, ExerciseTraits } from '../../db/types'
 import { useI18n } from '../../i18n/context'
@@ -11,16 +11,21 @@ import { useNow } from '../../lib/useNow'
 import { AnimatedNumber } from '../../ui/AnimatedNumber'
 import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
+import { ChoiceButton } from '../../ui/ChoiceButton'
 import { ConfirmSheet } from '../../ui/ConfirmSheet'
 import { EmptyState } from '../../ui/EmptyState'
 import { DumbbellIcon } from '../../ui/icons'
 import { LineChart } from '../../ui/LineChart'
+import { NavRow } from '../../ui/NavRow'
 import { PeriodTabs } from '../../ui/PeriodTabs'
 import { ScreenHeader } from '../../ui/ScreenHeader'
 import { Sheet } from '../../ui/Sheet'
 import { SkeletonList } from '../../ui/Skeleton'
 import { useAction, useToast } from '../../ui/toastContext'
+import { listBodyWeights } from '../bodyweight/bodyWeightQueries'
 import { RecordBadge } from '../records/RecordBadge'
+import { setDoubleLoad } from '../settings/settingsRepository'
+import { useSettings } from '../settings/useSettings'
 import {
   deleteCustomExercise,
   routinesUsingExercise,
@@ -74,14 +79,21 @@ export function ExerciseDetailScreen() {
   }
 
   const kg = (value: number) => `${format.decimal(value)} ${t.common.kg}`
-  // Bodyweight work has no load to chart: show reps instead.
-  const loaded = sessions.some((session) => session.topSet.weightKg > 0)
   const charted = inPeriod(sessions, (session) => session.date, period, now)
   // With 2+ sessions overall, fewer in the period is the period's fault, not "train more".
   const traits = traitsOf(exercise)
   const secondary = traits.secondaryMuscles
   const timed = traits.measure === 'time'
+  const assisted = isAssisted(traits)
   const effort = (value: number) => (timed ? `${value} s` : String(value))
+  // What there is to show depends on the exercise: a 1RM only where there is an honest one
+  // (an external load, up to 12 reps); reps or time everywhere else.
+  const loaded = assisted || sessions.some((session) => session.topSet.weightKg > 0)
+  const hasOneRepMax = sessions.some((session) => session.oneRepMax > 0)
+  // A session with every set above 12 reps has no 1RM: a gap, not a fall to zero.
+  const oneRepMaxes = charted
+    .map((session) => session.oneRepMax)
+    .filter((value) => value > 0)
   // Dates under the charts' ends: a line of points says nothing about time without them.
   const chartEnds: [string, string] | undefined =
     charted.length >= 2
@@ -115,40 +127,48 @@ export function ExerciseDetailScreen() {
           />
         ) : (
           <>
-            {(loaded || timed) && <BestsCard sessions={sessions} kg={kg} timed={timed} />}
+            <BestsCard sessions={sessions} traits={traits} />
             {sessions.length >= 2 && <PeriodTabs value={period} onChange={setPeriod} />}
-            {loaded && !timed && (
+            {hasOneRepMax && (
               <ChartCard
                 title={t.exercises.detail.oneRepMaxChart}
-                values={charted.map((session) => session.oneRepMax)}
+                record="max"
+                values={oneRepMaxes}
                 formatValue={kg}
                 emptyText={chartEmpty}
-                ends={chartEnds}
+                // The dates belong to the whole period: with gaps, they would not match.
+                ends={oneRepMaxes.length === charted.length ? chartEnds : undefined}
               />
             )}
             {loaded && (
               <ChartCard
-                title={t.exercises.detail.weightChart}
+                title={
+                  assisted ? t.exercises.detail.helpChart : t.exercises.detail.weightChart
+                }
+                record={assisted ? 'min' : 'max'}
                 values={charted.map((session) => session.topSet.weightKg)}
                 formatValue={kg}
                 emptyText={chartEmpty}
                 ends={chartEnds}
               />
             )}
-            {(!loaded || timed) && (
+            {!hasOneRepMax && (
               <ChartCard
                 title={
                   timed ? t.exercises.detail.timeChart : t.exercises.detail.repsChart
                 }
+                // Assisted: the most reps were probably done with the most help, no record.
+                record={assisted ? undefined : 'max'}
                 values={charted.map((session) => session.maxReps)}
                 formatValue={effort}
                 emptyText={chartEmpty}
                 ends={chartEnds}
               />
             )}
-            <SessionList sessions={sessions} kg={kg} traits={traits} />
+            <SessionList sessions={sessions} traits={traits} />
           </>
         )}
+        <LoadCounting exercise={exercise} traits={traits} />
         {exercise.isCustom && exercise.deletedAt === null && (
           <ManageCustomExercise exercise={exercise} />
         )}
@@ -157,14 +177,18 @@ export function ExerciseDetailScreen() {
   )
 }
 
-type SessionsProps = { sessions: ExerciseSession[]; kg: (value: number) => string }
+type SessionsProps = { sessions: ExerciseSession[]; traits: ExerciseTraits }
 
-/** The two numbers to beat: load and 1RM, or (timed) the longest time and the load, if any. */
-function BestsCard({ sessions, kg, timed }: SessionsProps & { timed: boolean }) {
-  const { t } = useI18n()
-  const heaviest = Math.max(...sessions.map((session) => session.topSet.weightKg))
+/** The numbers to beat, the same ones that make a record (see recordsStats.ts). */
+function BestsCard({ sessions, traits }: SessionsProps) {
+  const { t, format } = useI18n()
+  const kg = (value: number) => `${format.decimal(value)} ${t.common.kg}`
+  const loads = sessions.map((session) => session.topSet.weightKg)
+  const heaviest = Math.max(...loads)
   const bestOneRepMax = Math.max(...sessions.map((session) => session.oneRepMax))
-  const longest = Math.max(...sessions.map((session) => session.maxReps))
+  const mostReps = Math.max(...sessions.map((session) => session.maxReps))
+  const assisted = isAssisted(traits)
+  const timed = traits.measure === 'time'
   return (
     <Card>
       {/* The PR badge marks both values as records (one red number made the other look less so). */}
@@ -176,14 +200,29 @@ function BestsCard({ sessions, kg, timed }: SessionsProps & { timed: boolean }) 
         {timed && (
           <BestValue
             label={t.exercises.detail.longest}
-            value={longest}
+            value={mostReps}
             format={(value) => `${value} s`}
           />
         )}
-        {heaviest > 0 && (
+        {/* Not for assisted work: the most reps were probably done with the most help. */}
+        {!timed && !assisted && bestOneRepMax === 0 && (
+          <BestValue
+            label={t.exercises.detail.mostReps}
+            value={mostReps}
+            format={String}
+          />
+        )}
+        {assisted && (
+          <BestValue
+            label={t.exercises.detail.leastHelp}
+            value={Math.min(...loads)}
+            format={kg}
+          />
+        )}
+        {!assisted && heaviest > 0 && (
           <BestValue label={t.exercises.detail.heaviest} value={heaviest} format={kg} />
         )}
-        {!timed && (
+        {bestOneRepMax > 0 && (
           <BestValue
             label={t.exercises.detail.bestOneRepMax}
             value={bestOneRepMax}
@@ -220,9 +259,18 @@ type ChartCardProps = {
   emptyText: string
   /** First and last session dates, under the chart. */
   ends?: [string, string]
+  /** Which end is a personal record (`min` = the least help); absent = neither. */
+  record: 'max' | 'min' | undefined
 }
 
-function ChartCard({ title, values, formatValue, emptyText, ends }: ChartCardProps) {
+function ChartCard({
+  title,
+  values,
+  formatValue,
+  emptyText,
+  ends,
+  record,
+}: ChartCardProps) {
   const { t } = useI18n()
   return (
     <Card className="flex flex-col gap-3">
@@ -236,8 +284,8 @@ function ChartCard({ title, values, formatValue, emptyText, ends }: ChartCardPro
           values={values}
           formatValue={formatValue}
           ends={ends}
-          // The top of an exercise chart is a personal record: the only red point.
-          highlightMax
+          // The record is the only red point.
+          highlight={record}
           label={t.exercises.detail.chartSummary(
             title,
             formatValue(values[0]),
@@ -250,12 +298,9 @@ function ChartCard({ title, values, formatValue, emptyText, ends }: ChartCardPro
   )
 }
 
-function SessionList({
-  sessions,
-  kg,
-  traits,
-}: SessionsProps & { traits: ExerciseTraits }) {
+function SessionList({ sessions, traits }: SessionsProps) {
   const { t, format } = useI18n()
+  const kg = (value: number) => `${format.decimal(value)} ${t.common.kg}`
   return (
     <section className="flex flex-col gap-2">
       <h2 className="font-display text-2xl leading-tight font-bold uppercase">
@@ -289,6 +334,71 @@ function SessionList({
         ))}
       </ol>
     </section>
+  )
+}
+
+/**
+ * How the load of this exercise counts in the volume. Library exercises with an external
+ * load ask "total or one side?" (the app guesses from the equipment, and some people log
+ * both dumbbells together); the user's own exercises answer it in their form. Exercises
+ * that lift the body say how much of it counts, and ask for the body weight if missing.
+ */
+function LoadCounting({
+  exercise,
+  traits,
+}: {
+  exercise: Exercise
+  traits: ExerciseTraits
+}) {
+  const { t, format } = useI18n()
+  const run = useAction()
+  const { settings, loaded } = useSettings()
+  const measured = useLiveQuery(async () => (await listBodyWeights(db)).length > 0, [])
+
+  if (traits.measure === 'time') {
+    return null
+  }
+  if (traits.loadType !== 'external') {
+    const percent = format.decimal(Math.round(traits.bodyweightShare * 100))
+    if (traits.bodyweightShare === 0 || measured === undefined) {
+      return null
+    }
+    return (
+      <section className="flex flex-col gap-3">
+        <p className="text-sm text-muted">
+          {isAssisted(traits)
+            ? t.exercises.detail.assistedCounts(percent)
+            : t.exercises.detail.bodyweightCounts(percent)}
+          {!measured && ` ${t.exercises.detail.logBodyWeightHint}`}
+        </p>
+        {!measured && <NavRow to="/peso">{t.exercises.detail.logBodyWeight}</NavRow>}
+      </section>
+    )
+  }
+  if (exercise.isCustom || !loaded) {
+    return null
+  }
+  const oneSide = Object.hasOwn(settings.doubleLoad, exercise.id)
+    ? settings.doubleLoad[exercise.id]
+    : traits.doubleLoad
+  return (
+    <fieldset>
+      <legend className="mb-2 text-xs font-semibold tracking-widest text-muted uppercase">
+        {t.exercises.detail.loadQuestion}
+      </legend>
+      <div className="grid grid-cols-2 gap-2">
+        {[false, true].map((value) => (
+          <ChoiceButton
+            key={String(value)}
+            selected={oneSide === value}
+            onClick={() => void run(() => setDoubleLoad(db, exercise.id, value))}
+          >
+            {value ? t.exercises.loads.side : t.exercises.loads.total}
+          </ChoiceButton>
+        ))}
+      </div>
+      <p className="mt-2 text-sm text-muted">{t.exercises.detail.loadQuestionHint}</p>
+    </fieldset>
   )
 }
 
@@ -353,8 +463,7 @@ function ManageCustomExercise({ exercise }: { exercise: Exercise }) {
             initialName={exerciseName(exercise)}
             initialMuscleGroup={exercise.muscleGroup}
             initialEquipment={exercise.equipment}
-            initialSecondary={traitsOf(exercise).secondaryMuscles}
-            initialMeasure={traitsOf(exercise).measure}
+            initialTraits={traitsOf(exercise)}
             submitLabel={t.common.save}
             error={nameTaken ? t.exercises.manage.nameTaken : null}
             onCancel={() => setPanel(null)}

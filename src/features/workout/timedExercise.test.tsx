@@ -150,13 +150,15 @@ describe('progression in seconds', () => {
 })
 
 describe('seconds never become an estimated 1RM', () => {
-  it('no records, no 1RM in the progress and none in the review', async () => {
+  it('the records are load and time, with no 1RM in the progress or the review', async () => {
     await trainPlank([[5, 30]])
     const heavier = await trainPlank([[10, 60]])
 
-    expect(
-      await getExerciseBest(db, PLANK, { workoutId: 'none', startedAt: Date.now() + 1 }),
-    ).toBeNull()
+    const best = await getExerciseBest(db, PLANK, {
+      workoutId: 'none',
+      startedAt: Date.now() + 1,
+    })
+    expect(best).toMatchObject({ level: 10, oneRepMax: 0 })
     const sets = await listWorkoutSets(db, heavier.id)
     expect(
       (
@@ -166,13 +168,15 @@ describe('seconds never become an estimated 1RM', () => {
           sets,
         )
       ).size,
-    ).toBe(0)
+    ).toBe(1)
     const sessions = await listExerciseSessions(db, PLANK)
     expect(sessions.map((session) => session.oneRepMax)).toEqual([0, 0])
     expect(sessions.map((session) => session.maxReps)).toEqual([30, 60])
     const review = await getPeriodWorkouts(db, 0, Date.now() + 1000)
-    expect(review.records).toBe(0)
-    expect(review.bestBefore.has(PLANK)).toBe(false)
+    expect(review.records).toBe(1)
+    expect(review.bestBefore.get(PLANK)).toBe(0)
+    // kg × seconds is not a volume.
+    expect(review.summaries.map((summary) => summary.volumeKg)).toEqual([0, 0])
   })
 
   it('the progress screen shows the longest time and its chart', async () => {

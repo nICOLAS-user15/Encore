@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { db } from '../../db/db'
+import { canWarmUp, isAssisted } from '../../db/exerciseTraits'
 import type {
   ExerciseTraits,
   ID,
@@ -20,10 +21,12 @@ import { getExerciseBest } from '../records/recordsQueries'
 import { recordSetIds } from '../records/recordsStats'
 import {
   EFFORT_STEP,
+  flipLoads,
   isPlanApplied,
   isSuggestionSurpassed,
   pendingPlannedSets,
   planSuggestion,
+  suggestAssistance,
   suggestLoad,
   type LoadSuggestion,
 } from './progression'
@@ -95,18 +98,19 @@ function usePlateauDismissal(workoutId: ID, exerciseId: ID): [boolean, () => voi
 /** The words after "Sugestão ·" for each kind of suggestion. */
 function suggestionLabel(
   kind: LoadSuggestion['kind'],
-  timed: boolean,
+  traits: ExerciseTraits,
   t: Messages,
 ): string {
+  const assisted = isAssisted(traits)
   switch (kind) {
     case 'increase':
-      return t.workout.suggestion.increase
+      return assisted ? t.workout.suggestion.lessHelp : t.workout.suggestion.increase
     case 'reps':
-      return timed
+      return traits.measure === 'time'
         ? t.workout.suggestion.moreTime(EFFORT_STEP.time)
         : t.workout.suggestion.moreReps
     case 'decrease':
-      return t.workout.suggestion.decrease
+      return assisted ? t.workout.suggestion.moreHelp : t.workout.suggestion.decrease
     case 'resume':
       return t.workout.suggestion.resume
   }
@@ -134,7 +138,10 @@ export function ExerciseBlock({
   const [menuOpen, setMenuOpen] = useState(false)
   const [noteOpen, setNoteOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
-  const timed = traits.measure === 'time'
+  const assisted = isAssisted(traits)
+  /** Assisted: less help is harder, so the rules below read the loads turned around. */
+  const harder = <T extends { weightKg: number }>(list: T[]) =>
+    assisted ? flipLoads(list) : list
   const effortStep = EFFORT_STEP[traits.measure]
   const run = useAction()
   // "+ Série" creates a row: a double tap must not create two.
@@ -157,7 +164,7 @@ export function ExerciseBlock({
     () => getExerciseBest(db, exerciseId, { workoutId, startedAt: workoutStartedAt }),
     [exerciseId, workoutId, workoutStartedAt],
   )
-  const recordIds = best === undefined ? new Set<ID>() : recordSetIds(sets, best)
+  const recordIds = best === undefined ? new Set<ID>() : recordSetIds(sets, best, traits)
   useNewRecordNotice(best === undefined ? null : recordIds, name)
 
   // Working set numbers (1, 2, 3); warm-up stays null and becomes "Aquec.".
@@ -185,7 +192,7 @@ export function ExerciseBlock({
   // Progression suggestion: needs history and the routine's range.
   const suggestion =
     recentSessions && target
-      ? suggestLoad(
+      ? (assisted ? suggestAssistance : suggestLoad)(
           recentSessions,
           { min: target.targetRepsMin, max: target.targetRepsMax },
           progressionStepKg,
@@ -196,7 +203,7 @@ export function ExerciseBlock({
 
   const [plateauDismissed, dismissPlateau] = usePlateauDismissal(workoutId, exerciseId)
   const plateau =
-    recentSessions && !plateauDismissed
+    recentSessions && !plateauDismissed && !assisted
       ? detectPlateau(recentSessions, progressionStepKg)
       : null
   // A deload takes the suggestion's place (same Aplicar).
@@ -205,25 +212,28 @@ export function ExerciseBlock({
     shown = { label: t.workout.plateau.deload, ...plateau }
   } else if (suggestion) {
     shown = {
-      label: `${t.workout.suggestion.label} · ${suggestionLabel(suggestion.kind, timed, t)}`,
+      label: `${t.workout.suggestion.label} · ${suggestionLabel(suggestion.kind, traits, t)}`,
       ...suggestion,
     }
   }
   // Already lifting more than it proposes today: applying it would lower the next sets.
-  if (shown && isSuggestionSurpassed(sets, shown)) {
+  if (shown && isSuggestionSurpassed(harder(sets), harder([shown])[0])) {
     shown = null
   }
   // "Aplicar", set by set (back-off sets keep their load; "+1 rep" is on each set's own reps).
   const plan =
     shown && target
-      ? planSuggestion(
-          sets,
-          recentSessions?.at(-1) ?? [],
-          shown,
-          progressionStepKg === null && shown.weightKg === 0
-            ? null
-            : target.targetRepsMax,
-          effortStep,
+      ? harder(
+          planSuggestion(
+            harder(sets),
+            harder(recentSessions?.at(-1) ?? []),
+            harder([shown])[0],
+            // Nothing but the body to lift: the reps have no ceiling.
+            (progressionStepKg === null || assisted) && shown.weightKg === 0
+              ? null
+              : target.targetRepsMax,
+            effortStep,
+          ),
         )
       : []
 
@@ -380,8 +390,7 @@ export function ExerciseBlock({
           >
             {todayNote ? t.workout.note.edit : t.workout.note.add}
           </Button>
-          {/* The warm-up is a lighter set of reps: it means nothing in a timed exercise. */}
-          {!timed && (
+          {canWarmUp(traits) && (
             <Button
               fullWidth
               onClick={() => {

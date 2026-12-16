@@ -167,6 +167,7 @@ export const en: Messages = {
     setTitle: (name, n) => `${name} · Set ${n}`,
     warmupTitle: (name) => `${name} · Warm-up`,
     weight: 'Weight',
+    help: 'Assistance',
     reps: 'Reps',
     time: 'Time',
     completeSetButton: 'Complete set',
@@ -174,6 +175,8 @@ export const en: Messages = {
     suggestion: {
       label: 'Suggestion',
       increase: 'Add weight',
+      lessHelp: 'Less assistance',
+      moreHelp: 'More assistance',
       moreReps: '+1 rep',
       moreTime: (seconds) => `+${seconds} s`,
       decrease: 'Lower the load',
@@ -328,6 +331,7 @@ export const en: Messages = {
     timeMin: 'Min time',
     timeMax: 'Max time',
     referenceWeight: 'Reference weight',
+    referenceHelp: 'Reference assistance',
     referenceHint:
       'Prefills the sets while there is no history for this exercise yet. 0 = no reference.',
     rest: 'Rest',
@@ -363,6 +367,19 @@ export const en: Messages = {
       alsoWorks: (muscles) => `Also works: ${muscles}`,
       records: 'Records',
       heaviest: 'Heaviest load',
+      leastHelp: 'Least assistance',
+      mostReps: 'Most reps',
+      helpChart: 'Least assistance per session',
+      loadQuestion: 'The load you log is',
+      loadQuestionHint:
+        'Only changes the volume, past workouts included. The load on screen, records and 1RM stay as you logged them.',
+      bodyweightCounts: (percent) =>
+        `The volume includes ${percent}% of your body weight, plus any added load.`,
+      assistedCounts: (percent) =>
+        `The volume includes ${percent}% of your body weight, minus the assistance.`,
+      logBodyWeight: 'Log body weight',
+      logBodyWeightHint:
+        'Without your body weight, the volume of this exercise is incomplete.',
       bestOneRepMax: 'Estimated 1RM',
       oneRepMaxChart: 'Estimated 1RM per session',
       weightChart: 'Heaviest load per session',
@@ -390,6 +407,22 @@ export const en: Messages = {
     equipmentLabel: 'Equipment',
     measureLabel: 'Counted in',
     measures: { reps: 'Reps', time: 'Time (seconds)' },
+    loadLabel: 'The load you log is',
+    loads: {
+      total: 'The total weight',
+      side: 'One side only',
+      body: 'Added to your body',
+      help: "The machine's assistance",
+    },
+    loadHints: {
+      total: 'Everything you lift, bar included.',
+      side: 'One dumbbell of two, or one side of the machine: the volume counts it twice.',
+      body: 'Pull-ups, dips: 0 kg is just your body weight.',
+      help: 'Assisted pull-ups, bands: less assistance is progress.',
+    },
+    shareLabel: 'How much of your body you lift',
+    shares: { none: 'Do not count', half: 'Half', most: 'Two thirds', all: 'All of it' },
+    shareHint: 'Goes into the volume, with the weight from the Body weight screen.',
     measureChangeHint:
       'Sets already logged and ranges in routines keep their number, now read in the new measure.',
     createAndAdd: 'Create and add',

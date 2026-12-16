@@ -20,10 +20,11 @@ import {
   completedWorkingSets,
   groupSetsByExercise,
   numberSets,
-  totalVolumeKg,
   warmupRamp,
   warmupValues,
 } from './workoutStats'
+import { workoutVolumeKg } from './workoutVolume'
+import { traitsOf } from '../../db/exerciseTraits'
 
 function makeSet(overrides: Partial<SetEntry>): SetEntry {
   return {
@@ -71,7 +72,7 @@ describe('warm-up: rules', () => {
       makeSet({ type: 'normal', weightKg: 40, reps: 8, completedAt: 2 }),
     ]
 
-    expect(totalVolumeKg(sets)).toBe(320)
+    expect(workoutVolumeKg(sets, () => traitsOf(undefined), null)).toBe(320)
     expect(completedWorkingSets(sets)).toHaveLength(1)
   })
 

@@ -1,5 +1,6 @@
 import { useI18n } from '../../i18n/context'
-import type { Measure } from '../../db/types'
+import { canWarmUp, isAssisted } from '../../db/exerciseTraits'
+import type { ExerciseTraits } from '../../db/types'
 import { MAX_LOAD_KG, MAX_TARGET_REPS, MAX_TARGET_SECONDS } from '../../lib/limits'
 import { MAX_NOTES_LENGTH } from '../../lib/text'
 import { formatClock } from '../../lib/time'
@@ -17,8 +18,8 @@ type RoutineItemSheetProps = {
   /** Draft exercise being edited, or `null` with the sheet closed. */
   item: DraftItem | null
   exerciseName: string
-  /** `time`: the range is in seconds, and there is no warm-up ramp. */
-  measure: Measure
+  /** What the target means: a range in seconds, help instead of load, no warm-up ramp... */
+  traits: ExerciseTraits
   /** Changes exercise fields IN THE DRAFT (nothing goes to the database before "Salvar"). */
   /** `keepRange: false` while typing a rep bound (see `updateDraftItem`). */
   onChange: (changes: Partial<DraftItem>, keepRange?: boolean) => void
@@ -35,7 +36,7 @@ type RoutineItemSheetProps = {
 export function RoutineItemSheet({
   item,
   exerciseName,
-  measure,
+  traits,
   onChange,
   onRemove,
   onClose,
@@ -45,7 +46,7 @@ export function RoutineItemSheet({
       {item && (
         <RoutineItemForm
           item={item}
-          measure={measure}
+          traits={traits}
           onChange={onChange}
           onRemove={onRemove}
           onClose={onClose}
@@ -61,18 +62,18 @@ type RoutineItemFormProps = Omit<RoutineItemSheetProps, 'item' | 'exerciseName'>
 
 function RoutineItemForm({
   item,
-  measure,
+  traits,
   onChange,
   onRemove,
   onClose,
 }: RoutineItemFormProps) {
   const { t } = useI18n()
   const { settings } = useSettings()
-  const timed = measure === 'time'
+  const timed = traits.measure === 'time'
   const bounds = {
     min: 1,
     max: timed ? MAX_TARGET_SECONDS : MAX_TARGET_REPS,
-    step: EFFORT_STEP[measure],
+    step: EFFORT_STEP[traits.measure],
     unit: timed ? 's' : undefined,
   }
 
@@ -105,7 +106,9 @@ function RoutineItemForm({
       </div>
       <div className="flex flex-col gap-2">
         <NumberStepper
-          label={t.routines.referenceWeight}
+          label={
+            isAssisted(traits) ? t.routines.referenceHelp : t.routines.referenceWeight
+          }
           unit={t.common.kg}
           step={2.5}
           max={MAX_LOAD_KG}
@@ -138,7 +141,7 @@ function RoutineItemForm({
         <p className="mt-2 text-sm text-muted">{t.routines.restHint}</p>
       </fieldset>
 
-      {!timed && (
+      {canWarmUp(traits) && (
         <div
           role="group"
           aria-label={t.routines.warmupSets}

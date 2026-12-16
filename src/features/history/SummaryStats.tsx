@@ -2,17 +2,13 @@ import type { ReactNode } from 'react'
 import { useI18n } from '../../i18n/context'
 import { formatDuration } from '../../lib/time'
 import { AnimatedNumber } from '../../ui/AnimatedNumber'
-import {
-  completedWorkingSets,
-  totalVolumeKg,
-  workoutDurationMs,
-} from '../workout/workoutStats'
+import { completedWorkingSets, workoutDurationMs } from '../workout/workoutStats'
 import type { WorkoutSummary } from './historyQueries'
 
 /** Three workout numbers: duration, completed sets and volume. */
 export function SummaryStats({ summary }: { summary: WorkoutSummary }) {
   const { t, format } = useI18n()
-  const { workout, sets } = summary
+  const { workout, sets, volumeKg } = summary
 
   return (
     <dl className="grid grid-cols-3 gap-3">
@@ -28,7 +24,7 @@ export function SummaryStats({ summary }: { summary: WorkoutSummary }) {
       />
       <Stat
         label={t.history.volume}
-        value={<AnimatedNumber value={totalVolumeKg(sets)} format={format.volume} />}
+        value={<AnimatedNumber value={volumeKg} format={format.volume} />}
       />
     </dl>
   )

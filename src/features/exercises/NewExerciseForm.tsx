@@ -4,6 +4,7 @@ import {
   MEASURES,
   MUSCLE_GROUPS,
   type Equipment,
+  type ExerciseTraits,
   type Measure,
   type MuscleGroup,
 } from '../../db/types'
@@ -13,6 +14,16 @@ import { Button } from '../../ui/Button'
 import { ChoiceButton } from '../../ui/ChoiceButton'
 import { TextField } from '../../ui/TextField'
 import type { NewExerciseInput } from './exerciseActions'
+import {
+  BODY_SHARES,
+  defaultLoadAnswer,
+  liftsBody,
+  LOAD_ANSWERS,
+  loadAnswerOf,
+  loadFromAnswer,
+  type BodyShare,
+  type LoadAnswer,
+} from './loadAnswer'
 
 type NewExerciseFormProps = {
   /** What the user had already typed in the search. */
@@ -20,8 +31,8 @@ type NewExerciseFormProps = {
   /** Editing an existing exercise: its current group and equipment. */
   initialMuscleGroup?: MuscleGroup
   initialEquipment?: Equipment
-  initialSecondary?: MuscleGroup[]
-  initialMeasure?: Measure
+  /** Editing: how it is classified today (read with `traitsOf`). */
+  initialTraits?: ExerciseTraits
   /** Main button text (default "Criar e adicionar"). */
   submitLabel?: string
   /** Shown above the buttons, e.g. "name already in use". */
@@ -41,8 +52,7 @@ export function NewExerciseForm({
   initialName,
   initialMuscleGroup,
   initialEquipment,
-  initialSecondary = [],
-  initialMeasure = 'reps',
+  initialTraits,
   submitLabel,
   error = null,
   onCreate,
@@ -52,8 +62,26 @@ export function NewExerciseForm({
   const [name, setName] = useState(initialName)
   const [group, setGroup] = useState<MuscleGroup | null>(initialMuscleGroup ?? null)
   const [equipment, setEquipment] = useState<Equipment | null>(initialEquipment ?? null)
-  const [secondary, setSecondary] = useState<MuscleGroup[]>(initialSecondary)
+  const [secondary, setSecondary] = useState<MuscleGroup[]>(
+    initialTraits?.secondaryMuscles ?? [],
+  )
+  const initialMeasure = initialTraits?.measure ?? 'reps'
   const [measure, setMeasure] = useState<Measure>(initialMeasure)
+  // `null` = not answered: follows the equipment (or what the exercise already was), so
+  // picking "Halteres" answers "one side" on its own.
+  const [pickedLoad, setPickedLoad] = useState<LoadAnswer | null>(null)
+  const [pickedShare, setPickedShare] = useState<number | null>(null)
+  const initialLoad =
+    initialTraits && equipment === initialEquipment ? loadAnswerOf(initialTraits) : null
+  const load =
+    equipment === null
+      ? null
+      : (pickedLoad ?? initialLoad ?? defaultLoadAnswer(equipment))
+  // Someone who says "help" lifts the whole body; "added to the body" keeps the share it had.
+  const share =
+    pickedShare ??
+    (load !== null && load === initialLoad ? initialTraits?.bodyweightShare : null) ??
+    (load === 'help' ? BODY_SHARES.all : BODY_SHARES.none)
   const ready = name.trim() !== '' && group !== null && equipment !== null
 
   return (
@@ -112,6 +140,46 @@ export function NewExerciseForm({
         )}
       </fieldset>
 
+      {/* Already answered by the equipment: only who logs it another way has to touch it. */}
+      {load !== null && (
+        <fieldset>
+          <legend className="mb-2 text-xs font-semibold tracking-widest text-muted uppercase">
+            {t.exercises.loadLabel}
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            {LOAD_ANSWERS.map((item) => (
+              <Choice
+                key={item}
+                active={load === item}
+                onClick={() => setPickedLoad(item)}
+              >
+                {t.exercises.loads[item]}
+              </Choice>
+            ))}
+          </div>
+          <p className="mt-2 text-sm text-muted">{t.exercises.loadHints[load]}</p>
+        </fieldset>
+      )}
+      {load !== null && liftsBody(load) && (
+        <fieldset>
+          <legend className="mb-2 text-xs font-semibold tracking-widest text-muted uppercase">
+            {t.exercises.shareLabel}
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            {(Object.keys(BODY_SHARES) as BodyShare[]).map((item) => (
+              <Choice
+                key={item}
+                active={share === BODY_SHARES[item]}
+                onClick={() => setPickedShare(BODY_SHARES[item])}
+              >
+                {t.exercises.shares[item]}
+              </Choice>
+            ))}
+          </div>
+          <p className="mt-2 text-sm text-muted">{t.exercises.shareHint}</p>
+        </fieldset>
+      )}
+
       {/* Last and only after the main muscle: the same names twice would be confusing, and
           who skips it loses nothing. */}
       {group !== null && (
@@ -155,13 +223,14 @@ export function NewExerciseForm({
           fullWidth
           disabled={!ready}
           onClick={() => {
-            if (group !== null && equipment !== null) {
+            if (group !== null && equipment !== null && load !== null) {
               onCreate({
                 name,
                 muscleGroup: group,
                 equipment,
                 secondaryMuscles: secondary,
                 measure,
+                load: loadFromAnswer(load, share),
               })
             }
           }}
