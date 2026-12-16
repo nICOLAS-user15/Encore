@@ -61,7 +61,7 @@ export function ExerciseBrowser({
       <div
         role="group"
         aria-label={t.exercises.kindLabel}
-        className="grid grid-cols-3 rounded-sm border-2 border-line-strong"
+        className="grid grid-cols-3 rounded-sm border border-line-strong"
       >
         <KindButton active={kind === null} onClick={() => setKind(null)}>
           {t.exercises.kinds.all}
@@ -79,7 +79,7 @@ export function ExerciseBrowser({
         onChange={(event) => setQuery(event.target.value)}
         placeholder={t.exercises.search}
         aria-label={t.exercises.search}
-        className="min-h-12 w-full rounded-sm border-2 border-line-strong bg-background px-3 text-text placeholder:text-muted focus:border-text"
+        className="min-h-12 w-full rounded-sm border border-line-strong bg-background px-3 text-text placeholder:text-muted focus:border-text"
       />
 
       {canCreate && (
@@ -130,7 +130,7 @@ function KindButton({ active, onClick, children }: FilterChipProps) {
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'min-h-12 px-2 font-display text-base font-semibold tracking-wide uppercase',
+        'min-h-12 px-2 font-display text-base font-semibold',
         active ? 'bg-text text-background' : 'text-muted active:text-text',
       )}
     >
@@ -152,7 +152,7 @@ function FilterChip({ active, onClick, children }: FilterChipProps) {
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'min-h-12 shrink-0 rounded-sm border-2 px-4 text-sm font-semibold tracking-wide uppercase',
+        'min-h-12 shrink-0 rounded-sm border px-4 text-sm font-semibold',
         // Active = inverted colors (light on dark), without using the accent.
         active ? 'border-text bg-text text-background' : 'border-line-strong text-muted',
       )}
@@ -184,7 +184,7 @@ function GroupedList({ items, onSelect }: GroupedListProps) {
         }
         return (
           <section key={group} aria-label={t.muscleGroups[group]}>
-            <h2 className="flex items-baseline justify-between border-b-2 border-text pb-1 font-display text-xl font-bold uppercase">
+            <h2 className="flex items-baseline justify-between border-b border-text pb-1 font-display text-xl font-bold uppercase">
               {t.muscleGroups[group]}
               <span className="font-sans text-sm font-semibold text-muted tabular-nums">
                 {ofGroup.length}

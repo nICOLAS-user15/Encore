@@ -5,6 +5,7 @@ import { useI18n } from '../../i18n/context'
 import { cn } from '../../lib/cn'
 import { useNow } from '../../lib/useNow'
 import { Card } from '../../ui/Card'
+import { ChevronRightIcon } from '../../ui/icons'
 import { Sheet } from '../../ui/Sheet'
 import { useAction } from '../../ui/toastContext'
 import { DAYS_IN_WEEK, planOf, weekdayIndex } from './schedule'
@@ -65,10 +66,10 @@ export function WeekPlanCard({ split, routines }: WeekPlanCardProps) {
                 aria-label={t.splits.schedule.dayLabel(day, nameOf(routineId))}
                 className="flex min-h-12 w-full items-center gap-3 text-left active:bg-surface-high"
               >
-                <span className="w-24 shrink-0 font-display text-lg font-semibold uppercase">
+                <span className="w-24 shrink-0 font-display text-lg leading-tight font-semibold">
                   {day}
                   {weekday === today && (
-                    <span className="block text-xs font-sans font-semibold tracking-widest text-muted">
+                    <span className="block font-sans text-xs font-medium text-muted">
                       {t.splits.schedule.today}
                     </span>
                   )}
@@ -81,8 +82,8 @@ export function WeekPlanCard({ split, routines }: WeekPlanCardProps) {
                 >
                   {nameOf(routineId)}
                 </span>
-                <span aria-hidden="true" className="text-muted">
-                  ›
+                <span className="shrink-0 text-muted [&>svg]:size-5">
+                  <ChevronRightIcon />
                 </span>
               </button>
             </li>
@@ -106,7 +107,7 @@ export function WeekPlanCard({ split, routines }: WeekPlanCardProps) {
                   aria-pressed={selected}
                   onClick={() => choose(option.id)}
                   className={cn(
-                    'min-h-14 rounded-sm border-2 px-4 text-left font-display text-xl font-bold uppercase',
+                    'min-h-14 rounded-sm border px-4 text-left font-display text-xl font-bold',
                     // Chosen = inverted colors (no accent: it is not the screen's main action).
                     selected
                       ? 'border-text bg-text text-background'

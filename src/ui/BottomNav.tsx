@@ -21,16 +21,17 @@ type BottomNavProps = {
 }
 
 /**
- * Tab bar fixed at the bottom. The active tab uses light text + a thick bar on top
+ * Tab bar fixed at the bottom. The active tab uses light text + a bar on top
  * (not the accent color, which is reserved for main actions and PRs).
  */
 export function BottomNav({ items, label }: BottomNavProps) {
   const location = useLocation()
   const { pathname } = location
   return (
+    // after: on screens with a fractional pixel density, the page showed in the last pixel row.
     <nav
       aria-label={label}
-      className="pb-safe fixed inset-x-0 bottom-0 z-10 border-t-2 border-line bg-surface-high shadow-raised"
+      className="pb-safe fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface-high shadow-raised after:absolute after:inset-x-0 after:top-full after:h-1 after:bg-surface-high"
     >
       <ul className="mx-auto grid max-w-xl grid-cols-4">
         {items.map((item) => (
@@ -42,7 +43,7 @@ export function BottomNav({ items, label }: BottomNavProps) {
               state={item.to === pathname ? location.state : undefined}
               className={({ isActive }) =>
                 cn(
-                  'flex min-h-16 flex-col items-center justify-center gap-1 border-t-4 [&>svg]:size-6',
+                  'flex min-h-16 flex-col items-center justify-center gap-1 border-t-2 [&>svg]:size-6',
                   isActive ||
                     (item.activePrefix && pathname.startsWith(item.activePrefix))
                     ? 'tab-active border-text text-text'
@@ -51,10 +52,7 @@ export function BottomNav({ items, label }: BottomNavProps) {
               }
             >
               {item.icon}
-              {/* tracking-wide: at 320px "EXERCÍCIOS" and "HISTÓRICO" touched. */}
-              <span className="text-xs font-semibold tracking-wide uppercase">
-                {item.label}
-              </span>
+              <span className="text-xs font-medium">{item.label}</span>
             </NavLink>
           </li>
         ))}

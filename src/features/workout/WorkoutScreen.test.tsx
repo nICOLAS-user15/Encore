@@ -135,10 +135,10 @@ describe('timer on screen', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Upper A/ }))
 
     const timer = await screen.findByRole('region', { name: 'Cronômetro' })
-    expect(within(timer).getByText('Cronômetro não iniciado')).toBeInTheDocument()
+    expect(within(timer).getByText('Não iniciado')).toBeInTheDocument()
 
     fireEvent.click(within(timer).getByRole('button', { name: 'Iniciar cronômetro' }))
-    expect(await within(timer).findByText('Cronômetro rodando')).toBeInTheDocument()
+    expect(await within(timer).findByText('Em andamento')).toBeInTheDocument()
 
     // Parar and Descansar are gone: only "Finalizar treino" remains (and there is no other on screen).
     expect(within(timer).queryByRole('button', { name: 'Parar' })).not.toBeInTheDocument()
@@ -149,9 +149,9 @@ describe('timer on screen', () => {
 
     // Pausar freezes the clock; Retomar makes it run again.
     fireEvent.click(within(timer).getByRole('button', { name: 'Pausar' }))
-    expect(await within(timer).findByText('Cronômetro pausado')).toBeInTheDocument()
+    expect(await within(timer).findByText('Pausado')).toBeInTheDocument()
     fireEvent.click(within(timer).getByRole('button', { name: 'Retomar' }))
-    expect(await within(timer).findByText('Cronômetro rodando')).toBeInTheDocument()
+    expect(await within(timer).findByText('Em andamento')).toBeInTheDocument()
 
     // Tapping opens the confirmation; "Cancelar" keeps the workout open.
     fireEvent.click(within(timer).getByRole('button', { name: 'Finalizar treino' }))
@@ -159,7 +159,7 @@ describe('timer on screen', () => {
     expect(dialog).toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(within(timer).getByText('Cronômetro rodando')).toBeInTheDocument()
+    expect(within(timer).getByText('Em andamento')).toBeInTheDocument()
   })
 })
 
@@ -173,7 +173,7 @@ describe('timer that starts on its own', () => {
     const [firstCheck] = await screen.findAllByRole('button', { name: /^Concluir série/ })
     fireEvent.click(firstCheck)
 
-    expect(await within(timer).findByText('Cronômetro rodando')).toBeInTheDocument()
+    expect(await within(timer).findByText('Em andamento')).toBeInTheDocument()
     // "Finalizar treino" moves into the timer card: still only one on screen.
     expect(screen.getAllByRole('button', { name: 'Finalizar treino' })).toHaveLength(1)
   })

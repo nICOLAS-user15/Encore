@@ -25,10 +25,10 @@ export function ActiveWorkoutBanner({ info }: { info: ActiveWorkoutInfo }) {
       <Link
         to={`/treino/${workout.id}`}
         aria-label={t.workout.backToWorkout(name)}
-        className="flex items-center justify-between gap-3 border-2 border-text bg-surface-high p-3 shadow-raised active:bg-background"
+        className="flex items-center justify-between gap-3 rounded-md border border-line-strong bg-surface-high px-3 py-2 shadow-raised active:bg-background"
       >
         <span className="min-w-0">
-          <span className="flex items-center gap-2 text-xs font-semibold tracking-widest text-muted uppercase">
+          <span className="flex items-center gap-2 text-xs font-medium text-muted">
             {/* A slow breathing red dot: "alive", something is happening right now. */}
             <span
               aria-hidden="true"
@@ -36,13 +36,13 @@ export function ActiveWorkoutBanner({ info }: { info: ActiveWorkoutInfo }) {
             />
             {t.workout.inProgress}
           </span>
-          <span className="block truncate font-display text-2xl leading-tight font-bold uppercase">
+          <span className="block truncate font-display text-xl leading-tight font-bold uppercase">
             {name}
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-3 [&>svg]:size-6">
           {elapsed !== null && (
-            <span className="font-display text-3xl font-bold tabular-nums">
+            <span className="font-display text-2xl font-bold tabular-nums">
               {formatClock(elapsed)}
             </span>
           )}

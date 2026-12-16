@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- **A calmer, cleaner look across the app:** only what you can tap has a border, capitals are kept for titles and main buttons, and the icons were redrawn as one family.
+- **More room for your workout:** the title now sits in the top bar, next to the menu or the back arrow, and stays in view while you scroll. In the workout, the bar also shows how many sets are done, and the timer takes a single line.
+- **Easier to see where you are:** in the active workout only the next set is outlined, and finished sets step back.
+
+### Fixed
+
+- The rest bar no longer covers the next set or "+ Set": it is smaller, and the page moves just enough to keep the next set in view. Notices at the bottom no longer hide the last button of a screen either.
+- On narrow phones, the load in an exercise's list of sessions no longer breaks into two lines.
+
 ## [1.3.0] - 2026-12-16
 
 The second step towards version 2: the app now knows what each exercise is (muscles, reps or time, kind of load), and the library has almost doubled.

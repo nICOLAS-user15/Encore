@@ -16,7 +16,7 @@ export function AboutScreen() {
         </div>
         <p className="leading-relaxed text-muted">{t.about.offline}</p>
         <p className="leading-relaxed text-muted">{t.about.privacy}</p>
-        <p className="border-t-2 border-line pt-3 text-sm text-muted tabular-nums">
+        <p className="border-t border-line pt-3 text-sm text-muted tabular-nums">
           {t.about.version(__APP_VERSION__)}
         </p>
       </div>

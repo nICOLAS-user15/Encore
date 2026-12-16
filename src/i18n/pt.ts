@@ -135,6 +135,9 @@ export const pt = {
     finishShort: 'Finalizar',
     progress: (done: number, total: number) =>
       `Progresso do treino: ${done} de ${total} séries`,
+    /** Under the workout's name, in the header. */
+    setsDone: (done: number, total: number) =>
+      `${done} de ${plural(total, 'série', 'séries')}`,
     setDeleted: 'Série excluída',
     exerciseRemoved: 'Exercício removido',
     discarded: 'Treino descartado',
@@ -241,10 +244,10 @@ export const pt = {
       label: 'Cronômetro',
       start: 'Iniciar cronômetro',
       startShort: 'Iniciar',
-      notStarted: 'Cronômetro não iniciado',
-      running: 'Cronômetro rodando',
-      stopped: 'Cronômetro parado',
-      paused: 'Cronômetro pausado',
+      notStarted: 'Não iniciado',
+      running: 'Em andamento',
+      stopped: 'Parado',
+      paused: 'Pausado',
       pause: 'Pausar',
       resume: 'Retomar',
       rest: 'Descansar',
@@ -441,7 +444,7 @@ export const pt = {
         `${what}: de ${first} a ${last} em ${plural(sessions, 'sessão', 'sessões')}`,
       needMore: 'Treine este exercício mais uma vez para ver o gráfico.',
       sessions: 'Sessões',
-      topSet: (set: string) => `Melhor série: ${set}`,
+      topSet: 'Melhor série',
       oneRepMax: (value: string) => `1RM ${value}`,
       emptyTitle: 'Sem histórico ainda',
       emptyDescription: 'Conclua uma série deste exercício e a evolução aparece aqui.',

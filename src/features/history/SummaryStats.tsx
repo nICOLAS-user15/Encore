@@ -33,9 +33,7 @@ export function SummaryStats({ summary }: { summary: WorkoutSummary }) {
 function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs font-semibold tracking-widest text-muted uppercase">
-        {label}
-      </dt>
+      <dt className="text-xs font-medium text-muted">{label}</dt>
       <dd className="truncate font-display text-xl font-bold tabular-nums">{value}</dd>
     </div>
   )

@@ -3,7 +3,7 @@ import { db } from '../../db/db'
 import { listActiveExercises } from '../../db/queries'
 import { useI18n } from '../../i18n/context'
 import { EmptyState } from '../../ui/EmptyState'
-import { DumbbellIcon } from '../../ui/icons'
+import { ExerciseIcon } from '../../ui/icons'
 import { ScreenHeader } from '../../ui/ScreenHeader'
 import { SkeletonList } from '../../ui/Skeleton'
 import { ExerciseBrowser } from './ExerciseBrowser'
@@ -18,7 +18,7 @@ export function ExercisesScreen() {
   if (exercises && exercises.length === 0) {
     content = (
       <EmptyState
-        icon={<DumbbellIcon />}
+        icon={<ExerciseIcon />}
         title={t.exercises.emptyTitle}
         description={t.exercises.emptyDescription}
       />

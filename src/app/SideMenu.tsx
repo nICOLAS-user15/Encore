@@ -8,7 +8,7 @@ import {
   CalendarIcon,
   CloseIcon,
   InfoIcon,
-  DumbbellIcon,
+  ExerciseIcon,
   ListIcon,
   ScaleIcon,
   SettingsIcon,
@@ -44,7 +44,7 @@ export function SideMenu({ open, onClose }: SideMenuProps) {
   const mainItems: MenuItem[] = [
     { to: '/treino', label: t.nav.workout, icon: <BarbellIcon /> },
     { to: '/rotinas', label: t.nav.routines, icon: <ListIcon /> },
-    { to: '/exercicios', label: t.nav.exercises, icon: <DumbbellIcon /> },
+    { to: '/exercicios', label: t.nav.exercises, icon: <ExerciseIcon /> },
     { to: '/historico', label: t.nav.history, icon: <CalendarIcon /> },
     { to: '/peso', label: t.bodyWeight.title, icon: <ScaleIcon /> },
   ]
@@ -78,9 +78,9 @@ export function SideMenu({ open, onClose }: SideMenuProps) {
         <nav
           ref={panelRef}
           aria-label={t.app.menu}
-          className="pt-safe pb-safe flex h-full w-[min(20rem,85vw)] cursor-auto animate-menu-in flex-col border-r-4 border-text bg-surface-high shadow-raised"
+          className="pt-safe pb-safe flex h-full w-[min(20rem,85vw)] cursor-auto animate-menu-in flex-col border-r border-line-strong bg-surface-high shadow-raised"
         >
-          <div className="flex items-center justify-between border-b-2 border-line py-2 pr-1 pl-4">
+          <div className="flex items-center justify-between border-b border-line py-2 pr-1 pl-4">
             <GlitchWordmark className="h-6" />
             <button
               type="button"
@@ -94,11 +94,11 @@ export function SideMenu({ open, onClose }: SideMenuProps) {
 
           <div className="flex-1 overflow-y-auto py-2">
             <MenuList items={mainItems} onNavigate={onClose} />
-            <div className="mx-4 my-2 border-t-2 border-line" />
+            <div className="mx-4 my-2 border-t border-line" />
             <MenuList items={appItems} onNavigate={onClose} />
           </div>
 
-          <p className="border-t-2 border-line px-4 py-3 text-xs text-muted">
+          <p className="border-t border-line px-4 py-3 text-xs text-muted">
             {t.about.version(__APP_VERSION__)}
           </p>
         </nav>
@@ -117,7 +117,7 @@ function MenuList({ items, onNavigate }: { items: MenuItem[]; onNavigate: () => 
             onClick={onNavigate}
             className={({ isActive }) =>
               cn(
-                'flex min-h-14 items-center gap-4 border-l-4 px-4 font-display text-xl font-semibold uppercase [&>svg]:size-6',
+                'flex min-h-14 items-center gap-4 border-l-2 px-4 font-display text-xl font-semibold [&>svg]:size-6',
                 isActive ? 'border-text text-text' : 'border-transparent text-muted',
               )
             }

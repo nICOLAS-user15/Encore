@@ -143,7 +143,7 @@ function WorkoutList({
     <div className="flex flex-col gap-6">
       {groups.map((group) => (
         <section key={group.key} className="flex flex-col gap-3">
-          <h2 className="flex items-baseline justify-between gap-3 border-b-2 border-line pb-1">
+          <h2 className="flex items-baseline justify-between gap-3 border-b border-line pb-1">
             <span className="font-display text-2xl leading-tight font-bold uppercase">
               {format.monthYear(new Date(group.summaries[0].workout.startedAt))}
             </span>
@@ -156,10 +156,10 @@ function WorkoutList({
               <li key={summary.workout.id}>
                 <Link
                   to={`/historico/${summary.workout.id}`}
-                  className="press flex flex-col gap-3 rounded-sm border-2 border-line bg-surface p-4 shadow-card active:border-text"
+                  className="press flex flex-col gap-3 rounded-sm border border-line bg-surface p-4 shadow-card active:border-text"
                 >
                   <div>
-                    <p className="text-xs font-semibold tracking-widest text-muted uppercase">
+                    <p className="text-xs font-medium text-muted">
                       {format.workoutDate(summary.workout.startedAt)} ·{' '}
                       {format.time(summary.workout.startedAt)}
                     </p>

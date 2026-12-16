@@ -56,6 +56,9 @@ import {
 /** Un-completing a set within this time of completing it is an accidental double tap. */
 const DOUBLE_TAP_MS = 800
 
+/** Time for the rest bar to appear and reach its full height (next set, RIR). */
+const DOCK_SETTLE_MS = 250
+
 /** Called on a tap (not during render): a tap right after completing is a double tap, not "undo". */
 function isDoubleTap(set: SetEntry): boolean {
   return set.completedAt !== null && Date.now() - set.completedAt < DOUBLE_TAP_MS
@@ -109,7 +112,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
     // No placeholder title ("Treino" flashing before "Upper A"): the skeleton says it loads.
     return (
       <>
-        <ScreenHeader title={routine?.name ?? ''} size="compact" />
+        <ScreenHeader title={routine?.name ?? ''} />
         <div className="px-4 py-6">
           <SkeletonList />
         </div>
@@ -121,6 +124,8 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
   const nextSetId = nextPendingSetId(groups)
   const targetByExercise = new Map(targets.map((target) => [target.exerciseId, target]))
   const completedCount = sets.filter((set) => set.completedAt !== null).length
+  const workingDone = completedWorkingSets(sets).length
+  const workingCount = sets.filter(isWorkingSet).length
   const editingSet = sets.find((set) => set.id === editingSetId) ?? null
   const nameOf = (exerciseId: ID) => exerciseName(exerciseMap.get(exerciseId))
   // Exercise equipment (barbell if not found): defines the load steps.
@@ -175,23 +180,26 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
   }
 
   /**
-   * After the LAST pending set of an exercise is completed, the next exercise's first
-   * pending set slides into view (mid-workout, the thumb should not have to scroll).
+   * Keeps the next set in sight after one is completed (mid-workout, the thumb should not
+   * have to scroll). Within the same exercise the page only moves if the rest bar would
+   * cover it; after the LAST pending set, the next exercise slides to the middle.
    */
-  function scrollPastFinishedExercise(set: SetEntry) {
+  function showNextSet(set: SetEntry) {
     const index = groups.findIndex((group) => group.exerciseId === set.exerciseId)
-    const stillPending = groups[index]?.sets.some(
-      (other) => other.id !== set.id && other.completedAt === null,
-    )
-    if (index === -1 || stillPending) {
+    if (index === -1) {
       return
     }
-    const next = groups
-      .slice(index + 1)
-      .flatMap((group) => group.sets)
-      .find((other) => other.completedAt === null)
+    const pendingIn = (list: SetEntry[]) =>
+      list.find((other) => other.id !== set.id && other.completedAt === null)
+    const sameExercise = pendingIn(groups[index].sets)
+    const next =
+      sameExercise ?? pendingIn(groups.slice(index + 1).flatMap((group) => group.sets))
     if (next) {
-      requestAnimationFrame(() => scrollToSet(next.id))
+      // The rest bar is still rising: its final height decides what is in sight.
+      setTimeout(
+        () => scrollToSet(next.id, sameExercise ? 'nearest' : 'center'),
+        DOCK_SETTLE_MS,
+      )
     }
   }
 
@@ -222,7 +230,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
     if (changed && complete) {
       tapFeedback()
       maybeStartRest(set)
-      scrollPastFinishedExercise(set)
+      showNextSet(set)
     }
   }
 
@@ -242,7 +250,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
     if (justCompleted) {
       tapFeedback()
       maybeStartRest(saved)
-      scrollPastFinishedExercise(saved)
+      showNextSet(saved)
     }
     setEditingSetId(null)
   }
@@ -292,14 +300,15 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
 
   return (
     <>
-      <ScreenHeader size="compact" title={routine?.name ?? t.workout.freeWorkout} />
-      <WorkoutProgress
-        done={completedWorkingSets(sets).length}
-        total={sets.filter(isWorkingSet).length}
+      <ScreenHeader
+        title={routine?.name ?? t.workout.freeWorkout}
+        eyebrow={
+          workingCount > 0 ? t.workout.setsDone(workingDone, workingCount) : undefined
+        }
+        edge={<WorkoutProgress done={workingDone} total={workingCount} />}
       />
 
-      {/* pb-32: room so the rest bar does not cover the end of the list. */}
-      <div className="flex flex-col gap-4 px-4 pt-6 pb-32">
+      <div className="flex flex-col gap-4 px-4 pt-4 pb-6">
         <WorkoutTimer
           workout={workout}
           // Only one red button per screen: before the 1st set, it is "Iniciar";
@@ -320,7 +329,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
         />
 
         {routine?.notes && (
-          <p className="border-l-4 border-text pl-3 text-sm font-semibold">
+          <p className="border-l-2 border-text pl-3 text-sm font-semibold">
             {note(routine.notes)}
           </p>
         )}
@@ -364,7 +373,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
           {t.workout.addExercise}
         </Button>
 
-        <div className="mt-4 flex flex-col gap-3 border-t-2 border-line pt-6">
+        <div className="mt-4 flex flex-col gap-3 border-t border-line pt-6">
           {/* With the timer started, "Finalizar treino" lives in the timer card. */}
           {workout.timerStartedAt === null && (
             <Button

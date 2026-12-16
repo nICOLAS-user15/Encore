@@ -178,7 +178,7 @@ export function WorkoutDetailScreen() {
         </Card>
         {/* Right after finishing, the summary above already leads with the records. */}
         {!justFinished && recordIds && recordIds.size > 0 && (
-          <p className="flex items-center gap-2 font-display text-lg font-semibold tracking-wide uppercase">
+          <p className="flex items-center gap-2 font-display text-lg font-semibold">
             <RecordBadge />
             {t.records.inWorkout(recordIds.size)}
           </p>
@@ -246,7 +246,7 @@ export function WorkoutDetailScreen() {
                           <span className="ml-auto flex items-center gap-1.5">
                             {isRecord && <RecordBadge />}
                             {set.type === 'encore' && (
-                              <span className="border-2 border-line px-1.5 text-xs font-bold tracking-wider text-muted uppercase">
+                              <span className="rounded-sm border border-line px-1.5 text-xs font-bold text-muted">
                                 {t.workout.encore}
                               </span>
                             )}

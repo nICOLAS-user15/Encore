@@ -20,7 +20,7 @@ type Scope = 'month' | 'year'
 const HOUR_MS = 60 * 60 * 1000
 
 const arrowClasses =
-  'flex size-12 items-center justify-center rounded-sm border-2 border-line-strong text-text active:border-text disabled:opacity-30 [&>svg]:size-5'
+  'flex size-12 items-center justify-center rounded-sm border border-line-strong text-text active:border-text disabled:opacity-30 [&>svg]:size-5'
 
 /**
  * Route /historico/resumo: a month or a year in numbers (workouts, time, sets, volume,
@@ -151,9 +151,7 @@ export function ReviewScreen() {
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs font-semibold tracking-widest text-muted uppercase">
-        {label}
-      </dt>
+      <dt className="text-xs font-medium text-muted">{label}</dt>
       <dd className="truncate font-display text-3xl font-bold tabular-nums">
         {children}
       </dd>
@@ -164,9 +162,7 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
 function Highlight({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Card>
-      <p className="text-xs font-semibold tracking-widest text-muted uppercase">
-        {label}
-      </p>
+      <p className="text-xs font-medium text-muted">{label}</p>
       <p className="font-display text-xl font-bold">{children}</p>
     </Card>
   )

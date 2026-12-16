@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { db } from '../../db/db'
 import { traitsOf } from '../../db/exerciseTraits'
 import { useI18n } from '../../i18n/context'
+import { ChevronRightIcon } from '../../ui/icons'
 import { useExerciseMap } from '../exercises/useExerciseMap'
 import { plateSetupFor } from '../settings/settingsRepository'
 import { useSettings } from '../settings/useSettings'
@@ -74,12 +75,18 @@ export function RestNext() {
       type="button"
       onClick={goToSet}
       aria-label={`${t.workout.rest.next}: ${parts.join(' · ')}`}
-      className="flex min-h-12 w-full items-center border-2 border-t-0 border-text bg-surface-high px-3 text-left text-sm active:text-muted"
+      className="flex min-h-12 w-full items-center justify-between gap-2 py-1.5 pr-3 pl-3 text-left text-sm active:text-muted [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-muted"
     >
+      {/* The exercise on one line, what to load on the other: no number breaks in half. */}
       <span className="min-w-0">
-        <span className="font-semibold">{t.workout.rest.next}: </span>
-        <span className="tabular-nums">{parts.join(' · ')}</span>
+        <span className="block font-semibold">
+          {t.workout.rest.next}: {parts[0]}
+        </span>
+        <span className="block text-muted tabular-nums">
+          {parts.slice(1).join(' · ')}
+        </span>
       </span>
+      <ChevronRightIcon />
     </button>
   )
 }

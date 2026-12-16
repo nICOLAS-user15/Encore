@@ -73,14 +73,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       </p>
       {toast && (
         <DockItem>
-          <div className="flex min-h-14 items-center justify-between gap-3 border-2 border-text bg-surface-high py-1 pr-1 pl-4 shadow-raised">
+          <div className="flex min-h-14 items-center justify-between gap-3 rounded-md border border-line-strong bg-surface-high py-1 pr-1 pl-4 shadow-raised">
             <p aria-hidden="true" className="text-sm font-semibold">
               {toast.message}
             </p>
             {toast.action && (
               <button
                 type="button"
-                className="min-h-12 shrink-0 px-3 font-display text-lg font-semibold tracking-wide uppercase active:text-muted"
+                className="min-h-12 shrink-0 px-3 font-display text-lg font-semibold active:text-muted"
                 onClick={() => {
                   toast.action?.run()
                   setToast(null)

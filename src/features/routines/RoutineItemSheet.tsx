@@ -120,9 +120,7 @@ function RoutineItemForm({
       </div>
 
       <fieldset>
-        <legend className="mb-2 text-xs font-semibold tracking-widest text-muted uppercase">
-          {t.routines.rest}
-        </legend>
+        <legend className="mb-2 text-xs font-medium text-muted">{t.routines.rest}</legend>
         <div className="flex flex-wrap gap-2">
           {/* `null` = follows the Settings default (shown in parentheses). */}
           {[null, ...REST_OPTIONS].map((seconds) => (
@@ -147,9 +145,7 @@ function RoutineItemForm({
           aria-label={t.routines.warmupSets}
           className="flex flex-col gap-2"
         >
-          <p className="text-xs font-semibold tracking-widest text-muted uppercase">
-            {t.routines.warmupSets}
-          </p>
+          <p className="text-xs font-medium text-muted">{t.routines.warmupSets}</p>
           <div className="grid grid-cols-4 gap-1">
             {[0, 1, 2, 3].map((count) => (
               <ChoiceButton

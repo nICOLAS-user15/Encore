@@ -8,7 +8,7 @@ type WorkoutProgressProps = {
 }
 
 /**
- * Thin bar under the header: how much of the workout is done. It is the screen's "light":
+ * Thin bar on the header's bottom edge, always in view: how much of the workout is done. It is the screen's "light":
  * it grows as the sets are completed, so progress can be seen at a glance, mid-set.
  */
 export function WorkoutProgress({ done, total }: WorkoutProgressProps) {
@@ -24,7 +24,7 @@ export function WorkoutProgress({ done, total }: WorkoutProgressProps) {
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={done}
-      className="h-1 bg-line"
+      className="h-0.5 bg-line"
     >
       <div
         className="h-full bg-text transition-[width] duration-300 ease-out"

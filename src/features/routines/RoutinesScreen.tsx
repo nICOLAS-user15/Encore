@@ -126,7 +126,7 @@ export function RoutinesScreen() {
         />
 
         {currentSplit && (
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-muted">
                 {t.splits.routineCount(visible.length)}
@@ -135,7 +135,7 @@ export function RoutinesScreen() {
             </div>
             <Button
               variant="ghost"
-              className="-mt-2 -mr-3 shrink-0"
+              className="-my-2 -mr-4 shrink-0"
               onClick={() => setEditingSplitId(currentSplit.id)}
             >
               {t.splits.edit}
@@ -222,7 +222,7 @@ function RoutineCard({ entry, exerciseMap, inProgress, onStart }: RoutineCardPro
 
   return (
     <Card className="p-0">
-      <div className="flex items-center justify-between gap-4 border-b-2 border-line py-2 pr-2 pl-4">
+      <div className="flex items-center justify-between gap-4 border-b border-line py-2 pr-2 pl-4">
         <div className="min-w-0">
           <h2 className="font-display text-3xl font-bold uppercase">{routine.name}</h2>
           {routine.notes && <p className="text-sm text-muted">{note(routine.notes)}</p>}
@@ -230,7 +230,7 @@ function RoutineCard({ entry, exerciseMap, inProgress, onStart }: RoutineCardPro
         <div className="flex shrink-0 gap-2">
           <Link
             to={`/rotinas/${routine.id}`}
-            className="inline-flex min-h-12 items-center px-2 font-display text-lg font-semibold tracking-wide text-muted uppercase active:text-text"
+            className="inline-flex min-h-12 items-center px-2 font-display text-lg font-semibold text-muted active:text-text"
           >
             {t.routines.edit}
           </Link>

@@ -119,18 +119,14 @@ function SummaryCard({ entries, now }: { entries: BodyWeight[]; now: number }) {
       <dl className="grid grid-cols-3 gap-3">
         {stats.map((stat) => (
           <div key={stat.label} className="flex min-w-0 flex-col justify-between gap-1">
-            <dt className="text-xs font-semibold tracking-widest text-muted uppercase">
-              {stat.label}
-            </dt>
+            <dt className="text-xs font-medium text-muted">{stat.label}</dt>
             <dd className="truncate font-display text-xl font-bold tabular-nums">
               {stat.value === null ? '—' : kg(stat.value)}
             </dd>
           </div>
         ))}
         <div className="flex min-w-0 flex-col justify-between gap-1">
-          <dt className="text-xs font-semibold tracking-widest text-muted uppercase">
-            {t.bodyWeight.weekChange}
-          </dt>
+          <dt className="text-xs font-medium text-muted">{t.bodyWeight.weekChange}</dt>
           <dd className="truncate font-display text-xl font-bold tabular-nums">
             {summary.weekChangeKg === null ? '—' : signedKg(summary.weekChangeKg, kg)}
           </dd>
@@ -150,9 +146,7 @@ function TrendCard({ entries, now }: { entries: BodyWeight[]; now: number }) {
 
   return (
     <Card className="flex flex-col gap-3">
-      <h2 className="text-xs font-semibold tracking-widest text-muted uppercase">
-        {t.bodyWeight.chartTitle}
-      </h2>
+      <h2 className="text-xs font-medium text-muted">{t.bodyWeight.chartTitle}</h2>
       <PeriodTabs value={period} onChange={setPeriod} />
       {values.length < 2 ? (
         <p className="text-sm text-muted">{t.common.period.tooFew}</p>

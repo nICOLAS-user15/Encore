@@ -55,7 +55,7 @@ export function FinishedBanner({
   return (
     <section
       aria-labelledby="finished-title"
-      className="flex flex-col gap-3 rounded-sm border-2 border-line-strong bg-surface p-4 shadow-card"
+      className="flex flex-col gap-3 rounded-sm border border-line-strong bg-surface p-4 shadow-card"
     >
       <h2
         id="finished-title"
@@ -100,7 +100,7 @@ function BackupOffer() {
   }
 
   return (
-    <div className="flex flex-col gap-2 border-t-2 border-line pt-3">
+    <div className="flex flex-col gap-2 border-t border-line pt-3">
       <p className="text-sm text-muted">
         {t.settings.lastBackup(
           settings.lastBackupAt === null ? null : daysSince(settings.lastBackupAt, now),

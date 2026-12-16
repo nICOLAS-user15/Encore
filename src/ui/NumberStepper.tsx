@@ -81,13 +81,11 @@ export function NumberStepper({
   }
 
   const buttonClasses =
-    'flex size-16 shrink-0 items-center justify-center rounded-sm border-2 border-line-strong bg-surface text-text active:border-text disabled:opacity-30 [&>svg]:size-7'
+    'flex size-16 shrink-0 items-center justify-center rounded-sm border border-line-strong bg-surface text-text active:border-text disabled:opacity-30 [&>svg]:size-7'
 
   return (
     <div role="group" aria-label={label} className="flex flex-col gap-2">
-      <span className="text-xs font-semibold tracking-widest text-muted uppercase">
-        {label}
-      </span>
+      <span className="text-xs font-medium text-muted">{label}</span>
       <div className="flex items-center gap-3">
         <button
           type="button"

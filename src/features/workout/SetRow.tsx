@@ -28,10 +28,10 @@ type SetRowProps = {
  * A set: tapping the row opens the editor; tapping the ✓ completes it (or undoes it).
  * Both targets are large and separate so you do not miss with a sweaty hand.
  *
- * Three visual states, no new color: next (light border, empty box), pending (dark
- * border, empty box) and completed (filled box with the ✓, dimmed numbers). The ✓ is
+ * Three visual states, no new color: next (lifted, light border, empty box), pending (a
+ * dark well, empty box) and completed (flat and dimmed, the ✓ on a filled box). The ✓ is
  * drawn ONLY on a completed set: when every row had one, a glance could not tell where
- * the workout was.
+ * the workout was. Only the next row has a border, so it is the one the eye finds.
  */
 export function SetRow({
   set,
@@ -62,7 +62,8 @@ export function SetRow({
     // aria-current="step": screen readers announce "current step".
     <li
       id={setRowId(set.id)}
-      className="flex scroll-mt-24 items-stretch gap-2"
+      // scroll-mb: "in sight" includes the "+ Série" line under the last set.
+      className="flex scroll-mb-20 items-stretch gap-1"
       aria-current={isNext ? 'step' : undefined}
     >
       <button
@@ -75,17 +76,20 @@ export function SetRow({
         )}
         className={cn(
           // transition-colors: the "next" highlight moves from one set to the other smoothly.
-          'flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-sm border-2 px-3 text-left transition-colors duration-200 active:border-text',
+          'flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-sm border px-2.5 py-1 text-left transition-colors duration-200 active:border-text',
           // The next set is THE thing to look at mid-set: a lighter surface, catching light.
           isNext
             ? 'border-text bg-surface-high shadow-edge'
-            : 'border-line-strong bg-background',
+            : completed
+              ? 'border-transparent'
+              : 'border-transparent bg-background',
         )}
       >
         <span
           className={cn(
-            'shrink-0 font-display font-semibold text-muted tabular-nums',
-            warmup ? 'w-12 text-sm' : 'w-6 text-lg',
+            // One width for "1" and "Aquec.": the loads line up in a column.
+            'w-10 shrink-0 font-display font-semibold text-muted tabular-nums',
+            warmup ? 'text-sm' : 'text-lg',
           )}
         >
           {label}
@@ -126,7 +130,7 @@ export function SetRow({
               )}
               {isRecord && <RecordBadge />}
               {set.type === 'encore' && (
-                <span className="border-2 border-line px-1.5 font-bold tracking-wider uppercase">
+                <span className="rounded-sm bg-line px-1.5 font-semibold text-text">
                   {t.workout.encore}
                 </span>
               )}
@@ -145,18 +149,25 @@ export function SetRow({
             : t.workout.completeSet(label, exerciseName)
         }
         className={cn(
+          // The whole 56px square is the target; the box drawn inside it is smaller.
           // active:scale-90: the button sinks under the finger (confirms the tap registered).
-          'flex size-14 shrink-0 items-center justify-center rounded-sm border-2 transition-transform duration-75 active:scale-90 [&>svg]:size-7',
-          // The class is added when the set becomes "completed" after the tap: stamps once.
-          completed && justTapped && 'animate-stamp',
-          // Completed = filled but quiet: done sets are behind you, the next one is not.
-          // (A solid light block used to be the loudest thing on the screen.) No accent.
-          completed && 'border-line-strong bg-surface-high text-text',
-          // Pending: an empty box, like a checkbox. The next one has the light border.
-          !completed && (isNext ? 'border-text' : 'border-line-strong'),
+          'flex w-14 shrink-0 items-center justify-center transition-transform duration-75 active:scale-90',
         )}
       >
-        {completed && <CheckIcon />}
+        <span
+          className={cn(
+            'flex size-10 items-center justify-center rounded-sm border-2 [&>svg]:size-6',
+            // The class is added when the set becomes "completed" after the tap: stamps once.
+            completed && justTapped && 'animate-stamp',
+            // Completed = filled but quiet: done sets are behind you, the next one is not.
+            // (A solid light block used to be the loudest thing on the screen.) No accent.
+            completed && 'border-transparent bg-line text-text',
+            // Pending: an empty box, like a checkbox. The next one has the light border.
+            !completed && (isNext ? 'border-text' : 'border-line-strong'),
+          )}
+        >
+          {completed && <CheckIcon />}
+        </span>
       </button>
     </li>
   )

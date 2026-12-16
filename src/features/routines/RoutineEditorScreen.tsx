@@ -45,7 +45,7 @@ import {
 } from './routineQueries'
 
 const arrowButtonClasses =
-  'flex size-12 shrink-0 items-center justify-center rounded-sm border-2 border-line-strong text-text active:border-text disabled:opacity-30 [&>svg]:size-5'
+  'flex size-12 shrink-0 items-center justify-center rounded-sm border border-line-strong text-text active:border-text disabled:opacity-30 [&>svg]:size-5'
 
 /**
  * Routine editor. Two routes use this screen:
@@ -253,8 +253,7 @@ function RoutineEditorForm({
         eyebrow={splitName}
       />
 
-      {/* pb-36: room so the "Salvar" bar (fixed at the bottom) does not cover the end of the page. */}
-      <div className="flex flex-col gap-8 px-4 py-6 pb-36">
+      <div className="flex flex-col gap-8 px-4 py-6">
         <div className="flex flex-col gap-4">
           <TextField
             label={t.routines.name}
@@ -305,7 +304,7 @@ function RoutineEditorForm({
                       type="button"
                       onClick={() => setEditingKey(item.key)}
                       aria-label={t.routines.editItem(name)}
-                      className="flex min-h-14 min-w-0 flex-1 flex-col justify-center rounded-sm border-2 border-line-strong bg-surface px-3 py-2 text-left active:border-text"
+                      className="flex min-h-14 min-w-0 flex-1 flex-col justify-center rounded-sm border border-line-strong bg-surface px-3 py-2 text-left active:border-text"
                     >
                       <span className="font-medium">{name}</span>
                       <span className="text-sm text-muted tabular-nums">
@@ -379,7 +378,7 @@ function RoutineEditorForm({
 
       {/* "Salvar" bar: sits in the dock, above the tabs, and follows the scroll. */}
       <DockItem>
-        <div className="flex items-center gap-3 border-2 border-text bg-surface p-3">
+        <div className="flex items-center gap-3 rounded-md border border-line-strong bg-surface-high p-3 shadow-raised">
           <p role="status" className="min-w-0 flex-1 text-sm font-semibold">
             {failed ? t.routines.saveFailed : status}
           </p>

@@ -27,7 +27,7 @@ export function ActiveWorkoutScreen() {
   if (workout === undefined) {
     return (
       <>
-        <ScreenHeader title="" size="compact" />
+        <ScreenHeader title="" />
         <div className="px-4 py-6">
           <SkeletonList />
         </div>

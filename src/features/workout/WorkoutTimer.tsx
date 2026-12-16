@@ -5,6 +5,7 @@ import { cn } from '../../lib/cn'
 import { formatClock } from '../../lib/time'
 import { useNow } from '../../lib/useNow'
 import { Button } from '../../ui/Button'
+import { PauseIcon, PlayIcon } from '../../ui/icons'
 import { useAction } from '../../ui/toastContext'
 import {
   pauseWorkoutTimer,
@@ -25,6 +26,9 @@ function timerState(workout: Workout): TimerState {
   return workout.timerPausedAt ? 'paused' : 'running'
 }
 
+const iconButtonClasses =
+  'flex size-12 shrink-0 items-center justify-center rounded-sm border border-line-strong text-text transition duration-100 active:scale-[0.97] active:border-text [&>svg]:size-6'
+
 type WorkoutTimerProps = {
   workout: Workout
   /** Is "Iniciar" the screen's main action now? (red only when it is). */
@@ -40,7 +44,7 @@ type WorkoutTimerProps = {
 /**
  * Workout timer controlled by the user: starts stopped and "Iniciar" turns it on (or the
  * first completed set does, in `setSetCompleted`, so a forgotten tap does not lose the time).
- * Once started, the card shows "Pausar"/"Retomar" (going to the bathroom, talking
+ * Once started, it shows "Pausar"/"Retomar" (going to the bathroom, talking
  * to someone) next to "Finalizar treino" (which also stops the timer): the rest
  * already starts on its own when a set is completed. The time is always computed from the
  * saved timestamps, so it stays correct even with the screen off.
@@ -69,16 +73,15 @@ export function WorkoutTimer({
   return (
     <section
       aria-label={t.workout.timer.label}
-      className="flex flex-col gap-3 rounded-sm border-2 border-line bg-surface p-4 shadow-card"
+      // One line, no card: the time and what to do with it. Wraps only if it must.
+      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
     >
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="text-xs font-semibold tracking-widest text-muted uppercase">
-          {labels[state]}
-        </p>
+      <div>
+        <p className="text-xs font-medium text-muted">{labels[state]}</p>
         <p
           role="timer"
           className={cn(
-            'font-display text-5xl leading-none font-bold tabular-nums',
+            'font-display text-4xl leading-none font-bold tabular-nums',
             (state === 'notStarted' || state === 'paused') && 'text-muted',
           )}
         >
@@ -86,8 +89,11 @@ export function WorkoutTimer({
         </p>
       </div>
       {state === 'notStarted' ? (
-        <div className="grid grid-cols-2 gap-2">
-          {/* Short on screen (two columns at 320px), full for screen readers. */}
+        <div className="flex gap-1">
+          <Button variant="ghost" onClick={onRest}>
+            {t.workout.timer.rest}
+          </Button>
+          {/* Short on screen (it must fit at 320px), full for screen readers. */}
           <Button
             variant={emphasizeStart ? 'primary' : 'secondary'}
             aria-label={t.workout.timer.start}
@@ -95,30 +101,32 @@ export function WorkoutTimer({
           >
             {t.workout.timer.startShort}
           </Button>
-          <Button onClick={onRest}>{t.workout.timer.rest}</Button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="flex gap-2">
           {/* Workout with the timer already stopped (old versions): only "Finalizar". */}
           {state === 'running' && (
-            <Button
-              variant="secondary"
+            <button
+              type="button"
+              aria-label={t.workout.timer.pause}
               onClick={() => void run(() => pauseWorkoutTimer(db, workout.id))}
+              className={iconButtonClasses}
             >
-              {t.workout.timer.pause}
-            </Button>
+              <PauseIcon />
+            </button>
           )}
           {state === 'paused' && (
-            <Button
-              variant="secondary"
+            <button
+              type="button"
+              aria-label={t.workout.timer.resume}
               onClick={() => void run(() => resumeWorkoutTimer(db, workout.id))}
+              className={iconButtonClasses}
             >
-              {t.workout.timer.resume}
-            </Button>
+              <PlayIcon />
+            </button>
           )}
           <Button
             variant={emphasizeFinish ? 'primary' : 'secondary'}
-            className={cn(state === 'stopped' && 'col-span-2')}
             aria-label={t.workout.finish}
             onClick={onFinish}
           >

@@ -67,7 +67,7 @@ function HistoryList({
           key={entry.workoutId}
           className="flex flex-col gap-1 border-b border-line py-3 first:pt-0 last:border-b-0"
         >
-          <p className="text-xs font-semibold tracking-widest text-muted uppercase">
+          <p className="text-xs font-medium text-muted">
             {format.workoutDate(entry.date)}
           </p>
           <p className="font-display text-lg font-bold tabular-nums">

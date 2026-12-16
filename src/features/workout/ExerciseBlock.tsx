@@ -13,7 +13,7 @@ import { useI18n } from '../../i18n/context'
 import type { Messages } from '../../i18n/pt'
 import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
-import { MoreIcon } from '../../ui/icons'
+import { ChevronRightIcon, MoreIcon } from '../../ui/icons'
 import { Sheet } from '../../ui/Sheet'
 import { useAction, useToast } from '../../ui/toastContext'
 import { useSingleFlight } from '../../ui/useSingleFlight'
@@ -240,40 +240,40 @@ export function ExerciseBlock({
   return (
     <Card className="flex flex-col gap-3">
       <div>
-        <div className="flex items-start justify-between gap-3">
+        <div className="-mt-2 flex items-start justify-between gap-2">
           {/* The name opens the exercise's last sessions (the heading keeps its name). */}
-          <h2 className="font-display text-2xl leading-tight font-bold uppercase">
+          <h2 className="min-w-0 font-display text-2xl leading-tight font-bold uppercase">
             <button
               type="button"
               onClick={() => setHistoryOpen(true)}
               // Buttons do not inherit text-transform: uppercase is repeated here.
               // min-h-12: a 48px touch target (the bare text was about 30px tall).
-              className="flex min-h-12 items-center text-left uppercase underline decoration-line-strong decoration-2 underline-offset-4 active:text-muted"
+              className="flex min-h-12 items-center gap-1 text-left uppercase active:text-muted [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-muted"
             >
               {name}
+              <ChevronRightIcon />
             </button>
           </h2>
-          <div className="-mt-2 -mr-2 flex shrink-0 items-center">
-            {target && (
-              <span className="font-display text-lg font-semibold text-muted tabular-nums">
-                {format.target(
-                  target.targetSets,
-                  target.targetRepsMin,
-                  target.targetRepsMax,
-                  traits,
-                )}
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => setMenuOpen(true)}
-              aria-label={t.workout.moreOptions(name)}
-              className="flex size-12 items-center justify-center text-muted active:text-text [&>svg]:size-6"
-            >
-              <MoreIcon />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            aria-label={t.workout.moreOptions(name)}
+            className="-mr-3 flex size-12 shrink-0 items-center justify-center text-muted active:text-text [&>svg]:size-6"
+          >
+            <MoreIcon />
+          </button>
         </div>
+        {/* Under the name, not beside it: a long name keeps the whole line at 320px. */}
+        {target && (
+          <p className="-mt-1 font-display text-lg font-semibold text-muted tabular-nums">
+            {format.target(
+              target.targetSets,
+              target.targetRepsMin,
+              target.targetRepsMax,
+              traits,
+            )}
+          </p>
+        )}
         {previous && <p className="text-sm text-muted tabular-nums">{previous}</p>}
         {previousNote && (
           <p className="text-sm break-words whitespace-pre-line text-muted">
@@ -295,9 +295,9 @@ export function ExerciseBlock({
       )}
 
       {plateau && (
-        <div className="flex items-start justify-between gap-3 border-l-4 border-text pl-3">
+        <div className="flex items-start justify-between gap-3 border-l-2 border-text pl-3">
           <p className="min-w-0 text-sm">
-            <span className="block text-xs font-semibold tracking-widest text-muted uppercase">
+            <span className="block text-xs font-medium text-muted">
               {t.workout.plateau.label}
             </span>
             {plateau.kind === 'deload'
@@ -315,11 +315,9 @@ export function ExerciseBlock({
       )}
 
       {shown && (
-        <div className="flex min-h-12 items-center justify-between gap-3 border-l-4 border-text pl-3">
+        <div className="flex min-h-12 items-center justify-between gap-3 border-l-2 border-text pl-3">
           <p className="min-w-0">
-            <span className="block text-xs font-semibold tracking-widest text-muted uppercase">
-              {shown.label}
-            </span>
+            <span className="block text-xs font-medium text-muted">{shown.label}</span>
             <span className="font-display text-xl font-bold tabular-nums">
               {format.set(shown.weightKg, shown.reps, traits)}
             </span>
@@ -327,7 +325,7 @@ export function ExerciseBlock({
           {/* With no pending sets there is nothing to apply: shows nothing on the right. */}
           {pending.length > 0 &&
             (isPlanApplied(sets, plan) ? (
-              <span className="shrink-0 text-xs font-semibold tracking-widest text-muted uppercase">
+              <span className="shrink-0 text-xs font-medium text-muted">
                 {t.workout.suggestion.applied}
               </span>
             ) : (
@@ -341,7 +339,7 @@ export function ExerciseBlock({
         </div>
       )}
 
-      <ol className="flex flex-col gap-2">
+      <ol className="flex flex-col gap-1">
         {sets.map((set, index) => (
           <SetRow
             key={set.id}

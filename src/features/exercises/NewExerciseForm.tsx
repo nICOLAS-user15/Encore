@@ -94,7 +94,7 @@ export function NewExerciseForm({
       />
 
       <fieldset>
-        <legend className="mb-2 text-xs font-semibold tracking-widest text-muted uppercase">
+        <legend className="mb-2 text-xs font-medium text-muted">
           {t.exercises.muscleLabel}
         </legend>
         <div className="flex flex-wrap gap-2">
@@ -107,7 +107,7 @@ export function NewExerciseForm({
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 text-xs font-semibold tracking-widest text-muted uppercase">
+        <legend className="mb-2 text-xs font-medium text-muted">
           {t.exercises.equipmentLabel}
         </legend>
         <div className="flex flex-wrap gap-2">
@@ -125,7 +125,7 @@ export function NewExerciseForm({
 
       {/* This one HAS a default: nearly every exercise is counted in reps. */}
       <fieldset>
-        <legend className="mb-2 text-xs font-semibold tracking-widest text-muted uppercase">
+        <legend className="mb-2 text-xs font-medium text-muted">
           {t.exercises.measureLabel}
         </legend>
         <div className="flex flex-wrap gap-2">
@@ -143,7 +143,7 @@ export function NewExerciseForm({
       {/* Already answered by the equipment: only who logs it another way has to touch it. */}
       {load !== null && (
         <fieldset>
-          <legend className="mb-2 text-xs font-semibold tracking-widest text-muted uppercase">
+          <legend className="mb-2 text-xs font-medium text-muted">
             {t.exercises.loadLabel}
           </legend>
           <div className="flex flex-wrap gap-2">
@@ -162,7 +162,7 @@ export function NewExerciseForm({
       )}
       {load !== null && liftsBody(load) && (
         <fieldset>
-          <legend className="mb-2 text-xs font-semibold tracking-widest text-muted uppercase">
+          <legend className="mb-2 text-xs font-medium text-muted">
             {t.exercises.shareLabel}
           </legend>
           <div className="flex flex-wrap gap-2">
@@ -184,7 +184,7 @@ export function NewExerciseForm({
           who skips it loses nothing. */}
       {group !== null && (
         <fieldset>
-          <legend className="mb-2 text-xs font-semibold tracking-widest text-muted uppercase">
+          <legend className="mb-2 text-xs font-medium text-muted">
             {t.exercises.secondaryLabel}
           </legend>
           <p className="mb-3 text-sm text-muted">{t.exercises.secondaryHint}</p>

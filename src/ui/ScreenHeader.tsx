@@ -1,59 +1,90 @@
-import type { ReactNode } from 'react'
+import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { cn } from '../lib/cn'
+
+/*
+ * One header line for the whole app: the bar with menu/back/settings lives in AppLayout,
+ * and each screen's title goes INTO it through a portal (the same idea as BottomDock).
+ * When the title had its own block under the bar, the two took about 18% of a phone screen.
+ */
+
+type HeaderSlots = {
+  /** Where the title goes. `null` = the bar is still mounting. */
+  title: HTMLElement | null
+  /** The bottom edge of the bar (workout progress). */
+  edge: HTMLElement | null
+  setTitle: (node: HTMLElement | null) => void
+  setEdge: (node: HTMLElement | null) => void
+}
+
+/** `undefined` = no provider (e.g. a screen rendered alone in a test). */
+const HeaderContext = createContext<HeaderSlots | undefined>(undefined)
+
+export function HeaderProvider({ children }: { children: ReactNode }) {
+  const [title, setTitle] = useState<HTMLElement | null>(null)
+  const [edge, setEdge] = useState<HTMLElement | null>(null)
+  return (
+    <HeaderContext value={{ title, edge, setTitle, setEdge }}>{children}</HeaderContext>
+  )
+}
+
+/** The space of the bar that receives the title. */
+export function HeaderTitleSlot() {
+  return <div ref={useContext(HeaderContext)?.setTitle} className="min-w-0 flex-1" />
+}
+
+/** The bottom edge of the bar, over its dividing line. */
+export function HeaderEdgeSlot() {
+  return (
+    <div
+      ref={useContext(HeaderContext)?.setEdge}
+      className="absolute inset-x-0 -bottom-px"
+    />
+  )
+}
 
 type ScreenHeaderProps = {
   title: string
-  /** Small text above the title (e.g. date, context). */
+  /** Small text under the title (e.g. date, context). */
   eyebrow?: string
-  /** Space on the right for an action button. */
-  action?: ReactNode
-  /** `compact`: smaller title, for screens where the content matters more (active workout). */
-  size?: 'large' | 'compact'
+  /** Something drawn on the bottom edge of the bar (the workout's progress). */
+  edge?: ReactNode
 }
 
 /** Titles longer than this step down one size, so they wrap less and never get cut. */
-const LONG_TITLE = 12
+const LONG_TITLE = 18
 
 /**
- * Big screen title. The bar with menu/back sits above it, in AppLayout
- * (which also handles the notch safe area).
- *
- * The title wraps instead of being cut ("CONFIGURAÇ…" lost its meaning, and `leading-none`
- * clipped the tilde of Õ); long titles take a smaller size. The eyebrow line is always
- * there on large headers, so the title does not jump when switching tabs.
+ * The screen's title, inside the top bar. It wraps instead of being cut ("CONFIGURAÇ…"
+ * lost its meaning); the bar grows with it.
  */
-export function ScreenHeader({
-  title,
-  eyebrow,
-  action,
-  size = 'large',
-}: ScreenHeaderProps) {
+export function ScreenHeader({ title, eyebrow, edge }: ScreenHeaderProps) {
+  const slots = useContext(HeaderContext)
+  const content = (
+    <div className="py-1">
+      <h1
+        className={cn(
+          'font-display leading-tight font-bold break-words text-balance uppercase',
+          title.length > LONG_TITLE ? 'text-xl' : 'text-2xl',
+        )}
+      >
+        {title}
+      </h1>
+      {eyebrow && <p className="truncate text-xs text-muted">{eyebrow}</p>}
+    </div>
+  )
+  if (!slots) {
+    return (
+      <header className="px-4">
+        {content}
+        {edge}
+      </header>
+    )
+  }
   return (
-    <header className="border-b-4 border-text px-4">
-      <div className="flex items-end justify-between gap-4 pt-2 pb-3">
-        <div className="min-w-0">
-          {(eyebrow || size === 'large') && (
-            <p className="min-h-4 truncate text-xs font-semibold tracking-widest text-muted uppercase">
-              {eyebrow}
-            </p>
-          )}
-          <h1
-            className={cn(
-              'font-display leading-tight font-bold break-words text-balance uppercase',
-              size === 'large'
-                ? title.length > LONG_TITLE
-                  ? 'text-4xl'
-                  : 'text-5xl'
-                : title.length > LONG_TITLE
-                  ? 'text-3xl'
-                  : 'text-4xl',
-            )}
-          >
-            {title}
-          </h1>
-        </div>
-        {action}
-      </div>
-    </header>
+    <>
+      {slots.title && createPortal(content, slots.title)}
+      {edge && slots.edge && createPortal(edge, slots.edge)}
+    </>
   )
 }

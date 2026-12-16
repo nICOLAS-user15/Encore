@@ -34,7 +34,7 @@ export function ChoiceButton({
       onClick={onClick}
       lang={lang}
       className={cn(
-        'min-h-12 rounded-sm border-2 px-3 font-display text-lg font-semibold uppercase tabular-nums transition-colors duration-100',
+        'min-h-12 rounded-sm border px-3 font-display text-lg font-semibold tabular-nums transition-colors duration-100',
         selected
           ? 'border-text bg-text text-background'
           : 'border-line-strong text-muted active:border-text active:text-text',

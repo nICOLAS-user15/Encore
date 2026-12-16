@@ -113,7 +113,7 @@ export function RestTimer({
         document.body,
       )}
       {/* Two layers: the outer one rises from the dock when it appears; the inner one gives the jolt at the end. */}
-      <div>
+      <div className="divide-y divide-line rounded-md border border-line-strong bg-surface-high shadow-raised">
         {/* The timer itself is not announced every second; only the end, for screen readers. */}
         <p role="status" className="sr-only">
           {finished ? t.workout.rest.over : ''}
@@ -122,26 +122,21 @@ export function RestTimer({
           role="timer"
           aria-label={t.workout.rest.label}
           className={cn(
-            'flex items-center justify-between gap-3 border-2 border-text bg-surface-high p-3 shadow-raised',
+            'flex items-center justify-between gap-3 py-2 pr-2 pl-3',
             // The class is only added when it ends: the animation runs once at that moment.
             finished && 'animate-nudge',
           )}
         >
           <div>
-            <p className="text-xs font-semibold tracking-widest text-muted uppercase">
+            <p className="text-xs font-medium text-muted">
               {finished ? t.workout.rest.over : t.workout.rest.label}
             </p>
             <p className="font-display text-4xl leading-none font-bold tabular-nums">
               {finished ? t.workout.rest.go : formatCountdown(remaining)}
             </p>
           </div>
-          <div className="flex gap-2">
-            {!finished && (
-              // normal-case: "+15s", not "+15S".
-              <Button className="normal-case" onClick={onAdd}>
-                {t.workout.rest.add15}
-              </Button>
-            )}
+          <div className="flex gap-1">
+            {!finished && <Button onClick={onAdd}>{t.workout.rest.add15}</Button>}
             <Button variant={finished ? 'secondary' : 'ghost'} onClick={onDismiss}>
               {finished ? t.workout.rest.ok : t.workout.rest.skip}
             </Button>

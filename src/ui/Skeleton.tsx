@@ -19,7 +19,7 @@ export function SkeletonList({ count = 3, heightClass = 'h-24' }: SkeletonListPr
         <div
           key={index}
           className={cn(
-            'animate-skeleton rounded-sm border-2 border-line bg-surface shadow-card',
+            'animate-skeleton rounded-md bg-surface shadow-card',
             heightClass,
           )}
         />

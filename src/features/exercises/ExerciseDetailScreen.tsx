@@ -14,7 +14,7 @@ import { Card } from '../../ui/Card'
 import { ChoiceButton } from '../../ui/ChoiceButton'
 import { ConfirmSheet } from '../../ui/ConfirmSheet'
 import { EmptyState } from '../../ui/EmptyState'
-import { DumbbellIcon } from '../../ui/icons'
+import { ExerciseIcon } from '../../ui/icons'
 import { LineChart } from '../../ui/LineChart'
 import { NavRow } from '../../ui/NavRow'
 import { PeriodTabs } from '../../ui/PeriodTabs'
@@ -69,7 +69,7 @@ export function ExerciseDetailScreen() {
         <ScreenHeader title={t.exercises.title} />
         <div className="px-4 py-6">
           <EmptyState
-            icon={<DumbbellIcon />}
+            icon={<ExerciseIcon />}
             title={t.exercises.detail.notFoundTitle}
             description={t.exercises.detail.notFoundDescription}
           />
@@ -121,7 +121,7 @@ export function ExerciseDetailScreen() {
         )}
         {sessions.length === 0 ? (
           <EmptyState
-            icon={<DumbbellIcon />}
+            icon={<ExerciseIcon />}
             title={t.exercises.detail.emptyTitle}
             description={t.exercises.detail.emptyDescription}
           />
@@ -192,7 +192,7 @@ function BestsCard({ sessions, traits }: SessionsProps) {
   return (
     <Card>
       {/* The PR badge marks both values as records (one red number made the other look less so). */}
-      <h2 className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-widest text-muted uppercase">
+      <h2 className="mb-2 flex items-center gap-2 text-xs font-medium text-muted">
         {t.exercises.detail.records}
         <RecordBadge />
       </h2>
@@ -274,9 +274,7 @@ function ChartCard({
   const { t } = useI18n()
   return (
     <Card className="flex flex-col gap-3">
-      <h2 className="text-xs font-semibold tracking-widest text-muted uppercase">
-        {title}
-      </h2>
+      <h2 className="text-xs font-medium text-muted">{title}</h2>
       {values.length < 2 ? (
         <p className="text-sm text-muted">{emptyText}</p>
       ) : (
@@ -303,25 +301,30 @@ function SessionList({ sessions, traits }: SessionsProps) {
   const kg = (value: number) => `${format.decimal(value)} ${t.common.kg}`
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="font-display text-2xl leading-tight font-bold uppercase">
-        {t.exercises.detail.sessions}
-      </h2>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-2xl leading-tight font-bold uppercase">
+          {t.exercises.detail.sessions}
+        </h2>
+        {/* Said once here instead of on every row: the load then fits in one line. */}
+        <p aria-hidden="true" className="text-xs font-medium text-muted">
+          {t.exercises.detail.topSet}
+        </p>
+      </div>
       <ol className="flex flex-col gap-2">
         {/* Newest first: the latest session is the one you want to compare with. */}
         {[...sessions].reverse().map((session) => (
           <li key={session.workoutId}>
             <Link
               to={`/historico/${session.workoutId}`}
-              className="press flex min-h-14 items-center justify-between gap-3 rounded-sm border-2 border-line bg-surface px-4 py-2 shadow-card active:border-text"
+              className="press flex min-h-14 items-center justify-between gap-3 rounded-sm border border-line-strong bg-surface px-4 py-2 active:border-text"
             >
               <span>
-                <span className="block text-xs font-semibold tracking-widest text-muted uppercase">
+                <span className="block text-xs font-medium text-muted">
                   {format.workoutDate(session.date)}
                 </span>
-                <span className="font-display text-xl font-bold tabular-nums">
-                  {t.exercises.detail.topSet(
-                    format.set(session.topSet.weightKg, session.topSet.reps, traits),
-                  )}
+                <span className="sr-only">{t.exercises.detail.topSet}: </span>
+                <span className="font-display text-xl font-bold whitespace-nowrap tabular-nums">
+                  {format.set(session.topSet.weightKg, session.topSet.reps, traits)}
                 </span>
               </span>
               {session.oneRepMax > 0 && (
@@ -383,7 +386,7 @@ function LoadCounting({
     : traits.doubleLoad
   return (
     <fieldset>
-      <legend className="mb-2 text-xs font-semibold tracking-widest text-muted uppercase">
+      <legend className="mb-2 text-xs font-medium text-muted">
         {t.exercises.detail.loadQuestion}
       </legend>
       <div className="grid grid-cols-2 gap-2">
@@ -438,7 +441,7 @@ function ManageCustomExercise({ exercise }: { exercise: Exercise }) {
   }
 
   return (
-    <div className="flex flex-col gap-3 border-t-2 border-line pt-4">
+    <div className="flex flex-col gap-3 border-t border-line pt-4">
       <Button
         fullWidth
         onClick={() => {

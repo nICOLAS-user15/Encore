@@ -31,7 +31,7 @@ export function ComparisonCard({ summary }: { summary: WorkoutSummary }) {
 
   return (
     <Card>
-      <p className="mb-2 text-xs font-semibold tracking-widest text-muted uppercase">
+      <p className="mb-2 text-xs font-medium text-muted">
         {t.history.comparedTo(
           previous.routineName ?? t.workout.freeWorkout,
           format.workoutDate(previous.workout.startedAt),
@@ -55,9 +55,7 @@ export function ComparisonCard({ summary }: { summary: WorkoutSummary }) {
 function Delta({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs font-semibold tracking-widest text-muted uppercase">
-        {label}
-      </dt>
+      <dt className="text-xs font-medium text-muted">{label}</dt>
       <dd className="truncate font-display text-xl font-bold tabular-nums">{value}</dd>
     </div>
   )

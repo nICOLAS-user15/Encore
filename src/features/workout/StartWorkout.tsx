@@ -109,7 +109,7 @@ export function StartWorkout() {
             {/* An empty app: building the first routine is THE action (the red one). */}
             <Link
               to="/rotinas"
-              className="inline-flex min-h-12 items-center justify-center rounded-sm border-2 border-accent bg-accent px-5 font-display text-lg font-semibold tracking-wide text-text uppercase shadow-glow active:border-accent-pressed active:bg-accent-pressed"
+              className="inline-flex min-h-12 items-center justify-center rounded-sm border border-accent bg-accent px-5 font-display text-lg font-semibold tracking-wide text-text uppercase shadow-glow active:border-accent-pressed active:bg-accent-pressed"
             >
               {t.workout.seeRoutines}
             </Link>
@@ -182,10 +182,10 @@ export function StartWorkout() {
         )}
 
         {plan && !active && planned === null && (
-          <p className="border-l-4 border-text pl-3 text-sm">{t.workout.restDay}</p>
+          <p className="border-l-2 border-text pl-3 text-sm">{t.workout.restDay}</p>
         )}
         {missed && (
-          <aside className="flex flex-col gap-2 border-l-4 border-text pl-3">
+          <aside className="flex flex-col gap-2 border-l-2 border-text pl-3">
             <p className="text-sm">
               {t.workout.missed(
                 nameOf(missed.routineId),
@@ -198,15 +198,13 @@ export function StartWorkout() {
           </aside>
         )}
 
-        <h2 className="text-xs font-semibold tracking-widest text-muted uppercase">
-          {t.workout.chooseWorkout}
-        </h2>
+        <h2 className="text-xs font-medium text-muted">{t.workout.chooseWorkout}</h2>
         {visible.length === 0 && (
           <div className="flex flex-col items-start gap-2 border-2 border-dashed border-line p-4">
             <p className="text-muted">{t.splits.emptySplitWorkout}</p>
             <Link
               to="/rotinas"
-              className="inline-flex min-h-12 items-center font-display text-lg font-semibold tracking-wide uppercase underline underline-offset-4"
+              className="inline-flex min-h-12 items-center font-display text-lg font-semibold underline underline-offset-4"
             >
               {t.splits.addRoutines}
             </Link>
@@ -221,7 +219,7 @@ export function StartWorkout() {
               type="button"
               onClick={() => void start(routine.id)}
               className={cn(
-                'press flex min-h-20 items-center justify-between gap-4 rounded-sm border-2 px-4 py-3 text-left',
+                'press flex min-h-20 items-center justify-between gap-4 rounded-sm border px-4 py-3 text-left',
                 // The next one in the sequence is THE main action of the screen: it gets the accent.
                 isNext
                   ? 'border-accent bg-accent shadow-glow active:border-accent-pressed active:bg-accent-pressed'
@@ -248,7 +246,7 @@ export function StartWorkout() {
         </Button>
 
         {showBackupReminder && (
-          <aside className="mt-4 flex flex-col gap-2 border-l-4 border-text pl-3">
+          <aside className="mt-4 flex flex-col gap-2 border-l-2 border-text pl-3">
             <p className="text-sm">
               {t.workout.backupReminder(
                 settings.lastBackupAt === null
@@ -258,7 +256,7 @@ export function StartWorkout() {
             </p>
             <Link
               to="/configuracoes"
-              className="inline-flex min-h-12 items-center self-start font-display text-lg font-semibold tracking-wide uppercase underline underline-offset-4"
+              className="inline-flex min-h-12 items-center self-start font-display text-lg font-semibold underline underline-offset-4"
             >
               {t.workout.backupReminderAction}
             </Link>
@@ -305,11 +303,11 @@ function ContinueCard({ info, name, now }: ContinueCardProps) {
     <Link
       to={`/treino/${workout.id}`}
       aria-label={t.workout.continueTo(name)}
-      className="press flex min-h-20 items-center justify-between gap-3 rounded-sm border-2 border-accent bg-accent px-4 py-3 shadow-glow active:border-accent-pressed active:bg-accent-pressed"
+      className="press flex min-h-20 items-center justify-between gap-3 rounded-sm border border-accent bg-accent px-4 py-3 shadow-glow active:border-accent-pressed active:bg-accent-pressed"
     >
       {/* The name gets the room: at 320px the label used to draw over the clock. */}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs font-semibold tracking-widest uppercase">
+        <span className="block truncate text-xs font-semibold">
           {t.workout.inProgress}
         </span>
         <span className="block truncate font-display text-3xl leading-none font-bold uppercase">

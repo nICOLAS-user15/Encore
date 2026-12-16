@@ -18,8 +18,9 @@ export function RestRir({ setId }: { setId: ID }) {
     return null
   }
   return (
-    <div className="border-2 border-t-0 border-text bg-surface-high px-3 pt-2 pb-3">
+    <div className="py-1.5 pr-2 pl-3">
       <RirPicker
+        inline
         value={set.rir ?? null}
         onChange={(rir) => void run(() => setSetRir(db, setId, rir))}
       />

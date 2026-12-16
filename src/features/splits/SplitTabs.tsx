@@ -11,7 +11,7 @@ type SplitTabsProps = {
 }
 
 const chipClasses =
-  'min-h-12 shrink-0 rounded-sm border-2 px-4 font-display text-lg font-semibold tracking-wide uppercase transition active:scale-[0.97]'
+  'min-h-12 shrink-0 rounded-sm border px-4 font-display text-lg font-semibold transition active:scale-[0.97]'
 
 /**
  * Workout split tabs: a row of buttons that scrolls sideways on

@@ -19,7 +19,7 @@ export function NavRow({ to, children, className }: NavRowProps) {
     <Link
       to={to}
       className={cn(
-        'press flex min-h-12 items-center justify-between gap-3 rounded-sm border-2 border-line-strong px-3 py-2 font-display text-lg font-semibold tracking-wide uppercase active:border-text [&>svg]:size-5 [&>svg]:shrink-0',
+        'press flex min-h-12 items-center justify-between gap-3 rounded-sm border border-line-strong px-3 py-2 font-display text-lg font-semibold active:border-text [&>svg]:size-5 [&>svg]:shrink-0',
         className,
       )}
     >

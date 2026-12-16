@@ -52,6 +52,29 @@ describe('AppLayout', () => {
     expect(screen.getByRole('heading', { level: 2, name: /Peito/ })).toBeInTheDocument()
   })
 
+  it('puts the title of the screen inside the bar, next to the menu or the back arrow', async () => {
+    const router = renderApp('/treino')
+    const bar = screen.getByRole('banner')
+
+    expect(
+      await within(bar).findByRole('heading', { level: 1, name: 'Treino' }),
+    ).toBeInTheDocument()
+    expect(within(bar).getByRole('button', { name: 'Abrir menu' })).toBeInTheDocument()
+
+    fireEvent.click(within(bar).getByRole('link', { name: 'Configurações' }))
+
+    expect(
+      await within(bar).findByRole('heading', { level: 1, name: 'Configurações' }),
+    ).toBeInTheDocument()
+    // Only one title at a time: the previous screen takes its own away.
+    expect(within(bar).getAllByRole('heading')).toHaveLength(1)
+    fireEvent.click(within(bar).getByRole('button', { name: 'Voltar' }))
+    expect(
+      await within(bar).findByRole('heading', { level: 1, name: 'Treino' }),
+    ).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/treino')
+  })
+
   it('redirects unknown URLs to Treino', async () => {
     const router = renderApp('/qualquer-coisa')
 

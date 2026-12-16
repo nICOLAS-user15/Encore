@@ -69,12 +69,12 @@ export function Sheet({
       {open && (
         <section
           ref={panelRef}
-          className="pb-safe mx-auto flex max-h-[92dvh] w-full max-w-xl animate-sheet-in cursor-auto flex-col border-t-4 border-text bg-surface-high shadow-raised"
+          className="pb-safe mx-auto flex max-h-[92dvh] w-full max-w-xl animate-sheet-in cursor-auto flex-col rounded-t-md border-t border-line-strong bg-surface-high shadow-raised"
         >
           {/* Arrow on the left, like the "Voltar" of inner screens: same gesture, same place. */}
           <header
             ref={headerRef}
-            className="flex touch-none items-center gap-1 border-b-2 border-line py-2 pr-4 pl-1"
+            className="flex touch-none items-center gap-1 border-b border-line py-2 pr-4 pl-1"
           >
             <button
               type="button"

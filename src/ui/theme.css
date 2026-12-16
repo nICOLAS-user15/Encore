@@ -349,6 +349,22 @@
   }
 }
 
+/*
+ * The header stays in view while the page scrolls under it, so it needs a solid background.
+ * It repeats the page's ambient glow in the same place: at the top of the page the two are
+ * one, and only after scrolling does it read as a bar.
+ */
+@utility header-surface {
+  background-color: var(--color-background);
+  background-image: radial-gradient(
+    120% 55% at 50% -8%,
+    rgb(214 58 47 / 0.1),
+    transparent 70%
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 70dvh;
+}
+
 /* Safe area utilities (iPhone notch and bottom bar). */
 @utility pt-safe {
   padding-top: env(safe-area-inset-top);
@@ -368,6 +384,11 @@
     -webkit-text-size-adjust: 100%;
     /* Removes the blue "flash" when tapping links/buttons on Android. */
     -webkit-tap-highlight-color: transparent;
+    /* Scrolling to something lands between the header and the tabs + dock, not under them. */
+    scroll-padding-top: calc(4rem + env(safe-area-inset-top));
+    scroll-padding-bottom: calc(
+      4rem + env(safe-area-inset-bottom) + var(--dock-height, 0px)
+    );
   }
 
   html,

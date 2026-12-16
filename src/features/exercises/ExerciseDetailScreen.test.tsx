@@ -64,7 +64,7 @@ describe('exercise detail', () => {
     // Sessions, newest first, each linking to its workout.
     const sessions = screen.getAllByRole('link', { name: /Melhor série/ })
     expect(sessions).toHaveLength(2)
-    expect(within(sessions[0]).getByText('Melhor série: 70 kg × 6')).toBeInTheDocument()
+    expect(within(sessions[0]).getByText('70 kg × 6')).toBeInTheDocument()
   })
 
   it('an exercise never trained shows an empty state instead of a chart', async () => {

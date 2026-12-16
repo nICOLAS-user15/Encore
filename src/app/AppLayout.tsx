@@ -13,9 +13,9 @@ import { RestTimerProvider } from '../features/workout/RestTimerProvider'
 import { getWorkoutInProgress } from '../features/workout/workoutQueries'
 import { useI18n } from '../i18n/context'
 import type { Messages } from '../i18n/pt'
-import { cn } from '../lib/cn'
 import { BottomNav, type BottomNavItem } from '../ui/BottomNav'
-import { BarbellIcon, CalendarIcon, DumbbellIcon, ListIcon } from '../ui/icons'
+import { BarbellIcon, CalendarIcon, ExerciseIcon, ListIcon } from '../ui/icons'
+import { HeaderProvider } from '../ui/ScreenHeader'
 import { FIRST_PAGE, type RouteHandle } from './routeHandle'
 import { SideMenu } from './SideMenu'
 import { TopBar } from './TopBar'
@@ -32,7 +32,7 @@ function routeTitle(pathname: string, t: Messages): string | null {
   return null
 }
 
-/** Shell of every screen: top bar, scrollable content, fixed tabs at the bottom. */
+/** Shell of every screen: header with its title, scrollable content, fixed tabs at the bottom. */
 export function AppLayout() {
   const { t } = useI18n()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -90,34 +90,30 @@ export function AppLayout() {
       icon: <BarbellIcon />,
     },
     { to: '/rotinas', label: t.nav.routines, icon: <ListIcon /> },
-    { to: '/exercicios', label: t.nav.exercises, icon: <DumbbellIcon /> },
+    { to: '/exercicios', label: t.nav.exercises, icon: <ExerciseIcon /> },
     { to: '/historico', label: t.nav.history, icon: <CalendarIcon /> },
   ]
 
   return (
     <RestTimerProvider>
       <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
-        <TopBar backTo={handle?.backTo} onOpenMenu={() => setMenuOpen(true)} />
-        {/*
-         * Extra space at the end = height of the BottomNav (4rem) + iPhone safe area,
-         * plus 6rem when the workout banner is in the dock (so it does not cover the end of the list).
-         */}
-        <main
-          className={cn(
-            'flex-1',
-            showBanner
-              ? 'pb-[calc(10rem+env(safe-area-inset-bottom))]'
-              : 'pb-[calc(4rem+env(safe-area-inset-bottom))]',
-          )}
-        >
+        <HeaderProvider>
+          <TopBar backTo={handle?.backTo} onOpenMenu={() => setMenuOpen(true)} />
           {/*
-           * `key` changes on every screen: React recreates the block and the entry animation
-           * runs again. That way, switching tabs or opening a detail gives a slight slide.
+           * Extra space at the end = height of the BottomNav (4rem) + iPhone safe area + the
+           * notices in the dock right now (rest, workout in progress...), so none of them
+           * covers the end of the page.
            */}
-          <div key={location.pathname} className={enterAnimation}>
-            <Outlet />
-          </div>
-        </main>
+          <main className="flex-1 pb-[calc(4rem+env(safe-area-inset-bottom)+var(--dock-height,0px))]">
+            {/*
+             * `key` changes on every screen: React recreates the block and the entry animation
+             * runs again. That way, switching tabs or opening a detail gives a slight slide.
+             */}
+            <div key={location.pathname} className={enterAnimation}>
+              <Outlet />
+            </div>
+          </main>
+        </HeaderProvider>
         <BottomNav items={navItems} label={t.app.mainNav} />
         <SideMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
         {showBanner && activeWorkout && <ActiveWorkoutBanner info={activeWorkout} />}
