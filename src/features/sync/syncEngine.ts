@@ -17,6 +17,7 @@ import {
 import {
   SYNC_TABLES,
   type RemoteRow,
+  type RowKey,
   type SyncResult,
   type SyncServer,
   type SyncTableName,
@@ -81,8 +82,8 @@ async function runSync(db: EncoreDB, server: SyncServer): Promise<SyncResult> {
   // First sync with nothing on the server yet: the device still becomes this account's.
   await db.syncState.put({ id: SYNC_STATE_ID, account: server.account, cursor })
 
-  const pushed = await pushUnsynced(db, server)
-  return { status: 'done', pulled, pushed, ignored }
+  const { pushed, refused } = await pushUnsynced(db, server)
+  return { status: 'done', pulled, pushed, refused, ignored }
 }
 
 /** What goes to the server: the record without what belongs to this device only. */
@@ -204,26 +205,51 @@ function withDeviceSettings(
   return merged as BaseRecord
 }
 
-/** Sends everything marked `unsynced`, in batches. Returns how many records went. */
-async function pushUnsynced(db: EncoreDB, server: SyncServer): Promise<number> {
+const keyOf = (row: RowKey): string => `${row.table}/${row.id}`
+
+/**
+ * Sends everything marked `unsynced`, in batches.
+ *
+ * A row the server refuses keeps its mark (it did NOT reach the server, and saying
+ * otherwise would be losing data quietly) and is left out of the next batches of this
+ * round, or the loop would send it forever. The next round tries it again: a record dated
+ * in the future is accepted once that date is no longer ahead.
+ */
+async function pushUnsynced(
+  db: EncoreDB,
+  server: SyncServer,
+): Promise<{ pushed: number; refused: number }> {
+  const refused = new Set<string>()
   let pushed = 0
   for (;;) {
-    const batch = await readUnsynced(db, SYNC_PAGE_SIZE)
+    const batch = await readUnsynced(db, SYNC_PAGE_SIZE, refused)
     if (batch.length === 0) {
-      return pushed
+      return { pushed, refused: refused.size }
     }
-    await server.push(batch)
-    await confirmPushed(db, batch)
-    pushed += batch.length
+    const answer = await server.push(batch)
+    // Only rows that were really in this batch count: the server is untrusted.
+    const sent = new Set(batch.map(keyOf))
+    for (const row of answer.refused) {
+      if (sent.has(keyOf(row))) {
+        refused.add(keyOf(row))
+      }
+    }
+    const accepted = batch.filter((row) => !refused.has(keyOf(row)))
+    await confirmPushed(db, accepted)
+    pushed += accepted.length
   }
 }
 
 /**
  * Tables are read in `SYNC_TABLES` order, which puts parents before children (routines
  * before their items, workouts before their sets): a sync cut short leaves no child on the
- * server without its parent.
+ * server without its parent. `skip` holds the rows the server refused in this round.
  */
-async function readUnsynced(db: EncoreDB, limit: number): Promise<RemoteRow[]> {
+async function readUnsynced(
+  db: EncoreDB,
+  limit: number,
+  skip: Set<string>,
+): Promise<RemoteRow[]> {
   const batch: RemoteRow[] = []
   for (const name of SYNC_TABLES) {
     if (batch.length >= limit) {
@@ -232,6 +258,7 @@ async function readUnsynced(db: EncoreDB, limit: number): Promise<RemoteRow[]> {
     const records = await tableOf(db, name)
       .where('unsynced')
       .equals(1)
+      .filter((record) => !skip.has(keyOf({ table: name, id: record.id })))
       .limit(limit - batch.length)
       .toArray()
     batch.push(...records.map((record) => toRemoteRow(name, record)))

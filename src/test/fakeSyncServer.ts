@@ -1,9 +1,13 @@
-import type { PullPage, RemoteRow, SyncServer } from '../features/sync/syncTypes'
+import type { PullPage, RemoteRow, RowKey, SyncServer } from '../features/sync/syncTypes'
+
+const MAX_AHEAD_MS = 2 * 24 * 60 * 60 * 1000
+const MAX_DATA_BYTES = 65536
 
 /**
  * An in-memory sync server for tests, with the two rules the real one must follow
  * (see `SyncServer`): a pushed row is kept only if it is newer, and every kept row gets
- * the next sequence number, which is what `pull` pages through.
+ * the next sequence number, which is what `pull` pages through. Like the real one
+ * (supabase/schema.sql), it refuses rows dated more than two days ahead or over 64 KB.
  */
 export type FakeSyncServer = SyncServer & {
   /** Every row stored, for assertions. */
@@ -47,7 +51,13 @@ export function createFakeSyncServer(account = 'account-1'): FakeSyncServer {
     },
     async push(rows) {
       request()
+      const refused: RowKey[] = []
+      const latest = Date.now() + MAX_AHEAD_MS
       for (const row of copy(rows)) {
+        if (row.updatedAt > latest || JSON.stringify(row.data).length > MAX_DATA_BYTES) {
+          refused.push({ table: row.table, id: row.id })
+          continue
+        }
         const current = stored.get(key(row))
         if (!current || row.updatedAt > current.row.updatedAt) {
           stored.set(key(row), { row, sequence: ++sequence })
@@ -56,6 +66,7 @@ export function createFakeSyncServer(account = 'account-1'): FakeSyncServer {
       const action = midPush
       midPush = null
       await action?.()
+      return { refused }
     },
     rows: () => copy([...stored.values()].map((entry) => entry.row)),
     failNext(count) {

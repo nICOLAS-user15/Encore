@@ -151,6 +151,7 @@ describe('sync: first time', () => {
       status: 'done',
       pulled: 0,
       pushed: 0,
+      refused: 0,
       ignored: 0,
     })
   })
@@ -318,6 +319,46 @@ describe('sync: bad connection', () => {
     expect(await unsyncedCount(phone)).toBe(0)
     await syncOnce(tablet, server)
     expect(await tablet.setEntries.get(set.id)).toMatchObject({ reps: 12 })
+  })
+
+  it('a record the server refuses stays waiting, is reported, and holds nothing back', async () => {
+    const workoutId = await trainOnce(phone)
+    const entry = await logBodyWeight(phone, 81)
+    // A day with the phone's clock set a month ahead.
+    const ahead = Date.now() + 30 * 24 * 60 * 60 * 1000
+    await phone.bodyWeights.update(entry.id, { updatedAt: ahead })
+
+    const result = await syncOnce(phone, server)
+
+    expect(result).toMatchObject({ status: 'done', refused: 1 })
+    expect(await unsyncedCount(phone)).toBe(1)
+    expect((await phone.bodyWeights.get(entry.id))?.unsynced).toBe(1)
+    expect(server.rows().some((row) => row.id === entry.id)).toBe(false)
+    // Everything else went.
+    expect(server.rows().some((row) => row.id === workoutId)).toBe(true)
+
+    // Once that date is no longer ahead, the next round sends it.
+    vi.spyOn(Date, 'now').mockReturnValue(ahead)
+    const later = await syncOnce(phone, server)
+
+    expect(later).toMatchObject({ status: 'done', pushed: 1, refused: 0 })
+    expect(await unsyncedCount(phone)).toBe(0)
+    // (The tablet's clock is at that day too: it also refuses dates far ahead.)
+    await syncOnce(tablet, server)
+    vi.restoreAllMocks()
+    expect(await tablet.bodyWeights.get(entry.id)).toBeDefined()
+  })
+
+  it('a server naming rows that were never sent refuses nothing', async () => {
+    await trainOnce(phone)
+    vi.spyOn(server, 'push').mockResolvedValueOnce({
+      refused: [{ table: 'workouts', id: 'not-in-this-push' }],
+    })
+
+    const result = await syncOnce(phone, server)
+
+    expect(result).toMatchObject({ status: 'done', refused: 0 })
+    expect(await unsyncedCount(phone)).toBe(0)
   })
 
   it('two rounds started together are one round', async () => {

@@ -4,7 +4,9 @@
 -- defined (and validated) by the app, so a new optional field needs no change here.
 -- The server only does what `SyncServer` (src/features/sync/syncTypes.ts) asks:
 --   1. keep a pushed row only if its `updatedAt` is newer than the stored one;
---   2. number every kept row with a growing sequence, which devices page through.
+--   2. number every kept row with a growing sequence, which devices page through;
+--   3. answer with the rows it REFUSED (too large, or dated too far ahead), so the device
+--      keeps them marked as waiting instead of believing they were saved.
 
 create sequence if not exists public.sync_seq;
 
@@ -40,7 +42,7 @@ grant select on public.sync_rows to authenticated;
 
 -- `rows`: [{ "table": "...", "id": "...", "updatedAt": 123, "data": { ... } }, ...]
 create or replace function public.sync_push(rows jsonb)
-returns void
+returns jsonb
 language plpgsql
 security definer
 set search_path = ''
@@ -49,6 +51,7 @@ declare
   uid uuid := auth.uid();
   -- A device clock set far ahead would otherwise win every later edit.
   latest bigint := (extract(epoch from now()) * 1000)::bigint + 2 * 24 * 60 * 60 * 1000;
+  refused jsonb;
 begin
   if uid is null then
     raise exception 'not signed in';
@@ -77,6 +80,20 @@ begin
         data = excluded.data,
         seq = excluded.seq
     where excluded.updated_at > public.sync_rows.updated_at;
+
+  -- The same test, negated: every row is either tried above or named here.
+  select coalesce(
+    jsonb_agg(jsonb_build_object('table', r ->> 'table', 'id', r ->> 'id')),
+    '[]'::jsonb
+  )
+  into refused
+  from jsonb_array_elements(rows) as r
+  where not (
+    (r ->> 'updatedAt')::bigint <= latest
+    and pg_column_size(r -> 'data') <= 65536
+  );
+
+  return jsonb_build_object('refused', refused);
 end;
 $$;
 
