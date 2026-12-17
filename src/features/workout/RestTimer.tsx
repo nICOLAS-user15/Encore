@@ -11,6 +11,8 @@ import { RestRir } from './RestRir'
 
 type RestTimerProps = {
   endsAt: number
+  /** The whole rest, for the line that empties. */
+  totalMs: number
   /** Play the beep when the rest ends (Settings option). */
   sound: boolean
   /** The set that started the rest: asks for its reps in reserve (absent = no question). */
@@ -39,12 +41,13 @@ function flashScreen(element: HTMLElement | null) {
   element.classList.add('animate-flash')
 }
 
-/** Rest bar, in the dock above the tabs. */
 /** An alert this late is for a rest that ended while the phone was asleep: skipped. */
 const LATE_ALERT_MS = 3_000
 
+/** Rest bar, in the dock above the tabs. */
 export function RestTimer({
   endsAt,
+  totalMs,
   sound,
   setId = null,
   extra,
@@ -55,6 +58,7 @@ export function RestTimer({
   const now = useNow(250)
   const remaining = endsAt - now
   const finished = remaining <= 0
+  const left = Math.min(1, Math.max(0, remaining / Math.max(1, totalMs)))
 
   // Only alerts on the "counting" to "finished" transition that happened with the bar on screen:
   // a bar that is born already finished (e.g. reopening the app) does not beep at the wrong time.
@@ -122,11 +126,19 @@ export function RestTimer({
           role="timer"
           aria-label={t.workout.rest.label}
           className={cn(
-            'flex items-center justify-between gap-3 py-2 pr-2 pl-3',
+            'relative flex items-center justify-between gap-3 py-2 pr-2 pl-3',
             // The class is only added when it ends: the animation runs once at that moment.
             finished && 'animate-nudge',
           )}
         >
+          {/* The rest running out, seen from the bench: `linear` and as long as a tick. */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 -bottom-px h-0.5 origin-left bg-text transition-transform duration-250 ease-linear"
+            style={{
+              transform: `scaleX(${left})`,
+            }}
+          />
           <div>
             <p className="text-xs font-medium text-muted">
               {finished ? t.workout.rest.over : t.workout.rest.label}

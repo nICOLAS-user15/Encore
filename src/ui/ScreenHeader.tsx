@@ -9,6 +9,8 @@ import { cn } from '../lib/cn'
  */
 
 type HeaderSlots = {
+  /** 1 = the page's title; 2 = the title of something open inside a page (ListDetail). */
+  level: 1 | 2
   /** Where the title goes. `null` = the bar is still mounting. */
   title: HTMLElement | null
   /** The bottom edge of the bar (workout progress). */
@@ -20,11 +22,19 @@ type HeaderSlots = {
 /** `undefined` = no provider (e.g. a screen rendered alone in a test). */
 const HeaderContext = createContext<HeaderSlots | undefined>(undefined)
 
-export function HeaderProvider({ children }: { children: ReactNode }) {
+export function HeaderProvider({
+  level = 1,
+  children,
+}: {
+  level?: 1 | 2
+  children: ReactNode
+}) {
   const [title, setTitle] = useState<HTMLElement | null>(null)
   const [edge, setEdge] = useState<HTMLElement | null>(null)
   return (
-    <HeaderContext value={{ title, edge, setTitle, setEdge }}>{children}</HeaderContext>
+    <HeaderContext value={{ level, title, edge, setTitle, setEdge }}>
+      {children}
+    </HeaderContext>
   )
 }
 
@@ -60,17 +70,18 @@ const LONG_TITLE = 18
  */
 export function ScreenHeader({ title, eyebrow, edge }: ScreenHeaderProps) {
   const slots = useContext(HeaderContext)
+  const Heading = slots?.level === 2 ? 'h2' : 'h1'
   const content = (
-    <div className="py-1 lg:py-0">
-      <h1
+    <div className="animate-fade-in py-1 lg:py-0">
+      <Heading
         className={cn(
           'font-display leading-tight font-bold break-words text-balance uppercase',
           title.length > LONG_TITLE ? 'text-xl' : 'text-2xl',
-          'lg:text-5xl',
+          slots?.level === 2 ? 'lg:text-4xl' : 'lg:text-5xl',
         )}
       >
         {title}
-      </h1>
+      </Heading>
       {eyebrow && (
         <p className="truncate text-xs text-muted lg:mt-1 lg:text-base">{eyebrow}</p>
       )}

@@ -12,7 +12,12 @@ import {
   type SetStyle,
 } from '../lib/format'
 import { formatMonthYear, weekdayInitials } from '../lib/calendar'
-import { formatLongDate, formatTime, formatWorkoutDate } from '../lib/time'
+import {
+  formatDayMonth,
+  formatLongDate,
+  formatTime,
+  formatWorkoutDate,
+} from '../lib/time'
 import { en } from './en'
 import { translateNote } from './notes'
 import { pt, type Messages } from './pt'
@@ -51,6 +56,7 @@ function createFormatters(language: Language) {
     target: (sets: number, min: number, max: number, style: SetStyle) =>
       formatTarget(sets, min, max, style),
     workoutDate: (timestamp: number) => formatWorkoutDate(timestamp, locale),
+    dayMonth: (timestamp: number) => formatDayMonth(timestamp, locale),
     longDate: (timestamp: number) => formatLongDate(timestamp, locale),
     time: (timestamp: number) => formatTime(timestamp, locale),
     monthYear: (date: Date) => formatMonthYear(date, locale),

@@ -92,7 +92,12 @@ export function TrainingCalendar({
           <span key={index}>{initial}</span>
         ))}
       </div>
-      <ol aria-label={t.history.calendar.label} className="grid grid-cols-7 gap-1">
+      {/* Another month is another grid: its trained days light up again. */}
+      <ol
+        key={start}
+        aria-label={t.history.calendar.label}
+        className="grid animate-fade-in grid-cols-7 gap-1"
+      >
         {grid.map((date, index) => {
           if (!date) {
             return <li key={`blank-${index}`} aria-hidden="true" />
@@ -106,10 +111,11 @@ export function TrainingCalendar({
               key={day}
               className={cn(
                 'flex h-10 items-center justify-center rounded-sm font-display text-base tabular-nums',
-                trained ? 'bg-text font-bold text-background' : 'text-muted',
+                trained ? 'animate-pop bg-text font-bold text-background' : 'text-muted',
                 day === today && 'border-2 border-text',
                 isPlanned && day !== today && 'border-2 border-dashed border-line-strong',
               )}
+              style={{ animationDelay: `${date.getDate() * 10}ms` }}
             >
               <span aria-hidden="true">{date.getDate()}</span>
               {trained && (

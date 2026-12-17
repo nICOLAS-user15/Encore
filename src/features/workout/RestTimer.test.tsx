@@ -18,7 +18,13 @@ afterEach(() => {
 function renderTimer(sound: boolean) {
   const endsAt = Date.now() + 2_000
   return render(
-    <RestTimer endsAt={endsAt} sound={sound} onAdd={() => {}} onDismiss={() => {}} />,
+    <RestTimer
+      endsAt={endsAt}
+      totalMs={90_000}
+      sound={sound}
+      onAdd={() => {}}
+      onDismiss={() => {}}
+    />,
   )
 }
 
@@ -94,6 +100,7 @@ describe('RestTimer', () => {
     render(
       <RestTimer
         endsAt={Date.now() - 1_000}
+        totalMs={90_000}
         sound
         onAdd={() => {}}
         onDismiss={() => {}}

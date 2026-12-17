@@ -21,6 +21,7 @@ export function RestTimerProvider({ children }: { children: ReactNode }) {
       {rest.endsAt !== null && (
         <RestTimer
           endsAt={rest.endsAt}
+          totalMs={rest.totalMs}
           sound={settings.restSound}
           setId={rest.setId}
           extra={<RestNext />}

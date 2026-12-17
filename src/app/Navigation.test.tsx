@@ -122,6 +122,27 @@ describe('navigation', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/treino'))
   })
 
+  it('a tap in the instant the app opens the workout does not break "Voltar"', async () => {
+    const workout = await startWorkout(db, null)
+    await startWorkoutTimer(db, workout.id)
+    const router = createMemoryRouter(routes, { initialEntries: ['/treino'] })
+    // Taps the tab as soon as the address changes. The screen used to be still the old one
+    // then, and the tap opened the same workout a second time over itself.
+    let tapped = false
+    router.subscribe((state) => {
+      if (!tapped && state.location.pathname.startsWith('/treino/')) {
+        tapped = true
+        const tab = screen.getByRole('link', { name: 'Treino' })
+        queueMicrotask(() => fireEvent.click(tab))
+      }
+    })
+    render(<RouterProvider router={router} />)
+    await waitFor(() => expect(tapped).toBe(true))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Voltar' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/treino'))
+  })
+
   it('tapping the Workout tab on the auto-opened workout keeps "Voltar" working', async () => {
     const workout = await startWorkout(db, null)
     await startWorkoutTimer(db, workout.id)

@@ -93,17 +93,9 @@ export function ExerciseDetailScreen() {
   const loaded = assisted || sessions.some((session) => session.topSet.weightKg > 0)
   const hasOneRepMax = sessions.some((session) => session.oneRepMax > 0)
   // A session with every set above 12 reps has no 1RM: a gap, not a fall to zero.
-  const oneRepMaxes = charted
-    .map((session) => session.oneRepMax)
-    .filter((value) => value > 0)
-  // Dates under the charts' ends: a line of points says nothing about time without them.
-  const chartEnds: [string, string] | undefined =
-    charted.length >= 2
-      ? [
-          format.workoutDate(charted[0].date),
-          format.workoutDate(charted[charted.length - 1].date),
-        ]
-      : undefined
+  const withOneRepMax = charted.filter((session) => session.oneRepMax > 0)
+  const datesOf = (list: ExerciseSession[]) =>
+    list.map((session) => format.workoutDate(session.date))
   const chartEmpty =
     sessions.length >= 2 ? t.common.period.tooFew : t.exercises.detail.needMore
 
@@ -115,12 +107,12 @@ export function ExerciseDetailScreen() {
       />
       <div className="stagger flex flex-col gap-4 px-4 py-6">
         {/* What the exercise is, then what was done with it: side by side on a wide window. */}
-        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[24rem_minmax(0,1fr)]">
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)]">
           <Card className="flex items-center gap-4">
             {/* Hidden from screen readers: the list next to it says the same. */}
             <MuscleMap
               levels={exerciseLevels(exercise.muscleGroup, secondary)}
-              className="w-32 shrink-0 lg:w-40"
+              className="w-32 shrink-0"
             />
             <dl className="flex min-w-0 flex-col gap-2">
               <div>
@@ -161,11 +153,10 @@ export function ExerciseDetailScreen() {
                 <ChartCard
                   title={t.exercises.detail.oneRepMaxChart}
                   record="max"
-                  values={oneRepMaxes}
+                  values={withOneRepMax.map((session) => session.oneRepMax)}
                   formatValue={kg}
                   emptyText={chartEmpty}
-                  // The dates belong to the whole period: with gaps, they would not match.
-                  ends={oneRepMaxes.length === charted.length ? chartEnds : undefined}
+                  dates={datesOf(withOneRepMax)}
                 />
               )}
               {loaded && (
@@ -179,7 +170,7 @@ export function ExerciseDetailScreen() {
                   values={charted.map((session) => session.topSet.weightKg)}
                   formatValue={kg}
                   emptyText={chartEmpty}
-                  ends={chartEnds}
+                  dates={datesOf(charted)}
                 />
               )}
               {!hasOneRepMax && (
@@ -192,7 +183,7 @@ export function ExerciseDetailScreen() {
                   values={charted.map((session) => session.maxReps)}
                   formatValue={effort}
                   emptyText={chartEmpty}
-                  ends={chartEnds}
+                  dates={datesOf(charted)}
                 />
               )}
             </div>
@@ -288,8 +279,8 @@ type ChartCardProps = {
   formatValue: (value: number) => string
   /** Shown instead of the chart with fewer than 2 points. */
   emptyText: string
-  /** First and last session dates, under the chart. */
-  ends?: [string, string]
+  /** The date of each value. */
+  dates: string[]
   /** Which end is a personal record (`min` = the least help); absent = neither. */
   record: 'max' | 'min' | undefined
 }
@@ -299,7 +290,7 @@ function ChartCard({
   values,
   formatValue,
   emptyText,
-  ends,
+  dates,
   record,
 }: ChartCardProps) {
   const { t } = useI18n()
@@ -312,7 +303,7 @@ function ChartCard({
         <LineChart
           values={values}
           formatValue={formatValue}
-          ends={ends}
+          dates={dates}
           // The record is the only red point.
           highlight={record}
           label={t.exercises.detail.chartSummary(
@@ -416,7 +407,7 @@ function LoadCounting({
     ? settings.doubleLoad[exercise.id]
     : traits.doubleLoad
   return (
-    <fieldset>
+    <fieldset className="lg:max-w-md">
       <legend className="mb-2 text-xs font-medium text-muted">
         {t.exercises.detail.loadQuestion}
       </legend>
@@ -472,7 +463,7 @@ function ManageCustomExercise({ exercise }: { exercise: Exercise }) {
   }
 
   return (
-    <div className="flex flex-col gap-3 border-t border-line pt-4">
+    <div className="flex flex-col gap-3 border-t border-line pt-4 lg:*:max-w-md">
       <Button
         fullWidth
         onClick={() => {

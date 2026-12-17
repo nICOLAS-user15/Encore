@@ -173,23 +173,25 @@ export function WorkoutDetailScreen() {
         title={routineName ?? t.workout.freeWorkout}
         eyebrow={`${format.workoutDate(workout.startedAt)} · ${format.time(workout.startedAt)}`}
       />
-      <div className="flex flex-col gap-4 px-4 py-4 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8 lg:py-6">
-        {/* The workout's numbers: first on a phone, the right column on a wide window. */}
-        <div className="flex flex-col gap-4 lg:col-start-2 lg:row-start-1">
-          {justFinished && (
-            <FinishedBanner summary={summary} records={recordIds?.size ?? 0} />
-          )}
-          <Card>
-            <SummaryStats summary={summary} />
-          </Card>
-          {/* Right after finishing, the summary above already leads with the records. */}
-          {!justFinished && recordIds && recordIds.size > 0 && (
-            <p className="flex items-center gap-2 font-display text-lg font-semibold">
-              <RecordBadge />
-              {t.records.inWorkout(recordIds.size)}
-            </p>
-          )}
-          <ComparisonCard summary={summary} />
+      <div className="flex flex-col gap-4 px-4 py-4 lg:gap-6">
+        {justFinished && (
+          <FinishedBanner summary={summary} records={recordIds?.size ?? 0} />
+        )}
+        {/* The workout's numbers; on a wide window, the muscles next to them. */}
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start">
+          <div className="flex flex-col gap-4">
+            <Card>
+              <SummaryStats summary={summary} />
+            </Card>
+            {/* Right after finishing, the summary above already leads with the records. */}
+            {!justFinished && recordIds && recordIds.size > 0 && (
+              <p className="flex items-center gap-2 font-display text-lg font-semibold">
+                <RecordBadge />
+                {t.records.inWorkout(recordIds.size)}
+              </p>
+            )}
+            <ComparisonCard summary={summary} />
+          </div>
           {muscles.length > 0 && (
             <Card className="flex flex-col gap-3">
               <h2 className="text-xs font-medium text-muted">
@@ -302,12 +304,22 @@ export function WorkoutDetailScreen() {
             })}
           </div>
 
-          <Button variant="ghost" fullWidth onClick={() => setDurationOpen(true)}>
-            {t.history.fixDuration}
-          </Button>
-          <Button variant="ghost" fullWidth onClick={() => setConfirmOpen(true)}>
-            {t.history.deleteWorkout}
-          </Button>
+          <div className="flex flex-col gap-4 lg:flex-row">
+            <Button
+              variant="ghost"
+              className="w-full lg:w-auto"
+              onClick={() => setDurationOpen(true)}
+            >
+              {t.history.fixDuration}
+            </Button>
+            <Button
+              variant="ghost"
+              className="w-full lg:w-auto"
+              onClick={() => setConfirmOpen(true)}
+            >
+              {t.history.deleteWorkout}
+            </Button>
+          </div>
         </div>
       </div>
 

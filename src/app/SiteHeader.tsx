@@ -13,8 +13,9 @@ import { useGoBack } from './useGoBack'
  */
 
 const linkClasses =
-  'flex h-full items-center border-y-2 border-transparent px-1 font-display text-lg font-semibold text-muted transition-colors duration-100 hover:text-text'
-const activeClasses = 'border-b-text text-text'
+  // The underline of the active section grows from the left.
+  'relative flex h-full items-center px-1 font-display text-lg font-semibold text-muted transition-colors duration-100 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:bg-text after:transition-transform after:duration-200 hover:text-text'
+const activeClasses = 'text-text after:scale-x-100'
 
 /** Logo and every section in one line; nothing hides behind a menu when there is room. */
 export function SiteHeader({ items }: { items: BottomNavItem[] }) {
@@ -77,7 +78,7 @@ export function PageHeading({ backTo }: { backTo?: string }) {
   const goBack = useGoBack(backTo)
   const { pathname } = useLocation()
   return (
-    <div className="mx-auto w-full max-w-7xl px-8 pt-8">
+    <div className="px-4 pt-8">
       {backTo &&
         !SECTIONS.includes(pathname) &&
         !pathname.startsWith('/configuracoes/') && (

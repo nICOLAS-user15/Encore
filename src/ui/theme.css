@@ -80,8 +80,8 @@
 
   /*
    * Animations. Design system rule: motion ONLY when it helps understand
-   * something (where it came from, what changed, that the tap worked). Short (up to ~450ms),
-   * dry, no "bouncing" (except the stamp). Loops only for things that are ALIVE
+   * something (where it came from, what changed, that the tap worked). Short (up to ~450ms,
+   * ~600ms for a chart drawing itself), dry, no "bouncing" (except the stamp). Loops only for things that are ALIVE
    * (the in-progress pulse, loading skeletons): slow, small, never decorative.
    * "Reduce motion" in the system turns them all off (rule at the end of the file).
    * Usage: class `animate-<name>` (e.g. `animate-sheet-in`).
@@ -97,12 +97,25 @@
   --animate-sheet-in: sheet-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
   --animate-menu-in: menu-in 200ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
   --animate-fade-in: fade-in 200ms ease-out both;
+  /* ...and leave the way they came, a bit faster. 160ms = LEAVE_MS (usePanel.ts). */
+  --animate-sheet-out: sheet-out 160ms ease-in both;
+  --animate-menu-out: menu-out 160ms ease-in both;
+  --animate-fade-out: fade-out 160ms ease-in both;
 
-  /* Screen change: the new content rises a few pixels while appearing (tab switch)... */
-  --animate-screen-in: screen-in 180ms ease-out both;
-  /* ...slides in from the right when going deeper, and from the left when going back. */
-  --animate-screen-in-forward: screen-in-forward 220ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
-  --animate-screen-in-back: screen-in-back 220ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  /* Screen change: the new content rises a few pixels while appearing... */
+  --animate-screen-in: screen-in 200ms ease-out both;
+  /* ...or slides in from the side it lives on (see screenMotion.ts). The shell clips what
+     passes the edge: without that, Android widened the whole page and left it wide. */
+  --animate-screen-in-forward: screen-in-forward 260ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  --animate-screen-in-back: screen-in-back 260ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+
+  /* Charts draw themselves: the line from left to right, its points as it passes, bars from
+     their base. Held by `data-waiting` (useReveal) until the chart is on screen. */
+  --animate-draw: draw 600ms linear backwards;
+  --animate-pop: pop 220ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  --animate-grow-x: grow-x 450ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  --animate-grow-y: grow-y 450ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  --animate-light-up: light-up 450ms ease-out backwards;
   /* Dock notices (rest, workout in progress, new version) rise from the bottom. */
   --animate-dock-in: dock-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
 
@@ -112,6 +125,9 @@
   --animate-pulse-glow: pulse-glow 3.2s ease-in-out infinite;
   /* Loading placeholder: a slow breathing of the block's brightness. */
   --animate-skeleton: skeleton 1.6s ease-in-out infinite;
+  /* ...that only appears if the wait is long enough to notice: most reads take a few
+     milliseconds, and blocks flashing for one frame look like a glitch. */
+  --animate-skeleton-in: fade-in 150ms 120ms ease-out both;
   /* End of rest: a short jolt to the side ("Bora!"). */
   --animate-nudge: nudge 380ms ease-in-out both;
   /* End of rest: one flash of the whole screen, seen from the corner of the eye (once, never a loop). */
@@ -167,6 +183,55 @@
       opacity: 0;
     }
   }
+  @keyframes sheet-out {
+    to {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes menu-out {
+    to {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  /* `pathLength={1}` on the line: 1 = all of it, whatever its size. The dashes exist only
+     while it runs, so the finished line is solid. */
+  @keyframes draw {
+    from {
+      stroke-dasharray: 1 1;
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dasharray: 1 1;
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.3);
+    }
+  }
+  @keyframes grow-x {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes grow-y {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @keyframes light-up {
+    from {
+      fill-opacity: 0.1;
+      stroke-opacity: 0.1;
+    }
+  }
   @keyframes screen-in {
     from {
       opacity: 0;
@@ -176,13 +241,13 @@
   @keyframes screen-in-forward {
     from {
       opacity: 0;
-      transform: translateX(28px);
+      transform: translateX(48px);
     }
   }
   @keyframes screen-in-back {
     from {
       opacity: 0;
-      transform: translateX(-28px);
+      transform: translateX(-48px);
     }
   }
   @keyframes pulse-glow {
@@ -313,6 +378,28 @@
   }
 }
 
+/*
+ * A <dialog> that stays visible for the 160ms its panel takes to leave. It is already
+ * closed (the page under it answers); browsers without `allow-discrete` just hide it.
+ */
+@utility panel {
+  transition:
+    display 160ms allow-discrete,
+    overlay 160ms allow-discrete;
+  &::backdrop {
+    transition:
+      display 160ms allow-discrete,
+      overlay 160ms allow-discrete;
+  }
+  &:not([open]) {
+    pointer-events: none;
+  }
+  /* !important: over the entrance (`backdrop:animate-fade-in`), which is still in effect. */
+  &:not([open])::backdrop {
+    animation: var(--animate-fade-out) !important;
+  }
+}
+
 /* Active tab: light falling from the top edge. */
 @utility tab-active {
   background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.09), transparent 75%);
@@ -365,6 +452,21 @@
   background-size: 100% 70dvh;
 }
 
+/*
+ * Heading of a group in a long list: stays under the header while its group goes by, so the
+ * middle of 200 exercises still says which muscle it is. Phones and tablets, where the list
+ * is one long column. 3.5rem + 1px = the TopBar with a one-line title.
+ */
+@utility sticky-heading {
+  @media (width < 64rem) {
+    position: sticky;
+    top: calc(3.5rem + 1px + env(safe-area-inset-top));
+    z-index: 5;
+    padding-top: 0.5rem;
+    background-color: var(--color-background);
+  }
+}
+
 /* Safe area utilities (iPhone notch and bottom bar). */
 @utility pt-safe {
   padding-top: env(safe-area-inset-top);
@@ -406,6 +508,21 @@
   html:has(dialog[open]) {
     overflow: hidden;
   }
+  /* ...and with a mouse, its scrollbar keeps its place: without it the page jumped sideways
+     every time a dialog opened. */
+  @media (hover: hover) and (pointer: fine) {
+    html {
+      scrollbar-gutter: stable;
+    }
+  }
+
+  /* A chart still below the fold (useReveal): its animations wait for it to be seen. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-waiting],
+    [data-waiting] * {
+      animation-play-state: paused !important;
+    }
+  }
 
   /*
    * Accessibility: whoever enabled "reduce motion" on their phone sees no
@@ -421,6 +538,15 @@
       /* Looping animations (pulse, skeleton) would flicker at 0.01ms: run them once. */
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+    }
+    /* Charts do without them: after a 0.01ms animation of a stroke or a fill, Chrome
+       sometimes left the drawing on its first frame (no line, unlit muscles). */
+    .animate-draw,
+    .animate-pop,
+    .animate-grow-x,
+    .animate-grow-y,
+    .animate-light-up {
+      animation: none !important;
     }
   }
 

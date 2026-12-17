@@ -1,7 +1,9 @@
 import { useId, useRef, type ReactNode } from 'react'
 import { useI18n } from '../i18n/context'
+import { cn } from '../lib/cn'
 import { ArrowLeftIcon, CloseIcon } from './icons'
 import { useModalDialog } from './useModalDialog'
+import { useLastWhileOpen, usePanel } from './usePanel'
 import { useSwipeToDismiss } from './useSwipeToDismiss'
 
 type SheetProps = {
@@ -34,6 +36,9 @@ export function Sheet({
   const titleId = useId()
   const { t } = useI18n()
   const ref = useModalDialog(open)
+  const { visible, leaving, turn } = usePanel(open)
+  const shownTitle = useLastWhileOpen(open, title)
+  const shownChildren = useLastWhileOpen(open, children)
   // Drag the header down to close (the body scrolls, so only the header is the handle).
   const panelRef = useRef<HTMLElement>(null)
   const headerRef = useRef<HTMLElement>(null)
@@ -64,13 +69,22 @@ export function Sheet({
           onClose()
         }
       }}
-      className="m-0 size-full max-h-none max-w-none cursor-pointer flex-col justify-end border-0 bg-transparent lg:justify-center p-0 text-text backdrop:animate-fade-in backdrop:bg-background/85 open:flex"
+      className="panel m-0 size-full max-h-none max-w-none cursor-pointer flex-col justify-end border-0 bg-transparent lg:justify-center p-0 text-text backdrop:animate-fade-in backdrop:bg-background/85 open:flex"
     >
-      {/* The content only exists while open: each opening starts from scratch (and slides up again). */}
-      {open && (
+      {/* The content only exists while open (and for the moment it takes to leave): each
+          opening starts from scratch and slides up again. */}
+      {visible && (
         <section
+          key={turn}
           ref={panelRef}
-          className="pb-safe mx-auto flex max-h-[92dvh] w-full max-w-xl animate-sheet-in cursor-auto flex-col rounded-t-md border-t border-line-strong bg-surface-high shadow-raised lg:max-h-[85dvh] lg:animate-screen-in lg:rounded-md lg:border"
+          inert={leaving}
+          aria-hidden={leaving || undefined}
+          className={cn(
+            'pb-safe mx-auto flex max-h-[92dvh] w-full max-w-xl cursor-auto flex-col rounded-t-md border-t border-line-strong bg-surface-high shadow-raised lg:max-h-[85dvh] lg:rounded-md lg:border',
+            leaving
+              ? 'animate-sheet-out lg:animate-fade-out'
+              : 'animate-sheet-in lg:animate-screen-in',
+          )}
         >
           {/* Arrow on the left, like the "Voltar" of inner screens: same gesture, same place. */}
           <header
@@ -92,11 +106,13 @@ export function Sheet({
               // keep its set number on a 320px screen.
               className="min-w-0 font-display text-2xl leading-tight font-bold text-balance break-words uppercase"
             >
-              {title}
+              {shownTitle}
             </h2>
           </header>
           {/* overscroll-contain: scrolling the sheet does not drag the page behind it. */}
-          <div className="overflow-y-auto overscroll-contain p-4">{children}</div>
+          <div className="overflow-x-hidden overflow-y-auto overscroll-contain p-4">
+            {shownChildren}
+          </div>
         </section>
       )}
     </dialog>

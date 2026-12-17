@@ -1,8 +1,9 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
 import { MUSCLE_GROUPS, type Exercise, type MuscleGroup } from '../../db/types'
 import { useI18n } from '../../i18n/context'
 import { cn } from '../../lib/cn'
+import { useEntryState } from '../../app/entryMemory'
+import { useReplaceDetail } from '../../app/useReplaceDetail'
 import { Button } from '../../ui/Button'
 import { EXERCISE_KINDS, exerciseKind, type ExerciseKind } from './exerciseKind'
 import { isKnownAs, matchExercise, searchWords } from './exerciseSearch'
@@ -16,6 +17,10 @@ type ExerciseBrowserProps = {
    * library. Receives the typed name.
    */
   onCreate?: (name: string) => void
+  /** The exercise open next to the list (wide windows): marked, and replaced by the next one. */
+  currentId?: string
+  /** Going back to this page finds the search and the filters as they were left. */
+  remember?: boolean
   /** Starts filtered on this muscle group ("Trocar exercício": same muscle first). */
   initialGroup?: MuscleGroup
 }
@@ -28,13 +33,21 @@ export function ExerciseBrowser({
   exercises,
   onSelect,
   onCreate,
+  currentId,
+  remember = false,
   initialGroup,
 }: ExerciseBrowserProps) {
   const { t } = useI18n()
-  const [query, setQuery] = useState('')
-  const [group, setGroup] = useState<MuscleGroup | null>(initialGroup ?? null)
+  const [query, setQuery] = useEntryState(remember ? 'search' : null, '')
+  const [group, setGroup] = useEntryState<MuscleGroup | null>(
+    remember ? 'group' : null,
+    initialGroup ?? null,
+  )
   // `null` = all types.
-  const [kind, setKind] = useState<ExerciseKind | null>(null)
+  const [kind, setKind] = useEntryState<ExerciseKind | null>(
+    remember ? 'kind' : null,
+    null,
+  )
 
   const words = searchWords(query)
   const found = exercises.flatMap((exercise) => {
@@ -92,8 +105,9 @@ export function ExerciseBrowser({
         </Button>
       )}
 
-      {/* Filters: scroll sideways on mobile. */}
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 @3xl:mx-0 @3xl:flex-wrap @3xl:px-0">
+      {/* Filters: scroll sideways under a finger; with a mouse (no sideways swipe) they wrap,
+          smaller, so every group can be reached. */}
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 pointer-fine:mx-0 pointer-fine:flex-wrap pointer-fine:gap-1.5 pointer-fine:px-0 @3xl:mx-0 @3xl:flex-wrap @3xl:px-0">
         <FilterChip active={group === null} onClick={() => setGroup(null)}>
           {t.exercises.all}
         </FilterChip>
@@ -105,7 +119,7 @@ export function ExerciseBrowser({
       </div>
 
       {filtered.length > 0 ? (
-        <GroupedList items={filtered} onSelect={onSelect} />
+        <GroupedList items={filtered} onSelect={onSelect} currentId={currentId} />
       ) : found.length > 0 ? (
         // The search did find it, under another filter: say so, or it gets created twice.
         <div className="flex flex-col items-center gap-4 py-8 text-center text-muted">
@@ -134,7 +148,7 @@ function KindButton({ active, onClick, children }: FilterChipProps) {
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'min-h-12 px-2 font-display text-base font-semibold',
+        'min-h-12 px-2 font-display text-base font-semibold transition-colors duration-100',
         active
           ? 'bg-text text-background'
           : 'text-muted hover:text-text active:text-text',
@@ -158,9 +172,11 @@ function FilterChip({ active, onClick, children }: FilterChipProps) {
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'min-h-12 shrink-0 rounded-sm border px-4 text-sm font-semibold',
+        'min-h-12 shrink-0 rounded-sm border px-4 text-sm font-semibold transition-colors duration-100 pointer-fine:min-h-9 pointer-fine:px-3',
         // Active = inverted colors (light on dark), without using the accent.
-        active ? 'border-text bg-text text-background' : 'border-line-strong text-muted',
+        active
+          ? 'border-text bg-text text-background'
+          : 'border-line-strong text-muted hover:border-text active:border-text hover:text-text active:text-text',
       )}
     >
       {children}
@@ -177,9 +193,10 @@ type FoundExercise = {
 type GroupedListProps = {
   items: FoundExercise[]
   onSelect?: (exercise: Exercise) => void
+  currentId?: string
 }
 
-function GroupedList({ items, onSelect }: GroupedListProps) {
+function GroupedList({ items, onSelect, currentId }: GroupedListProps) {
   const { t } = useI18n()
   return (
     <div className="flex flex-col gap-8">
@@ -190,7 +207,13 @@ function GroupedList({ items, onSelect }: GroupedListProps) {
         }
         return (
           <section key={group} aria-label={t.muscleGroups[group]}>
-            <h2 className="flex items-baseline justify-between border-b border-text pb-1 font-display text-xl font-bold uppercase">
+            <h2
+              className={cn(
+                'flex items-baseline justify-between border-b border-text pb-1 font-display text-xl font-bold uppercase',
+                // In the picker the list scrolls inside its sheet, not under the page's header.
+                !onSelect && 'sticky-heading',
+              )}
+            >
               {t.muscleGroups[group]}
               <span className="font-sans text-sm font-semibold text-muted tabular-nums">
                 {ofGroup.length}
@@ -203,6 +226,7 @@ function GroupedList({ items, onSelect }: GroupedListProps) {
                     exercise={exercise}
                     nickname={nickname}
                     onSelect={onSelect}
+                    currentId={currentId}
                   />
                 </li>
               ))}
@@ -216,10 +240,13 @@ function GroupedList({ items, onSelect }: GroupedListProps) {
 
 type ExerciseRowProps = FoundExercise & {
   onSelect?: (exercise: Exercise) => void
+  currentId?: string
 }
 
-function ExerciseRow({ exercise, nickname, onSelect }: ExerciseRowProps) {
+function ExerciseRow({ exercise, nickname, onSelect, currentId }: ExerciseRowProps) {
   const { t, exerciseName } = useI18n()
+  const replaceDetail = useReplaceDetail()
+  const isCurrent = exercise.id === currentId
   const content = (
     <>
       <span className="flex min-w-0 flex-col py-2">
@@ -250,7 +277,15 @@ function ExerciseRow({ exercise, nickname, onSelect }: ExerciseRowProps) {
   return (
     <Link
       to={`/exercicios/${exercise.id}`}
-      className={cn(classes, 'hover:bg-background active:bg-background')}
+      {...(currentId !== undefined && replaceDetail)}
+      aria-current={isCurrent ? 'page' : undefined}
+      className={cn(
+        classes,
+        // The mark goes in the margin of the row: the names stay aligned.
+        isCurrent
+          ? 'bg-surface-high shadow-[inset_2px_0_0_var(--color-text)] px-3'
+          : 'hover:bg-surface active:bg-surface',
+      )}
     >
       {content}
     </Link>

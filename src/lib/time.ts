@@ -46,6 +46,14 @@ export function formatWorkoutDate(timestamp: Timestamp, locale = 'pt-BR'): strin
   })
 }
 
+/** Day and month only. pt-BR: "18 de nov." | en-US: "Nov 18" */
+export function formatDayMonth(timestamp: Timestamp, locale = 'pt-BR'): string {
+  return new Date(timestamp).toLocaleDateString(locale, {
+    day: 'numeric',
+    month: 'short',
+  })
+}
+
 /** Long date. pt-BR: "segunda-feira, 18 de novembro" */
 export function formatLongDate(timestamp: Timestamp, locale = 'pt-BR'): string {
   return new Date(timestamp).toLocaleDateString(locale, {

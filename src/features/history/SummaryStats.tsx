@@ -11,7 +11,9 @@ export function SummaryStats({ summary }: { summary: WorkoutSummary }) {
   const { workout, sets, volumeKg } = summary
 
   return (
-    <dl className="grid grid-cols-3 gap-3">
+    // Not three equal parts: the volume ("25.315 kg") was cut on a 320px phone while the sets
+    // ("17") had room to spare. Fixed shares, so the columns still line up between cards.
+    <dl className="grid grid-cols-[5fr_4fr_7fr] gap-3">
       <Stat
         label={t.history.duration}
         value={formatDuration(workoutDurationMs(workout))}

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useI18n } from '../i18n/context'
 
 /*
  * "Dock": the fixed strip right above the tabs, where the notices that float
@@ -26,12 +27,13 @@ const dockClasses =
 /** Creates the dock. Exists once, around the whole app (App.tsx). */
 export function BottomDockProvider({ children }: { children: ReactNode }) {
   // We keep the element in state (via a function ref) so notices know when it exists.
-  const [node, setNode] = useState<HTMLDivElement | null>(null)
+  const [node, setNode] = useState<HTMLElement | null>(null)
+  const { t } = useI18n()
   useDockHeight(node)
   return (
     <DockContext value={node}>
       {children}
-      <div ref={setNode} className={dockClasses} />
+      <section ref={setNode} aria-label={t.app.notices} className={dockClasses} />
     </DockContext>
   )
 }

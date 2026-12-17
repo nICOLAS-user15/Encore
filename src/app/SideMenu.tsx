@@ -14,6 +14,7 @@ import {
   SettingsIcon,
 } from '../ui/icons'
 import { useModalDialog } from '../ui/useModalDialog'
+import { usePanel } from '../ui/usePanel'
 import { useSwipeToDismiss } from '../ui/useSwipeToDismiss'
 
 type SideMenuProps = {
@@ -25,12 +26,13 @@ type MenuItem = { to: string; label: string; icon: ReactNode }
 
 /**
  * Menu that opens from the left: it slides in and the logo does a quick
- * "glitch". It closes (without animation, to be immediate) by tapping outside, on the X, with Esc
- * or when choosing a destination. It is a native `<dialog>`, like the Sheet (see useModalDialog).
+ * "glitch". It closes by tapping outside, on the X, with Esc or when choosing a destination: the
+ * page answers at once, while the menu slides away. It is a native `<dialog>`, like the Sheet (see useModalDialog).
  */
 export function SideMenu({ open, onClose }: SideMenuProps) {
   const { t } = useI18n()
   const ref = useModalDialog(open)
+  const { visible, leaving, turn } = usePanel(open)
   // Drag the menu to the left to close it.
   const panelRef = useRef<HTMLElement>(null)
   useSwipeToDismiss({
@@ -71,14 +73,20 @@ export function SideMenu({ open, onClose }: SideMenuProps) {
           onClose()
         }
       }}
-      className="m-0 size-full max-h-none max-w-none cursor-pointer border-0 bg-transparent p-0 text-text backdrop:animate-fade-in backdrop:bg-background/85 open:flex"
+      className="panel m-0 size-full max-h-none max-w-none cursor-pointer border-0 bg-transparent p-0 text-text backdrop:animate-fade-in backdrop:bg-background/85 open:flex"
     >
       {/* Since the content only exists when open, the animations run on every opening. */}
-      {open && (
+      {visible && (
         <nav
+          key={turn}
           ref={panelRef}
+          inert={leaving}
+          aria-hidden={leaving || undefined}
           aria-label={t.app.menu}
-          className="pt-safe pb-safe flex h-full w-[min(20rem,85vw)] cursor-auto animate-menu-in flex-col border-r border-line-strong bg-surface-high shadow-raised"
+          className={cn(
+            'pt-safe pb-safe flex h-full w-[min(20rem,85vw)] cursor-auto flex-col border-r border-line-strong bg-surface-high shadow-raised',
+            leaving ? 'animate-menu-out' : 'animate-menu-in',
+          )}
         >
           <div className="flex items-center justify-between border-b border-line py-2 pr-1 pl-4">
             <GlitchWordmark className="h-6" />

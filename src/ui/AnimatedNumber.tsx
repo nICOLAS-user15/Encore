@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { prefersMotion } from '../lib/motion'
 
 type AnimatedNumberProps = {
   value: number
@@ -8,21 +9,13 @@ type AnimatedNumberProps = {
 
 const DURATION_MS = 450
 
-/** Counting up is motion: skip it when the user asked to reduce motion, or when it cannot be known. */
-function canAnimate(): boolean {
-  return (
-    typeof window.matchMedia === 'function' &&
-    !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
-}
-
 /**
  * A number that "counts up" to its value when it appears (workout summary). Short and
  * ease-out, so it reads as the app "adding up" the effort. Without motion (or in tests,
  * where `matchMedia` does not exist) it just shows the final value.
  */
 export function AnimatedNumber({ value, format }: AnimatedNumberProps) {
-  const [animate] = useState(canAnimate)
+  const [animate] = useState(prefersMotion)
   const [shown, setShown] = useState(animate ? 0 : value)
 
   useEffect(() => {

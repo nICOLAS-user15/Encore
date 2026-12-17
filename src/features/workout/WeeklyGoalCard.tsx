@@ -1,5 +1,4 @@
 import { useI18n } from '../../i18n/context'
-import { cn } from '../../lib/cn'
 import type { WeeklyGoalProgress } from './weeklyGoal'
 
 /**
@@ -30,10 +29,14 @@ export function WeeklyGoalCard({ progress }: { progress: WeeklyGoalProgress }) {
         style={{ gridTemplateColumns: `repeat(${goal}, minmax(0, 1fr))` }}
       >
         {Array.from({ length: goal }, (_, index) => (
-          <div
-            key={index}
-            className={cn('h-1.5 rounded-sm', index < done ? 'bg-text' : 'bg-line')}
-          />
+          <div key={index} className="h-1.5 rounded-sm bg-line">
+            {index < done && (
+              <div
+                className="h-full origin-left animate-grow-x rounded-sm bg-text"
+                style={{ animationDelay: `${index * 80}ms` }}
+              />
+            )}
+          </div>
         ))}
       </div>
       {streakWeeks > 0 && (

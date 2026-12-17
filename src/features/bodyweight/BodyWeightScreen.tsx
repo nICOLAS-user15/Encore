@@ -156,10 +156,7 @@ function TrendCard({ entries, now }: { entries: BodyWeight[]; now: number }) {
         <LineChart
           values={values}
           formatValue={kg}
-          ends={[
-            format.workoutDate(shown[0].measuredAt),
-            format.workoutDate(shown[shown.length - 1].measuredAt),
-          ]}
+          dates={shown.map((entry) => format.workoutDate(entry.measuredAt))}
           label={t.bodyWeight.chartSummary(
             kg(values[0]),
             kg(values[values.length - 1]),

@@ -9,12 +9,12 @@ type SkeletonListProps = {
 
 /**
  * Loading placeholder: blocks with the card's shape that "breathe" slowly while the
- * data comes from IndexedDB. It takes a few milliseconds, so what matters is that the layout
- * does not jump when the real content arrives. Purely visual (aria-hidden).
+ * data comes from IndexedDB. The space is taken at once, so the layout does not jump, but the
+ * blocks only show up if the wait is noticeable. Purely visual (aria-hidden).
  */
 export function SkeletonList({ count = 3, heightClass = 'h-24' }: SkeletonListProps) {
   return (
-    <div aria-hidden="true" className="flex flex-col gap-3">
+    <div aria-hidden="true" className="flex animate-skeleton-in flex-col gap-3">
       {Array.from({ length: count }, (_, index) => (
         <div
           key={index}

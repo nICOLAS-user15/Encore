@@ -133,11 +133,12 @@ export function RoutinesScreen() {
               </p>
               {currentSplit.notes && <p className="text-sm">{currentSplit.notes}</p>}
             </div>
-            <div className="flex shrink-0 gap-2">
+            <div className="flex gap-2">
               <Button onClick={handleCreate}>{t.routines.newRoutine}</Button>
               <Button
                 variant="ghost"
-                className="-mr-5"
+                // Its text lines up with the cards; its box stays inside the page.
+                className="-mr-3 px-3!"
                 onClick={() => setEditingSplitId(currentSplit.id)}
               >
                 {t.splits.edit}

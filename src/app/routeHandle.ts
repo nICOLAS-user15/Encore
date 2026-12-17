@@ -9,6 +9,11 @@ export type RouteHandle = {
    * straight on this screen).
    */
   backTo?: string
+  /**
+   * On a wide window this screen opens NEXT TO the list in `backTo` (see ListDetail.tsx), so
+   * the two are one page for AppLayout: moving between them keeps the list mounted.
+   */
+  besideList?: boolean
 }
 
 /**

@@ -74,13 +74,19 @@ export const routes: RouteObject[] = [
         lazy: lazyScreens.routineEditor,
         handle: { backTo: '/rotinas' } satisfies RouteHandle,
       },
-      { path: 'exercicios', element: <ExercisesScreen /> },
+      // A list whose items open INSIDE its route: on a phone the item takes its place, on a
+      // wide window it opens next to it (ListDetail).
       {
-        path: 'exercicios/:exerciseId',
-        lazy: lazyScreens.exerciseDetail,
-        handle: { backTo: '/exercicios' } satisfies RouteHandle,
+        path: 'exercicios',
+        element: <ExercisesScreen />,
+        children: [
+          {
+            path: ':exerciseId',
+            lazy: lazyScreens.exerciseDetail,
+            handle: { backTo: '/exercicios', besideList: true } satisfies RouteHandle,
+          },
+        ],
       },
-      { path: 'historico', element: <HistoryScreen /> },
       // A static segment ranks above `:workoutId` below.
       {
         path: 'historico/resumo',
@@ -94,9 +100,15 @@ export const routes: RouteObject[] = [
       },
       // `:workoutId` is a parameter: /historico/abc-123 -> workoutId = "abc-123".
       {
-        path: 'historico/:workoutId',
-        element: <WorkoutDetailScreen />,
-        handle: { backTo: '/historico' } satisfies RouteHandle,
+        path: 'historico',
+        element: <HistoryScreen />,
+        children: [
+          {
+            path: ':workoutId',
+            element: <WorkoutDetailScreen />,
+            handle: { backTo: '/historico', besideList: true } satisfies RouteHandle,
+          },
+        ],
       },
       // Body weight: opened from the side menu, like Settings.
       {

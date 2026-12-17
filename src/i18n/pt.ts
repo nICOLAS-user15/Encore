@@ -60,6 +60,8 @@ export const pt = {
     mainNav: 'Navegação principal',
     openMenu: 'Abrir menu',
     menu: 'Menu',
+    /** The floating notices (rest, undo, workout in progress), for screen readers. */
+    notices: 'Avisos',
     settings: 'Configurações',
     /** Footer of the site layout (wide windows). */
     footer: 'Seus treinos ficam só neste aparelho.',
@@ -584,6 +586,8 @@ export const pt = {
         `${muscle}: séries por semana, da mais antiga para esta: ${weeks}`,
       weeksAgo: (n: number) => `há ${n} semanas`,
       thisWeek: 'esta semana',
+      /** `date` = its Monday, already formatted. */
+      weekOf: (date: string) => `semana de ${date}`,
       emptyTitle: 'Nenhuma série nas últimas 8 semanas',
       emptyDescription: 'Termine um treino e o volume de cada músculo aparece aqui.',
     },

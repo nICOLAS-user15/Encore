@@ -96,7 +96,7 @@ export function NumberStepper({
         >
           <MinusIcon />
         </button>
-        <label className="flex min-w-0 flex-1 items-baseline justify-center gap-1 font-display tabular-nums">
+        <label className="flex min-w-0 flex-1 cursor-text items-baseline justify-center gap-1 font-display tabular-nums">
           <input
             type="text"
             // Numeric keyboard on mobile; with a comma when `decimal`.
@@ -115,7 +115,9 @@ export function NumberStepper({
                 event.currentTarget.blur()
               }
             }}
-            className="w-full min-w-0 bg-transparent text-center text-5xl leading-none font-bold text-text"
+            // As wide as the number, so the unit stays next to it ("80 kg"); the whole
+            // label still opens the keyboard. Older browsers: the full width.
+            className="w-full max-w-full min-w-8 bg-transparent text-center text-5xl leading-none font-bold text-text supports-[field-sizing:content]:field-sizing-content supports-[field-sizing:content]:w-auto"
           />
           {unit && <span className="text-lg text-muted">{unit}</span>}
         </label>

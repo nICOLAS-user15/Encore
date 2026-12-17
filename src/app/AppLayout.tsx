@@ -5,6 +5,7 @@ import {
   useLocation,
   useMatches,
   useNavigate,
+  useNavigation,
   useNavigationType,
 } from 'react-router'
 import { db } from '../db/db'
@@ -13,14 +14,24 @@ import { RestTimerProvider } from '../features/workout/RestTimerProvider'
 import { getWorkoutInProgress } from '../features/workout/workoutQueries'
 import { useI18n } from '../i18n/context'
 import type { Messages } from '../i18n/pt'
+import { cn } from '../lib/cn'
 import { useIsDesktop } from '../lib/useIsDesktop'
 import { BottomNav, type BottomNavItem } from '../ui/BottomNav'
 import { BarbellIcon, CalendarIcon, ExerciseIcon, ListIcon } from '../ui/icons'
 import { HeaderProvider } from '../ui/ScreenHeader'
+import { EntryMemoryContext, type EntryMemory } from './entryMemory'
 import { FIRST_PAGE, type RouteHandle } from './routeHandle'
+import { screenMotion, type ScreenMotion } from './screenMotion'
 import { SideMenu } from './SideMenu'
 import { PageHeading, SiteFooter, SiteHeader } from './SiteHeader'
 import { TopBar } from './TopBar'
+import { useScrollMemory } from './useScrollMemory'
+
+const ENTER_CLASSES: Record<ScreenMotion, string> = {
+  forward: 'animate-screen-in-forward',
+  back: 'animate-screen-in-back',
+  rise: 'animate-screen-in',
+}
 
 /** Name of the section of the current URL, in the app language. */
 function routeTitle(pathname: string, t: Messages): string | null {
@@ -59,16 +70,31 @@ export function AppLayout() {
     !location.pathname.startsWith('/treino') &&
     !location.pathname.startsWith('/rotinas/')
 
-  // Direction of the screen change: going back slides in from the left; opening an inner
-  // screen (one with a "Back" button) slides in from the right; switching tabs just rises.
-  const navigationType = useNavigationType()
+  // A list and its open item, side by side, are one page: the same key keeps the list as it was.
+  const pageKey =
+    (desktop && handle?.besideList ? handle.backTo : undefined) ?? location.pathname
+
+  // Each screen slides in from the side it lives on. Decided once, when the screen changes.
   // On a wide window a page sliding sideways feels like a phone: it only rises.
-  let enterAnimation = 'animate-screen-in'
-  if (!desktop && navigationType === 'POP') {
-    enterAnimation = 'animate-screen-in-back'
-  } else if (!desktop && handle?.backTo) {
-    enterAnimation = 'animate-screen-in-forward'
+  const navigationType = useNavigationType()
+  const [screen, setScreen] = useState<{ key: string; motion: ScreenMotion }>({
+    key: pageKey,
+    motion: 'rise',
+  })
+  if (screen.key !== pageKey) {
+    setScreen({
+      key: pageKey,
+      motion: desktop ? 'rise' : screenMotion(screen.key, pageKey, navigationType),
+    })
   }
+
+  // The first visit may still be downloading the screen chosen (later ones come from the
+  // service worker): the page dims, so the tap does not look ignored.
+  const waiting = useNavigation().state === 'loading'
+
+  // Going back finds the page as it was left: its place, its search, its filters.
+  const [entryMemory] = useState<EntryMemory>(() => new Map())
+  useScrollMemory(entryMemory)
 
   // When OPENING the app with a workout in progress, go straight to it (instead of the list, with one
   // more tap to "Continuar"). Only once: afterwards, "Voltar" to the list works normally.
@@ -80,10 +106,17 @@ export function AppLayout() {
     }
     startRedirectDone.current = true
     if (activeWorkout && location.pathname === '/treino') {
-      // `FIRST_PAGE`: this replaced the first page, so "Voltar" knows there is nothing behind it.
-      void navigate(`/treino/${activeWorkout.workout.id}`, {
-        replace: true,
-        state: FIRST_PAGE,
+      const workoutPath = `/treino/${activeWorkout.workout.id}`
+      // `flushSync`: drawn at once. Between the new address and its screen, a tap on the
+      // Workout tab (still the old one) pushed the same page again, without the mark below,
+      // and "Voltar" seemed dead. In a microtask because React cannot flush inside an effect.
+      queueMicrotask(() => {
+        void navigate(workoutPath, {
+          replace: true,
+          // This replaced the first page: "Voltar" knows there is nothing behind it.
+          state: FIRST_PAGE,
+          flushSync: true,
+        })
       })
     }
   }, [activeWorkout, location.pathname, navigate])
@@ -109,13 +142,12 @@ export function AppLayout() {
 
   return (
     <RestTimerProvider>
-      <div className="flex min-h-dvh flex-col">
+      {/* overflow-x-clip: nothing can make the page wider than the screen, not even a screen
+          sliding in. `clip` and not `hidden`, which would break the sticky headers. */}
+      <div className="flex min-h-dvh flex-col overflow-x-clip">
         <HeaderProvider>
           {desktop ? (
-            <>
-              <SiteHeader items={navItems} />
-              <PageHeading backTo={handle?.backTo} />
-            </>
+            <SiteHeader items={navItems} />
           ) : (
             <TopBar backTo={handle?.backTo} onOpenMenu={() => setMenuOpen(true)} />
           )}
@@ -125,13 +157,22 @@ export function AppLayout() {
            * covers the end of the page. On wide windows there are no tabs, and the footer leaves
            * the room for the notices.
            */}
-          <main className="mx-auto w-full max-w-xl flex-1 md:max-w-3xl lg:max-w-7xl lg:px-4 lg:pb-10 max-lg:pb-[calc(4rem+env(safe-area-inset-bottom)+var(--dock-height,0px))]">
+          <main
+            aria-busy={waiting || undefined}
+            className={cn(
+              'mx-auto w-full max-w-xl flex-1 transition-opacity duration-200 md:max-w-3xl lg:max-w-7xl lg:px-4 lg:pb-10 max-lg:pb-[calc(4rem+env(safe-area-inset-bottom)+var(--dock-height,0px))]',
+              waiting && 'opacity-50 delay-150',
+            )}
+          >
+            {desktop && <PageHeading backTo={handle?.backTo} />}
             {/*
              * `key` changes on every screen: React recreates the block and the entry animation
-             * runs again. That way, switching tabs or opening a detail gives a slight slide.
+             * runs again.
              */}
-            <div key={location.pathname} className={enterAnimation}>
-              <Outlet />
+            <div key={pageKey} className={ENTER_CLASSES[screen.motion]}>
+              <EntryMemoryContext value={entryMemory}>
+                <Outlet />
+              </EntryMemoryContext>
             </div>
           </main>
         </HeaderProvider>

@@ -55,7 +55,8 @@ export function FinishedBanner({
   return (
     <section
       aria-labelledby="finished-title"
-      className="flex flex-col gap-3 rounded-sm border border-line-strong bg-surface p-4 shadow-card"
+      // One line after the other: the title, the records, the progress.
+      className="stagger flex flex-col gap-3 rounded-sm border border-line-strong bg-surface p-4 shadow-card"
     >
       <h2
         id="finished-title"

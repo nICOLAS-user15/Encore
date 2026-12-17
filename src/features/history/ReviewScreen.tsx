@@ -56,9 +56,9 @@ export function ReviewScreen() {
       review.workouts === 0 ? (
         <p className="text-sm text-muted">{t.history.review.empty}</p>
       ) : (
-        <div className="stagger flex flex-col gap-4">
-          <Card>
-            <dl className="grid grid-cols-2 gap-4 md:grid-cols-3">
+        <div className="stagger flex flex-col gap-4 lg:grid lg:grid-cols-2">
+          <Card className="lg:col-span-2">
+            <dl className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
               <Stat label={t.history.review.workouts}>
                 <AnimatedNumber value={review.workouts} format={String} />
               </Stat>
@@ -104,43 +104,45 @@ export function ReviewScreen() {
   return (
     <>
       <ScreenHeader title={t.history.review.title} />
-      <div className="flex flex-col gap-4 px-4 py-6 lg:max-w-4xl">
-        <div
-          role="group"
-          aria-label={t.history.review.scope}
-          className="grid grid-cols-2 gap-1"
-        >
-          {(['month', 'year'] as const).map((option) => (
-            <ChoiceButton
-              key={option}
-              selected={scope === option}
-              onClick={() => changeScope(option)}
+      <div className="flex flex-col gap-4 px-4 py-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div
+            role="group"
+            aria-label={t.history.review.scope}
+            className="grid grid-cols-2 gap-1 lg:w-96"
+          >
+            {(['month', 'year'] as const).map((option) => (
+              <ChoiceButton
+                key={option}
+                selected={scope === option}
+                onClick={() => changeScope(option)}
+              >
+                {option === 'month' ? t.history.review.month : t.history.review.year}
+              </ChoiceButton>
+            ))}
+          </div>
+          <div className="flex items-center justify-between gap-2 lg:w-96">
+            <button
+              type="button"
+              className={arrowClasses}
+              onClick={() => setOffset(offset - 1)}
+              aria-label={t.history.review.previous}
             >
-              {option === 'month' ? t.history.review.month : t.history.review.year}
-            </ChoiceButton>
-          ))}
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            className={arrowClasses}
-            onClick={() => setOffset(offset - 1)}
-            aria-label={t.history.review.previous}
-          >
-            <ArrowLeftIcon />
-          </button>
-          <h2 className="truncate font-display text-2xl leading-tight font-bold uppercase">
-            {title}
-          </h2>
-          <button
-            type="button"
-            className={arrowClasses}
-            onClick={() => setOffset(offset + 1)}
-            disabled={offset >= 0}
-            aria-label={t.history.review.next}
-          >
-            <ArrowRightIcon />
-          </button>
+              <ArrowLeftIcon />
+            </button>
+            <h2 className="truncate font-display text-2xl leading-tight font-bold uppercase">
+              {title}
+            </h2>
+            <button
+              type="button"
+              className={arrowClasses}
+              onClick={() => setOffset(offset + 1)}
+              disabled={offset >= 0}
+              aria-label={t.history.review.next}
+            >
+              <ArrowRightIcon />
+            </button>
+          </div>
         </div>
         {content}
       </div>

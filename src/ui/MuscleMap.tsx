@@ -58,7 +58,7 @@ function Piece({ shape, level }: { shape: BodyShape; level: number }) {
       className={cn(
         'transition-[fill-opacity] duration-300',
         lit
-          ? 'fill-text stroke-text'
+          ? 'animate-light-up fill-text stroke-text'
           : shape.muscle === null
             ? 'fill-surface-high stroke-surface-high'
             : 'fill-line stroke-line',
