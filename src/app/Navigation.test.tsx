@@ -207,12 +207,12 @@ describe('"Treino em andamento" banner', () => {
 
 describe('settings', () => {
   it('switching to English translates the whole app, including the exercises', async () => {
-    renderApp(['/exercicios', '/configuracoes'])
+    renderApp(['/exercicios', '/configuracoes/idioma'])
 
     fireEvent.click(await screen.findByRole('button', { name: 'English' }))
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Settings' }),
+      await screen.findByRole('heading', { level: 1, name: 'Language' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument()
 
@@ -226,7 +226,7 @@ describe('settings', () => {
   })
 
   it('offers long rests (4 and 5 minutes) for heavy lifts', async () => {
-    renderApp(['/configuracoes'])
+    renderApp(['/configuracoes/treino'])
 
     fireEvent.click(await screen.findByRole('button', { name: '4:00' }))
 
@@ -238,7 +238,7 @@ describe('settings', () => {
   })
 
   it('saves the rest duration and the automatic start', async () => {
-    renderApp(['/configuracoes'])
+    renderApp(['/configuracoes/treino'])
 
     fireEvent.click(await screen.findByRole('button', { name: '2:00' }))
     const autoRest = screen.getByRole('switch', { name: /Começar o descanso/ })

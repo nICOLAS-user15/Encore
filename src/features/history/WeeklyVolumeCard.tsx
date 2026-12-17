@@ -2,10 +2,12 @@ import type { ReactNode } from 'react'
 import { useI18n } from '../../i18n/context'
 import { AnimatedNumber } from '../../ui/AnimatedNumber'
 import { Card } from '../../ui/Card'
+import { MuscleBars } from './MuscleBars'
 import type { WeekSummary } from './weeklyVolume'
 
 /**
- * "This week": total volume and one horizontal bar per muscle group, most sets first.
+ * "This week": total volume, the body with the worked muscles lit and one horizontal bar
+ * per muscle group, most sets first.
  * Answers the question every lifter asks on Friday: "did I train everything?".
  * The bars measure sets, relative to the biggest group (see weeklyVolume.ts for why not kg).
  */
@@ -19,7 +21,6 @@ export function WeeklyVolumeCard({
 }) {
   const { t, format } = useI18n()
   const { volumeKg, muscles } = week
-  const biggest = Math.max(1, ...muscles.map((entry) => entry.sets))
   // Only explain the halves when there is one on screen.
   const hasHalves = muscles.some((entry) => !Number.isInteger(entry.sets))
 
@@ -39,24 +40,7 @@ export function WeeklyVolumeCard({
       {muscles.length === 0 ? (
         <p className="text-sm text-muted">{t.history.weeklyEmpty}</p>
       ) : (
-        <ul aria-label={t.history.weeklyLabel} className="flex flex-col gap-2.5">
-          {muscles.map((entry) => (
-            <li key={entry.muscleGroup} className="flex flex-col gap-1">
-              <div className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="font-semibold">{t.muscleGroups[entry.muscleGroup]}</span>
-                <span className="text-muted tabular-nums">
-                  {t.history.setCount(entry.sets, format.decimal(entry.sets))}
-                </span>
-              </div>
-              <div aria-hidden="true" className="h-1.5 rounded-sm bg-line">
-                <div
-                  className="h-full rounded-sm bg-text transition-[width] duration-500 ease-out"
-                  style={{ width: `${Math.max(4, (entry.sets / biggest) * 100)}%` }}
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
+        <MuscleBars muscles={muscles} label={t.history.weeklyLabel} />
       )}
       {hasHalves && <p className="text-xs text-muted">{t.history.halfSets}</p>}
       {children}

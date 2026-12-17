@@ -1,5 +1,5 @@
 import { traitsOf } from '../../db/exerciseTraits'
-import type { Exercise, ID, MuscleGroup, Timestamp } from '../../db/types'
+import type { Exercise, ID, MuscleGroup, SetEntry, Timestamp } from '../../db/types'
 import { completedWorkingSets } from '../workout/workoutStats'
 import type { WorkoutSummary } from './historyQueries'
 
@@ -43,6 +43,46 @@ export type WeekSummary = {
   muscles: MuscleSets[]
 }
 
+/**
+ * Sets per muscle of any list of sets (one workout, or a week of them), most sets first.
+ * Warm-up never counts; exercises missing from the map are skipped.
+ */
+export function musclesOfSets(
+  sets: SetEntry[],
+  exercises: Map<ID, CountedExercise>,
+): MuscleSets[] {
+  const byMuscle = new Map<MuscleGroup, number>()
+  for (const set of completedWorkingSets(sets)) {
+    countSet(exercises.get(set.exerciseId), (muscle, count) => {
+      byMuscle.set(muscle, (byMuscle.get(muscle) ?? 0) + count)
+    })
+  }
+  return [...byMuscle]
+    .map(([muscleGroup, count]) => ({ muscleGroup, sets: count }))
+    .sort((a, b) => b.sets - a.sets)
+}
+
+/** The faintest a worked muscle is drawn: half a set must still be seen on the body. */
+const FAINTEST_LEVEL = 0.3
+
+/**
+ * How lit each muscle is on the body drawing (`MuscleMap`), relative to the most worked
+ * one: it shows where the work went, not whether it was enough.
+ */
+export function muscleLevels(
+  muscles: MuscleSets[],
+): Partial<Record<MuscleGroup, number>> {
+  const biggest = Math.max(0, ...muscles.map((entry) => entry.sets))
+  const levels: Partial<Record<MuscleGroup, number>> = {}
+  for (const entry of muscles) {
+    if (entry.sets > 0) {
+      levels[entry.muscleGroup] =
+        FAINTEST_LEVEL + (1 - FAINTEST_LEVEL) * (entry.sets / biggest)
+    }
+  }
+  return levels
+}
+
 /** Monday 00:00 (local time) of the week that contains `timestamp`. Weeks start on Monday (ISO). */
 export function startOfWeek(timestamp: Timestamp): Timestamp {
   const date = new Date(timestamp)
@@ -64,24 +104,14 @@ export function summarizeWeek(
   now: Timestamp,
 ): WeekSummary {
   const weekStart = startOfWeek(now)
-  const byMuscle = new Map<MuscleGroup, number>()
-  let volumeKg = 0
-
-  for (const summary of summaries) {
-    if (summary.workout.startedAt < weekStart) {
-      continue
-    }
-    volumeKg += summary.volumeKg
-    for (const set of completedWorkingSets(summary.sets)) {
-      countSet(exercises.get(set.exerciseId), (muscle, sets) => {
-        byMuscle.set(muscle, (byMuscle.get(muscle) ?? 0) + sets)
-      })
-    }
+  const thisWeek = summaries.filter((summary) => summary.workout.startedAt >= weekStart)
+  return {
+    volumeKg: thisWeek.reduce((total, summary) => total + summary.volumeKg, 0),
+    muscles: musclesOfSets(
+      thisWeek.flatMap((summary) => summary.sets),
+      exercises,
+    ),
   }
-  const muscles = [...byMuscle]
-    .map(([muscleGroup, sets]) => ({ muscleGroup, sets }))
-    .sort((a, b) => b.sets - a.sets)
-  return { volumeKg, muscles }
 }
 
 /** Weeks shown in the "sets per muscle" trend. */

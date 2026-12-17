@@ -40,10 +40,18 @@ describe('exercise outside the library', () => {
     )
     const create = within(form).getByRole('button', { name: 'Criar e adicionar' })
     expect(create).toBeDisabled()
+    // The questions that already have an answer stay folded until asked for.
+    const more = within(form).getByRole('button', { name: /^Mais opções/ })
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+    expect(within(form).queryByRole('group', { name: 'Contado em' })).toBeNull()
     fireEvent.click(within(form).getByRole('button', { name: 'Costas' }))
     expect(create).toBeDisabled() // equipment is missing
     fireEvent.click(within(form).getByRole('button', { name: 'Máquina' }))
     expect(create).toBeEnabled()
+    // Folded, it still says what it holds; opened, it shows the questions.
+    expect(more).toHaveTextContent('Repetições · O peso total')
+    fireEvent.click(more)
+    expect(within(form).getByRole('group', { name: 'Contado em' })).toBeInTheDocument()
     fireEvent.click(create)
 
     // It went into the workout...

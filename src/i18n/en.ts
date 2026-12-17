@@ -375,7 +375,7 @@ export const en: Messages = {
         : `${n} exercises found outside the chosen filters.`,
     clearFilters: 'Search everything',
     detail: {
-      alsoWorks: (muscles) => `Also works: ${muscles}`,
+      alsoWorks: 'Also works',
       records: 'Records',
       heaviest: 'Heaviest load',
       leastHelp: 'Least assistance',
@@ -436,6 +436,7 @@ export const en: Messages = {
     shareHint: 'Goes into the volume, with the weight from the Body weight screen.',
     measureChangeHint:
       'Sets already logged and ranges in routines keep their number, now read in the new measure.',
+    moreOptions: 'More options',
     createAndAdd: 'Create and add',
     manage: {
       edit: 'Edit exercise',
@@ -481,6 +482,7 @@ export const en: Messages = {
     deleteConfirm: 'Delete',
     workoutDeleted: 'Workout deleted',
     thisWeek: 'This week',
+    musclesWorked: 'Muscles worked',
     weeklyLabel: 'Weekly sets by muscle group',
     weeklyEmpty: 'No workouts this week yet.',
     setCount: (n, text) => `${text} ${n === 1 ? 'set' : 'sets'}`,
@@ -550,6 +552,13 @@ export const en: Messages = {
   },
   settings: {
     title: 'Settings',
+    summary: {
+      rest: (clock) => `${clock} rest`,
+      weightSteps: 'The smallest increase on each equipment',
+      plates: (bar, plates) => `${bar} bar · ${plural(plates, 'plate', 'plates')}`,
+      goalAuto: 'Automatic',
+      goal: (n) => (n === 1 ? '1 workout a week' : `${n} workouts a week`),
+    },
     language: 'Language',
     rest: 'Rest',
     restDuration: 'Default duration',

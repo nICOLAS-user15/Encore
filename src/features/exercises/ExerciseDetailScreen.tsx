@@ -16,6 +16,8 @@ import { ConfirmSheet } from '../../ui/ConfirmSheet'
 import { EmptyState } from '../../ui/EmptyState'
 import { ExerciseIcon } from '../../ui/icons'
 import { LineChart } from '../../ui/LineChart'
+import { exerciseLevels } from '../../ui/muscleLevels'
+import { MuscleMap } from '../../ui/MuscleMap'
 import { NavRow } from '../../ui/NavRow'
 import { PeriodTabs } from '../../ui/PeriodTabs'
 import { ScreenHeader } from '../../ui/ScreenHeader'
@@ -112,22 +114,47 @@ export function ExerciseDetailScreen() {
         eyebrow={`${t.muscleGroups[exercise.muscleGroup]} · ${t.equipment[exercise.equipment]}`}
       />
       <div className="stagger flex flex-col gap-4 px-4 py-6">
-        {secondary.length > 0 && (
-          <p className="text-sm text-muted">
-            {t.exercises.detail.alsoWorks(
-              secondary.map((muscle) => t.muscleGroups[muscle]).join(', '),
-            )}
-          </p>
-        )}
-        {sessions.length === 0 ? (
-          <EmptyState
-            icon={<ExerciseIcon />}
-            title={t.exercises.detail.emptyTitle}
-            description={t.exercises.detail.emptyDescription}
-          />
-        ) : (
-          <>
+        {/* What the exercise is, then what was done with it: side by side on a wide window. */}
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[24rem_minmax(0,1fr)]">
+          <Card className="flex items-center gap-4">
+            {/* Hidden from screen readers: the list next to it says the same. */}
+            <MuscleMap
+              levels={exerciseLevels(exercise.muscleGroup, secondary)}
+              className="w-32 shrink-0 lg:w-40"
+            />
+            <dl className="flex min-w-0 flex-col gap-2">
+              <div>
+                <dt className="text-xs font-medium text-muted">
+                  {t.exercises.muscleLabel}
+                </dt>
+                <dd className="font-display text-2xl leading-tight font-bold uppercase">
+                  {t.muscleGroups[exercise.muscleGroup]}
+                </dd>
+              </div>
+              {secondary.length > 0 && (
+                <div>
+                  <dt className="text-xs font-medium text-muted">
+                    {t.exercises.detail.alsoWorks}
+                  </dt>
+                  <dd className="text-sm">
+                    {secondary.map((muscle) => t.muscleGroups[muscle]).join(', ')}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </Card>
+          {sessions.length === 0 ? (
+            <EmptyState
+              icon={<ExerciseIcon />}
+              title={t.exercises.detail.emptyTitle}
+              description={t.exercises.detail.emptyDescription}
+            />
+          ) : (
             <BestsCard sessions={sessions} traits={traits} />
+          )}
+        </div>
+        {sessions.length > 0 && (
+          <>
             {sessions.length >= 2 && <PeriodTabs value={period} onChange={setPeriod} />}
             <div className="flex flex-col gap-4 lg:grid lg:auto-cols-fr lg:grid-flow-col">
               {hasOneRepMax && (
@@ -194,7 +221,7 @@ function BestsCard({ sessions, traits }: SessionsProps) {
   const assisted = isAssisted(traits)
   const timed = traits.measure === 'time'
   return (
-    <Card>
+    <Card className="flex flex-col justify-center">
       {/* The PR badge marks both values as records (one red number made the other look less so). */}
       <h2 className="mb-2 flex items-center gap-2 text-xs font-medium text-muted">
         {t.exercises.detail.records}

@@ -44,6 +44,8 @@ import { getWorkoutSummary } from './historyQueries'
 import { ComparisonCard } from './ComparisonCard'
 import { DurationEditor } from './DurationEditor'
 import { FinishedBanner } from './FinishedBanner'
+import { MuscleBars } from './MuscleBars'
+import { musclesOfSets } from './weeklyVolume'
 import { SummaryStats } from './SummaryStats'
 
 /**
@@ -163,6 +165,8 @@ export function WorkoutDetailScreen() {
     }
   }
 
+  const muscles = exerciseMap ? musclesOfSets(summary.sets, exerciseMap) : []
+
   return (
     <>
       <ScreenHeader
@@ -186,6 +190,14 @@ export function WorkoutDetailScreen() {
             </p>
           )}
           <ComparisonCard summary={summary} />
+          {muscles.length > 0 && (
+            <Card className="flex flex-col gap-3">
+              <h2 className="text-xs font-medium text-muted">
+                {t.history.musclesWorked}
+              </h2>
+              <MuscleBars muscles={muscles} label={t.history.musclesWorked} />
+            </Card>
+          )}
         </div>
 
         <div className="flex flex-col gap-4">

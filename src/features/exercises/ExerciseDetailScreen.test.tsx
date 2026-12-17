@@ -151,7 +151,8 @@ describe('managing a custom exercise', () => {
     fireEvent.click(within(helpers).getByRole('button', { name: 'Trapézio' })) // undone
     fireEvent.click(within(sheet).getByRole('button', { name: 'Salvar' }))
 
-    expect(await screen.findByText('Também trabalha: Bíceps')).toBeInTheDocument()
+    const helpersLabel = await screen.findByText('Também trabalha')
+    expect(helpersLabel.parentElement).toHaveTextContent('Bíceps')
     expect((await db.exercises.get(exercise.id))?.traits?.secondaryMuscles).toEqual([
       'biceps',
     ])

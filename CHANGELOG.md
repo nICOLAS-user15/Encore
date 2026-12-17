@@ -8,10 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 
 - **A real site on the computer:** on a wide window, Encore now has its navigation across the top, big page titles, content in columns, dialogs in the middle of the page and notices in the corner, instead of a phone screen in the middle of the monitor. Everything the phone does works there too, and each page has its own address to save or open in a new tab. Tablets use the whole width.
+- **See the muscles, not only their names:** each exercise shows a body with its main muscle lit and the ones that help dimmer. The same drawing shows where the work went this week in the History, and in every finished workout.
 - **Your next workout, ready to read:** the Workout tab opens with today's workout (or the next in the sequence), its exercises, their targets and your best set of the last time, before you start. The other routines say when you last did them.
 
 ### Changed
 
+- **Settings is a short list now:** each subject (language, rest, load steps, bar and plates, weekly goal, backup) shows its current value and opens on its own page, instead of one long form. On the computer the list stays next to the subject. The backup reminder takes you straight to the backup.
+- **Creating an exercise takes a name and two choices:** how it is counted, how its load is logged and the muscles that help already have an answer, and sit folded under "More options".
 - **A calmer, cleaner look across the app:** only what you can tap has a border, capitals are kept for titles and main buttons, and the icons were redrawn as one family.
 - **More room for your workout:** the title now sits in the top bar, next to the menu or the back arrow, and stays in view while you scroll. In the workout, the bar also shows how many sets are done, and the timer takes a single line.
 - **Easier to see where you are:** in the active workout only the next set is outlined, and finished sets step back.

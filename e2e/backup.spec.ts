@@ -20,6 +20,7 @@ test('export a backup and import it into a clean browser profile', async ({
   // settings link): go to a main tab first.
   await page.getByRole('link', { name: 'Histórico' }).click()
   await page.getByRole('link', { name: 'Configurações' }).click()
+  await page.getByRole('link', { name: /^Backup/ }).click()
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Exportar backup' }).click()
   const file = testInfo.outputPath('backup.json')
@@ -33,6 +34,7 @@ test('export a backup and import it into a clean browser profile', async ({
   const other = await clean.newPage()
   await other.goto('/treino')
   await other.getByRole('link', { name: 'Configurações' }).click()
+  await other.getByRole('link', { name: /^Backup/ }).click()
   await other.locator('input[type="file"]').setInputFiles(file)
   // The file is read first; then the app asks: merge, or replace everything?
   await other.getByRole('button', { name: 'Mesclar' }).click()

@@ -65,7 +65,10 @@ export function SiteHeader({ items }: { items: BottomNavItem[] }) {
   )
 }
 
-/** Sections of the site navigation and footer: no "Voltar", although on a phone they have it. */
+/**
+ * Sections of the site navigation and footer: no "Voltar", although on a phone they have it.
+ * The same goes for a Settings subject, which opens next to the list instead of over it.
+ */
 const SECTIONS = ['/peso', '/configuracoes', '/sobre']
 
 /** The title of the page, big, above its content (it arrives from `ScreenHeader`). */
@@ -75,16 +78,18 @@ export function PageHeading({ backTo }: { backTo?: string }) {
   const { pathname } = useLocation()
   return (
     <div className="mx-auto w-full max-w-7xl px-8 pt-8">
-      {backTo && !SECTIONS.includes(pathname) && (
-        <button
-          type="button"
-          onClick={goBack}
-          className="mb-2 flex min-h-8 items-center gap-2 text-sm font-medium text-muted hover:text-text [&>svg]:size-4"
-        >
-          <ArrowLeftIcon />
-          {t.common.back}
-        </button>
-      )}
+      {backTo &&
+        !SECTIONS.includes(pathname) &&
+        !pathname.startsWith('/configuracoes/') && (
+          <button
+            type="button"
+            onClick={goBack}
+            className="mb-2 flex min-h-8 items-center gap-2 text-sm font-medium text-muted hover:text-text [&>svg]:size-4"
+          >
+            <ArrowLeftIcon />
+            {t.common.back}
+          </button>
+        )}
       <HeaderTitleSlot />
       <HeaderEdgeSlot />
     </div>

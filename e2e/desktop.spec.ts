@@ -50,6 +50,24 @@ test('every section is in the top navigation and fits the window', async ({ page
   }
 })
 
+test('Settings shows the list and the chosen subject side by side', async ({ page }) => {
+  await page.goto('/configuracoes')
+  // With no subject in the address, the first one is already open next to the list.
+  await expect(page.getByRole('heading', { level: 2, name: 'Idioma' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'English' })).toBeVisible()
+
+  await page.getByRole('link', { name: /^Backup/ }).click()
+  await expect(page).toHaveURL(/\/configuracoes\/backup$/)
+  await expect(page.getByRole('heading', { level: 2, name: 'Backup' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Exportar backup' })).toBeVisible()
+  // The list is still there (no "Voltar" needed) and marks where you are.
+  await expect(page.getByRole('link', { name: /^Backup/ })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await expect(page.getByRole('button', { name: 'Voltar' })).toHaveCount(0)
+})
+
 test('an address opens its own page, as in any site', async ({ page }) => {
   // On a phone the app always starts on Treino (see startPage.ts).
   await page.goto('/historico')

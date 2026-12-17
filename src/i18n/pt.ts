@@ -423,7 +423,7 @@ export const pt = {
         : `${n} exercícios encontrados fora dos filtros escolhidos.`,
     clearFilters: 'Buscar em todos',
     detail: {
-      alsoWorks: (muscles: string) => `Também trabalha: ${muscles}`,
+      alsoWorks: 'Também trabalha',
       records: 'Recordes',
       heaviest: 'Maior carga',
       leastHelp: 'Menor ajuda',
@@ -488,6 +488,7 @@ export const pt = {
     /** Editing: the number already logged is kept, only its meaning changes. */
     measureChangeHint:
       'As séries já registradas e a faixa nas rotinas mantêm o número e passam a ser lidas na nova medida.',
+    moreOptions: 'Mais opções',
     createAndAdd: 'Criar e adicionar',
     /** Edit and delete a user exercise (its progress screen). */
     manage: {
@@ -535,6 +536,7 @@ export const pt = {
     deleteConfirm: 'Excluir',
     workoutDeleted: 'Treino excluído',
     thisWeek: 'Esta semana',
+    musclesWorked: 'Músculos trabalhados',
     weeklyLabel: 'Séries da semana por grupo muscular',
     weeklyEmpty: 'Nenhum treino nesta semana ainda.',
     /** `text` = the number as shown ("4,5"). In Portuguese, below 2 is singular ("1,5 série"). */
@@ -615,6 +617,14 @@ export const pt = {
   },
   settings: {
     title: 'Configurações',
+    summary: {
+      rest: (clock: string) => `Descanso de ${clock}`,
+      weightSteps: 'O menor aumento em cada equipamento',
+      plates: (bar: string, plates: number) =>
+        `Barra de ${bar} · ${plural(plates, 'anilha', 'anilhas')}`,
+      goalAuto: 'Automática',
+      goal: (n: number) => (n === 1 ? '1 treino por semana' : `${n} treinos por semana`),
+    },
     language: 'Idioma',
     rest: 'Descanso',
     restDuration: 'Duração padrão',

@@ -104,10 +104,16 @@ export const routes: RouteObject[] = [
         lazy: lazyScreens.bodyWeight,
         handle: { backTo: '/treino' } satisfies RouteHandle,
       },
+      // Settings: the list of subjects, and one page per subject (/configuracoes/backup).
       {
         path: 'configuracoes',
         lazy: lazyScreens.settings,
         handle: { backTo: '/treino' } satisfies RouteHandle,
+      },
+      {
+        path: 'configuracoes/:section',
+        lazy: lazyScreens.settings,
+        handle: { backTo: '/configuracoes' } satisfies RouteHandle,
       },
       {
         path: 'sobre',

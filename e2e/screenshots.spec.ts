@@ -21,7 +21,10 @@ test('capture the README screenshots', async ({ page }, testInfo) => {
 
   // English first, then the fictitious history.
   await page.getByRole('link', { name: 'Configurações' }).click()
+  await page.getByRole('link', { name: /^Idioma/ }).click()
   await page.getByRole('button', { name: 'English' }).click()
+  await page.getByRole('button', { name: 'Back' }).click()
+  await page.getByRole('link', { name: /^Backup/ }).click()
   const file = testInfo.outputPath('showcase-backup.json')
   await writeFile(file, JSON.stringify(buildShowcaseBackup()))
   await page.locator('input[type="file"]').setInputFiles(file)

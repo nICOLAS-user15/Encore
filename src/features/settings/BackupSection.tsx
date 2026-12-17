@@ -4,7 +4,6 @@ import { useI18n } from '../../i18n/context'
 import { useNow } from '../../lib/useNow'
 import { Button } from '../../ui/Button'
 import { ConfirmSheet } from '../../ui/ConfirmSheet'
-import { Section } from '../../ui/Section'
 import { Sheet } from '../../ui/Sheet'
 import {
   BackupError,
@@ -29,7 +28,7 @@ type PendingImport = {
   step: 'choose' | 'confirm'
 }
 
-/** Export and import the backup (JSON file). */
+/** Export and import the backup (JSON file): the content of Settings → Backup. */
 export function BackupSection() {
   const { t, format } = useI18n()
   const { settings, loaded } = useSettings()
@@ -106,7 +105,7 @@ export function BackupSection() {
   }
 
   return (
-    <Section title={t.settings.backup} hint={t.settings.backupHint}>
+    <>
       {/* min-h: the space already exists while loading, so nothing "jumps" on screen. */}
       <p className="mb-3 min-h-5 text-sm font-semibold">
         {loaded &&
@@ -191,6 +190,6 @@ export function BackupSection() {
         onConfirm={() => void runImport('replace')}
         onCancel={() => setPending(null)}
       />
-    </Section>
+    </>
   )
 }

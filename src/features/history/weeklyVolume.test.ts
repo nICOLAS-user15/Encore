@@ -4,6 +4,8 @@ import type { Exercise, MuscleGroup, SetEntry, Workout } from '../../db/types'
 import { workoutVolumeKg } from '../workout/workoutVolume'
 import type { WorkoutSummary } from './historyQueries'
 import {
+  muscleLevels,
+  musclesOfSets,
   startOfWeek,
   weeklySetsByMuscle,
   summarizeWeek,
@@ -208,5 +210,41 @@ describe('weeklySetsByMuscle', () => {
       new Date(2026, 10, 9),
       new Date(2026, 10, 16),
     ])
+  })
+})
+
+describe('musclesOfSets', () => {
+  it('counts one workout the way the week is counted', () => {
+    const { sets } = summary(NOW, [
+      { exerciseId: 'dips' },
+      { exerciseId: 'dips' },
+      { exerciseId: 'bench' },
+      { exerciseId: 'bench', type: 'warmup' }, // never counts
+      { exerciseId: 'squat', completedAt: null }, // not done
+      { exerciseId: 'gone' }, // exercise not in the map
+    ])
+    expect(musclesOfSets(sets, exercises)).toEqual([
+      { muscleGroup: 'triceps', sets: 2 },
+      { muscleGroup: 'chest', sets: 2 }, // 1 bench + 2 halves
+      { muscleGroup: 'shoulders', sets: 1 },
+    ])
+  })
+})
+
+describe('muscleLevels', () => {
+  it('lights the most worked muscle fully and the others in proportion, never invisible', () => {
+    const levels = muscleLevels([
+      { muscleGroup: 'quads', sets: 10 },
+      { muscleGroup: 'glutes', sets: 5 },
+      { muscleGroup: 'calves', sets: 0.5 },
+    ])
+    expect(levels.quads).toBe(1)
+    expect(levels.glutes).toBeCloseTo(0.65)
+    expect(levels.calves).toBeGreaterThan(0.3)
+    expect(levels.chest).toBeUndefined()
+  })
+
+  it('nothing done lights nothing', () => {
+    expect(muscleLevels([])).toEqual({})
   })
 })

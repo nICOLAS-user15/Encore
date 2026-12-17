@@ -29,6 +29,7 @@ import { lastRoutineIdInSplit, routinesOfSplit } from '../splits/splitUtils'
 import { useSplits } from '../splits/useSplits'
 import { ContinueCard } from './ContinueCard'
 import { NextWorkoutCard } from './NextWorkoutCard'
+import { BACKUP_SETTINGS_PATH } from '../settings/settingsSections'
 import { startOrSwitchWorkout } from './workoutActions'
 import { getWorkoutInProgress, listFinishedWorkouts } from './workoutQueries'
 import { WeeklyGoalCard } from './WeeklyGoalCard'
@@ -222,7 +223,7 @@ export function StartWorkout() {
                 )}
               </p>
               <Link
-                to="/configuracoes"
+                to={BACKUP_SETTINGS_PATH}
                 className="inline-flex min-h-12 items-center self-start font-display text-lg font-semibold underline underline-offset-4"
               >
                 {t.workout.backupReminderAction}

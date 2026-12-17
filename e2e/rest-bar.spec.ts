@@ -27,6 +27,7 @@ test('the rest bar never covers the next set nor the last button', async ({
   const file = testInfo.outputPath('backup.json')
   await writeFile(file, JSON.stringify(buildShowcaseBackup()))
   await page.getByRole('link', { name: 'Configurações' }).click()
+  await page.getByRole('link', { name: /^Backup/ }).click()
   await page.locator('input[type="file"]').setInputFiles(file)
   await page.getByRole('button', { name: 'Mesclar' }).click()
   // The "workout in progress" notice shows up once the import is done.

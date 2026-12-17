@@ -278,14 +278,16 @@ describe('backup reminder on the Workout tab', () => {
     })
   }
 
-  it('with workouts and no backup, reminds and goes to Settings', async () => {
+  it('with workouts and no backup, reminds and goes to the backup in Settings', async () => {
     await importTestProgram(db)
     await addFinishedWorkout()
     const router = renderAt('/treino')
 
     expect(await screen.findByText(/Você ainda não fez backup/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('link', { name: 'Fazer backup' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/configuracoes'))
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/configuracoes/backup'),
+    )
   })
 
   it('with a recent backup, does not bother', async () => {
