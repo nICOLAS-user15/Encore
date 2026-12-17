@@ -115,7 +115,7 @@ describe('weekly plan', () => {
     expect(
       await screen.findByRole('button', { name: 'Segunda: Upper A' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('Toque num dia para trocar a rotina.')).toBeInTheDocument()
+    expect(screen.getByText('Escolha um dia para trocar a rotina.')).toBeInTheDocument()
 
     // Back to rest: the week has no plan again.
     fireEvent.click(screen.getByRole('button', { name: 'Segunda: Upper A' }))

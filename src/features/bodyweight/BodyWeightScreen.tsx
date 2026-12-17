@@ -49,15 +49,17 @@ export function BodyWeightScreen() {
   return (
     <>
       <ScreenHeader title={t.bodyWeight.title} />
-      <div className="flex flex-col gap-4 px-4 py-6">
+      <div className="flex flex-col gap-4 px-4 py-6 lg:grid lg:grid-cols-[24rem_minmax(0,1fr)] lg:items-start lg:gap-8">
         {/* `key`: after logging, the field restarts at the new latest value. */}
         <LogCard
           key={entries.at(-1)?.id ?? 'none'}
           initialKg={latestKg ?? FIRST_GUESS_KG}
         />
-        {entries.length > 0 && <SummaryCard entries={entries} now={now} />}
-        {entries.length > 1 && <TrendCard entries={entries} now={now} />}
-        <EntryList entries={entries} />
+        <div className="flex flex-col gap-4">
+          {entries.length > 0 && <SummaryCard entries={entries} now={now} />}
+          {entries.length > 1 && <TrendCard entries={entries} now={now} />}
+          <EntryList entries={entries} />
+        </div>
       </div>
     </>
   )
@@ -206,7 +208,7 @@ function EntryList({ entries }: { entries: BodyWeight[] }) {
                   type="button"
                   onClick={() => void handleDelete(entry)}
                   aria-label={t.bodyWeight.deleteEntry(date)}
-                  className="flex size-12 shrink-0 items-center justify-center text-muted active:text-text [&>svg]:size-5"
+                  className="flex size-12 shrink-0 items-center justify-center text-muted hover:text-text active:text-text [&>svg]:size-5"
                 >
                   <CloseIcon />
                 </button>

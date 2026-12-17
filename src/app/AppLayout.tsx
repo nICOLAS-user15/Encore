@@ -13,11 +13,13 @@ import { RestTimerProvider } from '../features/workout/RestTimerProvider'
 import { getWorkoutInProgress } from '../features/workout/workoutQueries'
 import { useI18n } from '../i18n/context'
 import type { Messages } from '../i18n/pt'
+import { useIsDesktop } from '../lib/useIsDesktop'
 import { BottomNav, type BottomNavItem } from '../ui/BottomNav'
 import { BarbellIcon, CalendarIcon, ExerciseIcon, ListIcon } from '../ui/icons'
 import { HeaderProvider } from '../ui/ScreenHeader'
 import { FIRST_PAGE, type RouteHandle } from './routeHandle'
 import { SideMenu } from './SideMenu'
+import { PageHeading, SiteFooter, SiteHeader } from './SiteHeader'
 import { TopBar } from './TopBar'
 
 /** Name of the section of the current URL, in the app language. */
@@ -32,9 +34,15 @@ function routeTitle(pathname: string, t: Messages): string | null {
   return null
 }
 
-/** Shell of every screen: header with its title, scrollable content, fixed tabs at the bottom. */
+/**
+ * Shell of every screen. On phones and tablets, an app: header with the title, content and
+ * fixed tabs at the bottom. On wide windows, a site: navigation across the top, the title as
+ * a page heading, wide content and a footer. The screens are the same; only the frame and
+ * their columns (`lg:` classes) change.
+ */
 export function AppLayout() {
   const { t } = useI18n()
+  const desktop = useIsDesktop()
   const [menuOpen, setMenuOpen] = useState(false)
   const location = useLocation()
 
@@ -42,20 +50,25 @@ export function AppLayout() {
   const matches = useMatches()
   const handle = matches.at(-1)?.handle as RouteHandle | undefined
 
-  // Workout in progress: the banner shows on every screen, except the Workout tab
-  // (there the list already shows the "Continuar" card, and the workout is the screen itself).
+  // Workout in progress: the banner shows on every screen, except the Workout tab (there the
+  // list already shows the "Continuar" card, and the workout is the screen itself) and the
+  // routine editor (its "Salvar" bar lives in the dock: two notices took half a small phone).
   const activeWorkout = useLiveQuery(() => getWorkoutInProgress(db), [])
-  const showBanner = Boolean(activeWorkout) && !location.pathname.startsWith('/treino')
+  const showBanner =
+    Boolean(activeWorkout) &&
+    !location.pathname.startsWith('/treino') &&
+    !location.pathname.startsWith('/rotinas/')
 
   // Direction of the screen change: going back slides in from the left; opening an inner
   // screen (one with a "Back" button) slides in from the right; switching tabs just rises.
   const navigationType = useNavigationType()
-  const enterAnimation =
-    navigationType === 'POP'
-      ? 'animate-screen-in-back'
-      : handle?.backTo
-        ? 'animate-screen-in-forward'
-        : 'animate-screen-in'
+  // On a wide window a page sliding sideways feels like a phone: it only rises.
+  let enterAnimation = 'animate-screen-in'
+  if (!desktop && navigationType === 'POP') {
+    enterAnimation = 'animate-screen-in-back'
+  } else if (!desktop && handle?.backTo) {
+    enterAnimation = 'animate-screen-in-forward'
+  }
 
   // When OPENING the app with a workout in progress, go straight to it (instead of the list, with one
   // more tap to "Continuar"). Only once: afterwards, "Voltar" to the list works normally.
@@ -96,15 +109,23 @@ export function AppLayout() {
 
   return (
     <RestTimerProvider>
-      <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
+      <div className="flex min-h-dvh flex-col">
         <HeaderProvider>
-          <TopBar backTo={handle?.backTo} onOpenMenu={() => setMenuOpen(true)} />
+          {desktop ? (
+            <>
+              <SiteHeader items={navItems} />
+              <PageHeading backTo={handle?.backTo} />
+            </>
+          ) : (
+            <TopBar backTo={handle?.backTo} onOpenMenu={() => setMenuOpen(true)} />
+          )}
           {/*
            * Extra space at the end = height of the BottomNav (4rem) + iPhone safe area + the
            * notices in the dock right now (rest, workout in progress...), so none of them
-           * covers the end of the page.
+           * covers the end of the page. On wide windows there are no tabs, and the footer leaves
+           * the room for the notices.
            */}
-          <main className="flex-1 pb-[calc(4rem+env(safe-area-inset-bottom)+var(--dock-height,0px))]">
+          <main className="mx-auto w-full max-w-xl flex-1 md:max-w-3xl lg:max-w-7xl lg:px-4 lg:pb-10 max-lg:pb-[calc(4rem+env(safe-area-inset-bottom)+var(--dock-height,0px))]">
             {/*
              * `key` changes on every screen: React recreates the block and the entry animation
              * runs again. That way, switching tabs or opening a detail gives a slight slide.
@@ -114,8 +135,14 @@ export function AppLayout() {
             </div>
           </main>
         </HeaderProvider>
-        <BottomNav items={navItems} label={t.app.mainNav} />
-        <SideMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
+        {desktop ? (
+          <SiteFooter />
+        ) : (
+          <>
+            <BottomNav items={navItems} label={t.app.mainNav} />
+            <SideMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
+          </>
+        )}
         {showBanner && activeWorkout && <ActiveWorkoutBanner info={activeWorkout} />}
       </div>
     </RestTimerProvider>

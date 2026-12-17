@@ -38,7 +38,7 @@ export function HeaderEdgeSlot() {
   return (
     <div
       ref={useContext(HeaderContext)?.setEdge}
-      className="absolute inset-x-0 -bottom-px"
+      className="absolute inset-x-0 -bottom-px empty:hidden lg:static lg:mt-4"
     />
   )
 }
@@ -56,21 +56,24 @@ const LONG_TITLE = 18
 
 /**
  * The screen's title, inside the top bar. It wraps instead of being cut ("CONFIGURAÇ…"
- * lost its meaning); the bar grows with it.
+ * lost its meaning); the bar grows with it. On wide windows it is the page's big heading.
  */
 export function ScreenHeader({ title, eyebrow, edge }: ScreenHeaderProps) {
   const slots = useContext(HeaderContext)
   const content = (
-    <div className="py-1">
+    <div className="py-1 lg:py-0">
       <h1
         className={cn(
           'font-display leading-tight font-bold break-words text-balance uppercase',
           title.length > LONG_TITLE ? 'text-xl' : 'text-2xl',
+          'lg:text-5xl',
         )}
       >
         {title}
       </h1>
-      {eyebrow && <p className="truncate text-xs text-muted">{eyebrow}</p>}
+      {eyebrow && (
+        <p className="truncate text-xs text-muted lg:mt-1 lg:text-base">{eyebrow}</p>
+      )}
     </div>
   )
   if (!slots) {

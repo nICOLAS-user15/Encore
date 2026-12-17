@@ -3,7 +3,7 @@
 [![CI](https://github.com/nICOLAS-user15/Encore/actions/workflows/ci.yml/badge.svg)](https://github.com/nICOLAS-user15/Encore/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A strength-training log built for **the phone, mid-set and with no signal**.
+A strength-training log built for **the phone, mid-set and with no signal**, and for the computer when you want to plan and follow your progress.
 
 Encore is a PWA: it installs on the home screen (Android and iOS), opens full screen and works 100% offline. There is no server and no account: all data stays on the device.
 

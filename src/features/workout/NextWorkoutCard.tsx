@@ -1,0 +1,110 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from '../../db/db'
+import { traitsOf } from '../../db/exerciseTraits'
+import type { ID, Timestamp } from '../../db/types'
+import { useI18n } from '../../i18n/context'
+import { Button } from '../../ui/Button'
+import { Card } from '../../ui/Card'
+import { toSessions } from '../exercises/exerciseHistory'
+import { useExerciseMap } from '../exercises/useExerciseMap'
+import type { RoutineWithExercises } from '../routines/routineQueries'
+import { listWorkoutSets } from './workoutQueries'
+
+type NextWorkoutCardProps = {
+  entry: RoutineWithExercises
+  /** Why this one: "treino de hoje", "próximo da sequência"... */
+  label: string
+  /** The last finished workout of this routine; `null` = never done. */
+  last: { id: ID; startedAt: Timestamp } | null
+  onStart: () => void
+}
+
+/**
+ * The workout to do now: its exercises, with the target and the best set of the last time,
+ * so the user knows what is coming (and what to load) before starting.
+ */
+export function NextWorkoutCard({ entry, label, last, onStart }: NextWorkoutCardProps) {
+  const { t, format, exerciseName } = useI18n()
+  const { routine, items } = entry
+  const exerciseMap = useExerciseMap()
+  const lastSets = useLiveQuery(
+    () => (last ? listWorkoutSets(db, last.id) : []),
+    [last?.id],
+  )
+
+  /** Best set of an exercise in that workout, as text ("95 kg × 8"), if it was done. */
+  function lastTimeOf(exerciseId: ID): string | null {
+    if (!last || !lastSets) {
+      return null
+    }
+    const traits = traitsOf(exerciseMap?.get(exerciseId))
+    const [session] = toSessions(
+      lastSets.filter((set) => set.exerciseId === exerciseId),
+      new Map([[last.id, last]]),
+      traits,
+    )
+    return session
+      ? format.set(session.topSet.weightKg, session.topSet.reps, traits)
+      : null
+  }
+
+  return (
+    <Card className="p-0!">
+      <section aria-label={routine.name}>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-4 p-4 lg:p-6">
+          <div className="min-w-40 flex-1">
+            <p className="text-sm font-medium text-muted first-letter:uppercase">
+              {label}
+            </p>
+            <h2 className="font-display text-4xl leading-tight font-bold break-words uppercase">
+              {routine.name}
+            </h2>
+            <p className="text-sm text-muted">
+              {t.workout.exerciseCount(items.length)}
+              {last && ` · ${t.workout.lastDone(format.workoutDate(last.startedAt))}`}
+            </p>
+          </div>
+          <Button
+            variant="primary"
+            aria-label={t.workout.startRoutine(routine.name)}
+            onClick={onStart}
+            className="w-full sm:w-auto sm:min-w-40"
+          >
+            {t.routines.start}
+          </Button>
+        </div>
+        {items.length > 0 && exerciseMap && (
+          <ol className="border-t border-line px-4 py-2 md:columns-2 md:gap-8 lg:px-6 lg:py-4">
+            {items.map((item) => {
+              const exercise = exerciseMap.get(item.exerciseId)
+              const lastTime = lastTimeOf(item.exerciseId)
+              return (
+                <li
+                  key={item.id}
+                  className="flex break-inside-avoid items-baseline justify-between gap-4 py-2"
+                >
+                  <span className="min-w-0">
+                    <span className="block font-medium">{exerciseName(exercise)}</span>
+                    {lastTime && (
+                      <span className="block text-sm text-muted tabular-nums">
+                        {t.workout.previousSet(lastTime)}
+                      </span>
+                    )}
+                  </span>
+                  <span className="shrink-0 font-display font-semibold whitespace-nowrap text-muted tabular-nums">
+                    {format.target(
+                      item.targetSets,
+                      item.targetRepsMin,
+                      item.targetRepsMax,
+                      traitsOf(exercise),
+                    )}
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+        )}
+      </section>
+    </Card>
+  )
+}

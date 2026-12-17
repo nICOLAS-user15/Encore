@@ -25,7 +25,7 @@ export function ActiveWorkoutBanner({ info }: { info: ActiveWorkoutInfo }) {
       <Link
         to={`/treino/${workout.id}`}
         aria-label={t.workout.backToWorkout(name)}
-        className="flex items-center justify-between gap-3 rounded-md border border-line-strong bg-surface-high px-3 py-2 shadow-raised active:bg-background"
+        className="flex items-center justify-between gap-3 rounded-md border border-line-strong bg-surface-high px-3 py-2 shadow-raised hover:bg-background active:bg-background"
       >
         <span className="min-w-0">
           <span className="flex items-center gap-2 text-xs font-medium text-muted">

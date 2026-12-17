@@ -80,7 +80,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             {toast.action && (
               <button
                 type="button"
-                className="min-h-12 shrink-0 px-3 font-display text-lg font-semibold active:text-muted"
+                className="min-h-12 shrink-0 px-3 font-display text-lg font-semibold hover:text-muted active:text-muted"
                 onClick={() => {
                   toast.action?.run()
                   setToast(null)

@@ -169,127 +169,134 @@ export function WorkoutDetailScreen() {
         title={routineName ?? t.workout.freeWorkout}
         eyebrow={`${format.workoutDate(workout.startedAt)} · ${format.time(workout.startedAt)}`}
       />
-      <div className="flex flex-col gap-4 px-4 py-4">
-        {justFinished && (
-          <FinishedBanner summary={summary} records={recordIds?.size ?? 0} />
-        )}
-        <Card>
-          <SummaryStats summary={summary} />
-        </Card>
-        {/* Right after finishing, the summary above already leads with the records. */}
-        {!justFinished && recordIds && recordIds.size > 0 && (
-          <p className="flex items-center gap-2 font-display text-lg font-semibold">
-            <RecordBadge />
-            {t.records.inWorkout(recordIds.size)}
-          </p>
-        )}
-        <ComparisonCard summary={summary} />
+      <div className="flex flex-col gap-4 px-4 py-4 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8 lg:py-6">
+        {/* The workout's numbers: first on a phone, the right column on a wide window. */}
+        <div className="flex flex-col gap-4 lg:col-start-2 lg:row-start-1">
+          {justFinished && (
+            <FinishedBanner summary={summary} records={recordIds?.size ?? 0} />
+          )}
+          <Card>
+            <SummaryStats summary={summary} />
+          </Card>
+          {/* Right after finishing, the summary above already leads with the records. */}
+          {!justFinished && recordIds && recordIds.size > 0 && (
+            <p className="flex items-center gap-2 font-display text-lg font-semibold">
+              <RecordBadge />
+              {t.records.inWorkout(recordIds.size)}
+            </p>
+          )}
+          <ComparisonCard summary={summary} />
+        </div>
 
-        <p className="text-sm text-muted">{t.history.editHint}</p>
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-muted">{t.history.editHint}</p>
 
-        {groups.map((group) => {
-          const name = nameOf(group.exerciseId)
-          const traits = traitsFor(group.exerciseId)
-          const numbers = numberSets(group.sets)
-          const note = exerciseNoteOf(workout, group.exerciseId)
-          return (
-            <Card key={group.exerciseId} className="flex flex-col gap-2">
-              <h2 className="font-display text-2xl leading-tight font-bold uppercase">
-                {name}
-              </h2>
-              {note && (
-                <button
-                  type="button"
-                  onClick={() => setNoteExerciseId(group.exerciseId)}
-                  aria-label={t.workout.note.editLabel(name, note)}
-                  className="min-h-12 border-l-2 border-line-strong pl-3 text-left text-sm break-words whitespace-pre-line text-text active:bg-surface-high"
-                >
-                  {note}
-                </button>
-              )}
-              <ol className="flex flex-col">
-                {group.sets.map((set, index) => {
-                  const label = numbers[index] ?? t.workout.warmupShort
-                  const isRecord = recordIds?.has(set.id) ?? false
-                  const rir = set.rir == null ? null : t.workout.rir.value(set.rir)
-                  return (
-                    <li key={set.id} className="border-b border-line last:border-b-0">
-                      <button
-                        type="button"
-                        onClick={() => setEditingSetId(set.id)}
-                        aria-label={t.workout.editSet(
-                          label,
-                          `${name}, ${format.set(set.weightKg, set.reps, traits)}${rir ? `, ${rir}` : ''}${isRecord ? `, ${t.records.personalRecord}` : ''}`,
-                        )}
-                        className="flex min-h-12 w-full items-center gap-3 text-left active:bg-surface-high"
-                      >
-                        <span
-                          className={cn(
-                            'shrink-0 font-display font-semibold text-muted tabular-nums',
-                            // "Aquec." needs more room than a set number (it used to
-                            // run over the load: "Aque50 kg").
-                            set.type === 'warmup' ? 'w-12 text-sm' : 'w-6 text-lg',
-                          )}
-                        >
-                          {label}
-                        </span>
-                        <span className="font-display text-xl font-bold tabular-nums">
-                          {format.set(set.weightKg, set.reps, traits)}
-                          {rir && (
-                            <span className="text-base font-semibold text-muted">
-                              {' '}
-                              · {rir}
+          <div className="grid gap-4 md:grid-cols-2 md:items-start">
+            {groups.map((group) => {
+              const name = nameOf(group.exerciseId)
+              const traits = traitsFor(group.exerciseId)
+              const numbers = numberSets(group.sets)
+              const note = exerciseNoteOf(workout, group.exerciseId)
+              return (
+                <Card key={group.exerciseId} className="flex flex-col gap-2">
+                  <h2 className="font-display text-2xl leading-tight font-bold uppercase">
+                    {name}
+                  </h2>
+                  {note && (
+                    <button
+                      type="button"
+                      onClick={() => setNoteExerciseId(group.exerciseId)}
+                      aria-label={t.workout.note.editLabel(name, note)}
+                      className="min-h-12 border-l-2 border-line-strong pl-3 text-left text-sm break-words whitespace-pre-line text-text hover:bg-surface-high active:bg-surface-high"
+                    >
+                      {note}
+                    </button>
+                  )}
+                  <ol className="flex flex-col">
+                    {group.sets.map((set, index) => {
+                      const label = numbers[index] ?? t.workout.warmupShort
+                      const isRecord = recordIds?.has(set.id) ?? false
+                      const rir = set.rir == null ? null : t.workout.rir.value(set.rir)
+                      return (
+                        <li key={set.id} className="border-b border-line last:border-b-0">
+                          <button
+                            type="button"
+                            onClick={() => setEditingSetId(set.id)}
+                            aria-label={t.workout.editSet(
+                              label,
+                              `${name}, ${format.set(set.weightKg, set.reps, traits)}${rir ? `, ${rir}` : ''}${isRecord ? `, ${t.records.personalRecord}` : ''}`,
+                            )}
+                            className="flex min-h-12 w-full items-center gap-3 text-left hover:bg-surface-high active:bg-surface-high"
+                          >
+                            <span
+                              className={cn(
+                                'shrink-0 font-display font-semibold text-muted tabular-nums',
+                                // "Aquec." needs more room than a set number (it used to
+                                // run over the load: "Aque50 kg").
+                                set.type === 'warmup' ? 'w-12 text-sm' : 'w-6 text-lg',
+                              )}
+                            >
+                              {label}
                             </span>
-                          )}
-                        </span>
-                        {(isRecord || set.type === 'encore') && (
-                          <span className="ml-auto flex items-center gap-1.5">
-                            {isRecord && <RecordBadge />}
-                            {set.type === 'encore' && (
-                              <span className="rounded-sm border border-line px-1.5 text-xs font-bold text-muted">
-                                {t.workout.encore}
+                            <span className="font-display text-xl font-bold tabular-nums">
+                              {format.set(set.weightKg, set.reps, traits)}
+                              {rir && (
+                                <span className="text-base font-semibold text-muted">
+                                  {' '}
+                                  · {rir}
+                                </span>
+                              )}
+                            </span>
+                            {(isRecord || set.type === 'encore') && (
+                              <span className="ml-auto flex items-center gap-1.5">
+                                {isRecord && <RecordBadge />}
+                                {set.type === 'encore' && (
+                                  <span className="rounded-sm border border-line px-1.5 text-xs font-bold text-muted">
+                                    {t.workout.encore}
+                                  </span>
+                                )}
                               </span>
                             )}
-                          </span>
-                        )}
-                      </button>
-                    </li>
-                  )
-                })}
-              </ol>
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  aria-label={t.history.addSetTo(name)}
-                  onClick={() =>
-                    void once(() =>
-                      run(() =>
-                        addSetToFinishedWorkout(db, workout.id, group.exerciseId),
-                      ),
-                    )
-                  }
-                >
-                  {t.workout.addSet}
-                </Button>
-                <Button
-                  aria-label={t.workout.forExercise(
-                    note ? t.workout.note.edit : t.workout.note.add,
-                    name,
-                  )}
-                  onClick={() => setNoteExerciseId(group.exerciseId)}
-                >
-                  {note ? t.workout.note.edit : t.workout.note.add}
-                </Button>
-              </div>
-            </Card>
-          )
-        })}
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ol>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      aria-label={t.history.addSetTo(name)}
+                      onClick={() =>
+                        void once(() =>
+                          run(() =>
+                            addSetToFinishedWorkout(db, workout.id, group.exerciseId),
+                          ),
+                        )
+                      }
+                    >
+                      {t.workout.addSet}
+                    </Button>
+                    <Button
+                      aria-label={t.workout.forExercise(
+                        note ? t.workout.note.edit : t.workout.note.add,
+                        name,
+                      )}
+                      onClick={() => setNoteExerciseId(group.exerciseId)}
+                    >
+                      {note ? t.workout.note.edit : t.workout.note.add}
+                    </Button>
+                  </div>
+                </Card>
+              )
+            })}
+          </div>
 
-        <Button variant="ghost" fullWidth onClick={() => setDurationOpen(true)}>
-          {t.history.fixDuration}
-        </Button>
-        <Button variant="ghost" fullWidth onClick={() => setConfirmOpen(true)}>
-          {t.history.deleteWorkout}
-        </Button>
+          <Button variant="ghost" fullWidth onClick={() => setDurationOpen(true)}>
+            {t.history.fixDuration}
+          </Button>
+          <Button variant="ghost" fullWidth onClick={() => setConfirmOpen(true)}>
+            {t.history.deleteWorkout}
+          </Button>
+        </div>
       </div>
 
       <SetEditor

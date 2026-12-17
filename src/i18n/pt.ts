@@ -61,6 +61,8 @@ export const pt = {
     openMenu: 'Abrir menu',
     menu: 'Menu',
     settings: 'Configurações',
+    /** Footer of the site layout (wide windows). */
+    footer: 'Seus treinos ficam só neste aparelho.',
   },
   nav: {
     workout: 'Treino',
@@ -87,6 +89,12 @@ export const pt = {
   workout: {
     title: 'Treino',
     chooseWorkout: 'Escolha o treino',
+    /** Under the workout to do now (or the one in progress). */
+    otherWorkouts: 'Outros treinos',
+    /** Accessible name of "Iniciar" in the next workout's card. */
+    startRoutine: (name: string) => `Iniciar ${name}`,
+    /** `date` = "seg., 16 de nov.". */
+    lastDone: (date: string) => `última vez ${date}`,
     exerciseCount: (n: number) => plural(n, 'exercício', 'exercícios'),
     nextInSequence: 'próximo da sequência',
     /** With a week plan: the routine planned for today. */
@@ -313,12 +321,12 @@ export const pt = {
     deleteConfirm: 'Excluir',
     /** Title of the selector in the routine editor. */
     ofRoutine: 'Divisão',
-    ofRoutineHint: 'Toque em outra divisão para mover esta rotina para lá.',
+    ofRoutineHint: 'Escolha outra divisão para mover esta rotina para lá.',
     /** Week plan of the split: a routine per weekday (the card on the Routines tab). */
     schedule: {
       title: 'Agenda da semana',
-      hint: 'Toque num dia para trocar a rotina.',
-      none: 'Toque num dia para escolher a rotina. Sem agenda, a aba Treino segue a sequência.',
+      hint: 'Escolha um dia para trocar a rotina.',
+      none: 'Escolha um dia e a rotina dele. Sem agenda, a aba Treino segue a sequência.',
       rest: 'Descanso',
       today: 'hoje',
       /** Accessible name of a day row: "Segunda: Upper A". */
@@ -344,7 +352,7 @@ export const pt = {
     newRoutine: '+ Nova rotina',
     newTitle: 'Nova rotina',
     namePlaceholder: 'Ex.: Push, Upper A, Peito e tríceps',
-    exercisesHint: 'Toque em um exercício para ajustar séries, repetições e descanso.',
+    exercisesHint: 'Abra um exercício para ajustar séries, repetições e descanso.',
     unsaved: 'Alterações não salvas',
     noChanges: 'Nenhuma alteração',
     needName: 'Dê um nome à rotina para salvar',
@@ -533,7 +541,7 @@ export const pt = {
     setCount: (n: number, text: string) =>
       `${text} ${n > 0 && n < 2 ? 'série' : 'séries'}`,
     halfSets: 'Cada série conta meia para os músculos que só ajudam no exercício.',
-    editHint: 'Toque numa série para corrigir a carga ou as repetições.',
+    editHint: 'Abra uma série para corrigir a carga ou as repetições.',
     /** Correcting how long a finished workout lasted. */
     fixDuration: 'Corrigir duração',
     durationTitle: 'Duração do treino',

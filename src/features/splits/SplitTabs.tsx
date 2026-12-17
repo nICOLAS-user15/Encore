@@ -24,7 +24,7 @@ export function SplitTabs({ splits, activeId, onSelect, onAdd }: SplitTabsProps)
     <div
       role="group"
       aria-label={t.splits.tabsLabel}
-      className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
+      className="-mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0"
     >
       {splits.map((split) => (
         <button
@@ -36,7 +36,7 @@ export function SplitTabs({ splits, activeId, onSelect, onAdd }: SplitTabsProps)
             chipClasses,
             split.id === activeId
               ? 'border-text bg-text text-background'
-              : 'border-line-strong text-muted',
+              : 'border-line-strong text-muted hover:text-text active:text-text',
           )}
         >
           {split.name}
@@ -47,7 +47,10 @@ export function SplitTabs({ splits, activeId, onSelect, onAdd }: SplitTabsProps)
           type="button"
           onClick={onAdd}
           // Dashed: looks like "an empty slot to fill", not a split.
-          className={cn(chipClasses, 'border-dashed border-line-strong text-muted')}
+          className={cn(
+            chipClasses,
+            'border-dashed border-line-strong text-muted hover:text-text active:text-text',
+          )}
         >
           {t.splits.newSplit}
         </button>

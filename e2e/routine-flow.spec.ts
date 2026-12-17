@@ -26,7 +26,7 @@ test('build a routine, train from it and get last time pre-filled', async ({ pag
 
   // Train from it: the routine's three sets are there; log the first one.
   await page.getByRole('link', { name: 'Treino', exact: true }).click()
-  await page.getByRole('button', { name: /^Push/ }).click()
+  await page.getByRole('button', { name: 'Iniciar Push' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Push' })).toBeVisible()
   await page.getByRole('button', { name: /^Editar série 1/ }).click()
   const editor = page.getByRole('dialog', { name: /Série 1/ })
@@ -39,7 +39,7 @@ test('build a routine, train from it and get last time pre-filled', async ({ pag
 
   // The next workout of the same routine starts from those numbers.
   await page.getByRole('button', { name: 'Pronto' }).click()
-  await page.getByRole('button', { name: /^Push/ }).click()
+  await page.getByRole('button', { name: 'Iniciar Push' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Push' })).toBeVisible()
   await expect(page.getByText(/Última vez: 60 kg × 8/)).toBeVisible()
   await expect(

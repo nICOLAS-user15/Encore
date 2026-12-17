@@ -308,89 +308,97 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
         edge={<WorkoutProgress done={workingDone} total={workingCount} />}
       />
 
-      <div className="flex flex-col gap-4 px-4 pt-4 pb-6">
-        <WorkoutTimer
-          workout={workout}
-          // Only one red button per screen: before the 1st set, it is "Iniciar";
-          // after that, the red moves to "Finalizar treino".
-          // An empty workout has nothing to time yet: "+ Adicionar exercício" gets the red.
-          emphasizeStart={completedCount === 0 && groups.length > 0}
-          emphasizeFinish={completedCount > 0}
-          onFinish={() => setConfirmation({ kind: 'finish' })}
-          onRest={() => {
-            prepareRestSound()
-            // Manual "Descansar": the rest of the exercise the user is on
-            // (the next set's); with no next set, the default.
-            const current = sets.find((set) => set.id === nextSetId)
-            rest.start(
-              current ? restSecondsFor(current.exerciseId) : settings.restSeconds,
-            )
-          }}
-        />
-
-        {routine?.notes && (
-          <p className="border-l-2 border-text pl-3 text-sm font-semibold">
-            {note(routine.notes)}
-          </p>
-        )}
-
-        {groups.length === 0 && (
-          <EmptyState
-            icon={<BarbellIcon />}
-            title={t.workout.emptyTitle}
-            description={t.workout.emptyDescription}
+      {/* Wide window: the exercises on the left; the clock and the routine's notes stay in
+          view in a column on the right. */}
+      <div className="flex flex-col gap-4 px-4 pt-4 pb-6 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8 lg:pt-6">
+        <div className="flex flex-col gap-4 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1">
+          <WorkoutTimer
+            workout={workout}
+            // Only one red button per screen: before the 1st set, it is "Iniciar";
+            // after that, the red moves to "Finalizar treino".
+            // An empty workout has nothing to time yet: "+ Adicionar exercício" gets the red.
+            emphasizeStart={completedCount === 0 && groups.length > 0}
+            emphasizeFinish={completedCount > 0}
+            onFinish={() => setConfirmation({ kind: 'finish' })}
+            onRest={() => {
+              prepareRestSound()
+              // Manual "Descansar": the rest of the exercise the user is on
+              // (the next set's); with no next set, the default.
+              const current = sets.find((set) => set.id === nextSetId)
+              rest.start(
+                current ? restSecondsFor(current.exerciseId) : settings.restSeconds,
+              )
+            }}
           />
-        )}
 
-        {groups.map((group) => (
-          <ExerciseBlock
-            key={group.exerciseId}
-            workoutId={workout.id}
-            workoutStartedAt={workout.startedAt}
-            routineId={workout.routineId}
-            exerciseId={group.exerciseId}
-            name={nameOf(group.exerciseId)}
-            traits={traitsFor(group.exerciseId)}
-            sets={group.sets}
-            target={rangeTargetFor(group.exerciseId)}
-            note={exerciseNoteOf(workout, group.exerciseId)}
-            nextSetId={nextSetId}
-            progressionStepKg={progressionStepOf(group.exerciseId)}
-            onEditSet={(set) => setEditingSetId(set.id)}
-            onToggleSet={(set) => void handleToggle(set)}
-            onSwap={() => setSwappingId(group.exerciseId)}
-            onRemove={() =>
-              setConfirmation({ kind: 'remove', exerciseId: group.exerciseId })
-            }
-          />
-        ))}
-
-        <Button
-          variant={groups.length === 0 ? 'primary' : 'secondary'}
-          fullWidth
-          onClick={() => setPickerOpen(true)}
-        >
-          {t.workout.addExercise}
-        </Button>
-
-        <div className="mt-4 flex flex-col gap-3 border-t border-line pt-6">
-          {/* With the timer started, "Finalizar treino" lives in the timer card. */}
-          {workout.timerStartedAt === null && (
-            <Button
-              variant={completedCount > 0 ? 'primary' : 'secondary'}
-              fullWidth
-              onClick={() => setConfirmation({ kind: 'finish' })}
-            >
-              {t.workout.finish}
-            </Button>
+          {routine?.notes && (
+            <p className="border-l-2 border-text pl-3 text-sm font-semibold">
+              {note(routine.notes)}
+            </p>
           )}
+        </div>
+
+        <div className="flex flex-col gap-4">
+          {groups.length === 0 && (
+            <EmptyState
+              icon={<BarbellIcon />}
+              title={t.workout.emptyTitle}
+              description={t.workout.emptyDescription}
+            />
+          )}
+
+          <div className="grid gap-4 empty:hidden md:grid-cols-2 md:items-start lg:grid-cols-1 xl:grid-cols-2">
+            {groups.map((group) => (
+              <ExerciseBlock
+                key={group.exerciseId}
+                workoutId={workout.id}
+                workoutStartedAt={workout.startedAt}
+                routineId={workout.routineId}
+                exerciseId={group.exerciseId}
+                name={nameOf(group.exerciseId)}
+                traits={traitsFor(group.exerciseId)}
+                sets={group.sets}
+                target={rangeTargetFor(group.exerciseId)}
+                note={exerciseNoteOf(workout, group.exerciseId)}
+                nextSetId={nextSetId}
+                progressionStepKg={progressionStepOf(group.exerciseId)}
+                onEditSet={(set) => setEditingSetId(set.id)}
+                onToggleSet={(set) => void handleToggle(set)}
+                onSwap={() => setSwappingId(group.exerciseId)}
+                onRemove={() =>
+                  setConfirmation({ kind: 'remove', exerciseId: group.exerciseId })
+                }
+              />
+            ))}
+          </div>
+
           <Button
-            variant="ghost"
+            variant={groups.length === 0 ? 'primary' : 'secondary'}
             fullWidth
-            onClick={() => setConfirmation({ kind: 'discard' })}
+            onClick={() => setPickerOpen(true)}
           >
-            {t.workout.discard}
+            {t.workout.addExercise}
           </Button>
+
+          <div className="mt-4 flex flex-col gap-3 border-t border-line pt-6">
+            {/* With the timer started, "Finalizar treino" lives in the timer card. */}
+            {workout.timerStartedAt === null && (
+              <Button
+                variant={completedCount > 0 ? 'primary' : 'secondary'}
+                fullWidth
+                onClick={() => setConfirmation({ kind: 'finish' })}
+              >
+                {t.workout.finish}
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              fullWidth
+              onClick={() => setConfirmation({ kind: 'discard' })}
+            >
+              {t.workout.discard}
+            </Button>
+          </div>
         </div>
       </div>
 

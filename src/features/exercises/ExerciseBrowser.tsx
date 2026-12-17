@@ -56,31 +56,35 @@ export function ExerciseBrowser({
     !exercises.some((exercise) => isKnownAs(exercise, typedName))
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* Type selector: three joined parts, the selected one in inverted colors. */}
-      <div
-        role="group"
-        aria-label={t.exercises.kindLabel}
-        className="grid grid-cols-3 rounded-sm border border-line-strong"
-      >
-        <KindButton active={kind === null} onClick={() => setKind(null)}>
-          {t.exercises.kinds.all}
-        </KindButton>
-        {EXERCISE_KINDS.map((item) => (
-          <KindButton key={item} active={kind === item} onClick={() => setKind(item)}>
-            {t.exercises.kinds[item]}
+    // @container: the same browser fills a whole page or a dialog; its columns follow the
+    // space it really has, not the window.
+    <div className="@container flex flex-col gap-4">
+      <div className="flex flex-col gap-4 @3xl:flex-row-reverse @3xl:*:flex-1">
+        {/* Type selector: three joined parts, the selected one in inverted colors. */}
+        <div
+          role="group"
+          aria-label={t.exercises.kindLabel}
+          className="grid grid-cols-3 rounded-sm border border-line-strong"
+        >
+          <KindButton active={kind === null} onClick={() => setKind(null)}>
+            {t.exercises.kinds.all}
           </KindButton>
-        ))}
-      </div>
+          {EXERCISE_KINDS.map((item) => (
+            <KindButton key={item} active={kind === item} onClick={() => setKind(item)}>
+              {t.exercises.kinds[item]}
+            </KindButton>
+          ))}
+        </div>
 
-      <input
-        type="search"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder={t.exercises.search}
-        aria-label={t.exercises.search}
-        className="min-h-12 w-full rounded-sm border border-line-strong bg-background px-3 text-text placeholder:text-muted focus:border-text"
-      />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={t.exercises.search}
+          aria-label={t.exercises.search}
+          className="min-h-12 w-full rounded-sm border border-line-strong bg-background px-3 text-text placeholder:text-muted focus:border-text"
+        />
+      </div>
 
       {canCreate && (
         <Button fullWidth onClick={() => onCreate(typedName)}>
@@ -89,7 +93,7 @@ export function ExerciseBrowser({
       )}
 
       {/* Filters: scroll sideways on mobile. */}
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 @3xl:mx-0 @3xl:flex-wrap @3xl:px-0">
         <FilterChip active={group === null} onClick={() => setGroup(null)}>
           {t.exercises.all}
         </FilterChip>
@@ -131,7 +135,9 @@ function KindButton({ active, onClick, children }: FilterChipProps) {
       onClick={onClick}
       className={cn(
         'min-h-12 px-2 font-display text-base font-semibold',
-        active ? 'bg-text text-background' : 'text-muted active:text-text',
+        active
+          ? 'bg-text text-background'
+          : 'text-muted hover:text-text active:text-text',
       )}
     >
       {children}
@@ -190,7 +196,7 @@ function GroupedList({ items, onSelect }: GroupedListProps) {
                 {ofGroup.length}
               </span>
             </h2>
-            <ul>
+            <ul className="gap-x-10 @2xl:grid @2xl:grid-cols-2 @5xl:grid-cols-3">
               {ofGroup.map(({ exercise, nickname }) => (
                 <li key={exercise.id} className="border-b border-line">
                   <ExerciseRow
@@ -234,7 +240,7 @@ function ExerciseRow({ exercise, nickname, onSelect }: ExerciseRowProps) {
       <button
         type="button"
         onClick={() => onSelect(exercise)}
-        className={cn(classes, 'active:bg-background')}
+        className={cn(classes, 'hover:bg-background active:bg-background')}
       >
         {content}
       </button>
@@ -244,7 +250,7 @@ function ExerciseRow({ exercise, nickname, onSelect }: ExerciseRowProps) {
   return (
     <Link
       to={`/exercicios/${exercise.id}`}
-      className={cn(classes, 'active:bg-background')}
+      className={cn(classes, 'hover:bg-background active:bg-background')}
     >
       {content}
     </Link>

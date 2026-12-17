@@ -86,7 +86,7 @@ export function SideMenu({ open, onClose }: SideMenuProps) {
               type="button"
               onClick={onClose}
               aria-label={t.common.close}
-              className="flex size-12 items-center justify-center active:text-muted [&>svg]:size-6"
+              className="flex size-12 items-center justify-center hover:text-muted active:text-muted [&>svg]:size-6"
             >
               <CloseIcon />
             </button>

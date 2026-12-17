@@ -391,6 +391,11 @@
     );
   }
 
+  /* Tailwind leaves buttons with the arrow cursor; with a mouse, the hand says "click". */
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
   html,
   body {
     /* No pull-to-refresh and no "rubber band" that drags the whole screen. */
@@ -452,6 +457,14 @@
   [contenteditable='true'] {
     -webkit-user-select: text;
     user-select: text;
+  }
+
+  /* With a mouse, text is selected on purpose: a page that refuses it feels broken. */
+  @media (hover: hover) and (pointer: fine) {
+    body {
+      -webkit-user-select: auto;
+      user-select: auto;
+    }
   }
 
   /* 16px minimum: below that, iOS zooms in when focusing the field. */

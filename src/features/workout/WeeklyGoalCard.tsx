@@ -12,7 +12,10 @@ export function WeeklyGoalCard({ progress }: { progress: WeeklyGoalProgress }) {
   const { done, goal, streakWeeks } = progress
 
   return (
-    <section aria-label={t.workout.weeklyGoal.label} className="flex flex-col gap-2">
+    <section
+      aria-label={t.workout.weeklyGoal.label}
+      className="flex flex-col gap-2 lg:rounded-md lg:bg-surface lg:p-6 lg:shadow-card"
+    >
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-xs font-medium text-muted">
           {t.workout.weeklyGoal.thisWeek}

@@ -75,7 +75,7 @@ export function RestNext() {
       type="button"
       onClick={goToSet}
       aria-label={`${t.workout.rest.next}: ${parts.join(' · ')}`}
-      className="flex min-h-12 w-full items-center justify-between gap-2 py-1.5 pr-3 pl-3 text-left text-sm active:text-muted [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-muted"
+      className="flex min-h-12 w-full items-center justify-between gap-2 py-1.5 pr-3 pl-3 text-left text-sm hover:text-muted active:text-muted [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-muted"
     >
       {/* The exercise on one line, what to load on the other: no number breaks in half. */}
       <span className="min-w-0">

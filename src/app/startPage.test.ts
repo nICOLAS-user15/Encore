@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { goToStartPage, shouldGoToStartPage } from './startPage'
 
 afterEach(() => {
+  vi.unstubAllGlobals()
   vi.restoreAllMocks()
   window.history.replaceState(null, '', '/')
 })
@@ -28,6 +29,16 @@ describe('start page', () => {
     goToStartPage()
 
     expect(window.location.pathname).toBe('/treino')
+  })
+
+  it('on a wide window, every address opens what it says', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    window.history.replaceState(null, '', '/historico')
+    fakeNavigation('navigate')
+
+    goToStartPage()
+
+    expect(window.location.pathname).toBe('/historico')
   })
 
   it('when reloading, stays where it was', () => {

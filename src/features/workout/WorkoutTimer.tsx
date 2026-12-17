@@ -27,7 +27,7 @@ function timerState(workout: Workout): TimerState {
 }
 
 const iconButtonClasses =
-  'flex size-12 shrink-0 items-center justify-center rounded-sm border border-line-strong text-text transition duration-100 active:scale-[0.97] active:border-text [&>svg]:size-6'
+  'flex size-12 shrink-0 items-center justify-center rounded-sm border border-line-strong text-text transition duration-100 active:scale-[0.97] hover:border-text active:border-text [&>svg]:size-6'
 
 type WorkoutTimerProps = {
   workout: Workout

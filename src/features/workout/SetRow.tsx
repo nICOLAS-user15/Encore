@@ -76,7 +76,7 @@ export function SetRow({
         )}
         className={cn(
           // transition-colors: the "next" highlight moves from one set to the other smoothly.
-          'flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-sm border px-2.5 py-1 text-left transition-colors duration-200 active:border-text',
+          'flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-sm border px-2.5 py-1 text-left transition-colors duration-200 hover:border-text active:border-text',
           // The next set is THE thing to look at mid-set: a lighter surface, catching light.
           isNext
             ? 'border-text bg-surface-high shadow-edge'

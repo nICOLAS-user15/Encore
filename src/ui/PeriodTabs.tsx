@@ -14,7 +14,7 @@ export function PeriodTabs({ value, onChange }: PeriodTabsProps) {
     <div
       role="group"
       aria-label={t.common.period.label}
-      className="grid grid-cols-3 gap-1"
+      className="grid grid-cols-3 gap-1 lg:max-w-sm"
     >
       {PERIODS.map((period) => (
         <ChoiceButton

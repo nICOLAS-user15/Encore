@@ -68,33 +68,37 @@ export function HistoryScreen() {
     )
   } else if (starts && summaries) {
     content = (
-      <div className="flex flex-col gap-4">
-        <NavRow to="/historico/resumo" className="bg-surface shadow-card">
-          {t.history.review.open}
-        </NavRow>
-        <TrainingCalendar
-          workouts={monthWorkouts ?? []}
-          now={now}
-          offset={calendarOffset}
-          plan={plan}
-          onOffsetChange={setCalendarOffset}
-        />
-        {exerciseMap && weekSummaries && (
-          <WeeklyVolumeCard week={summarizeWeek(weekSummaries, exerciseMap, now)}>
-            <NavRow to="/historico/volume">{t.history.trend.open}</NavRow>
-          </WeeklyVolumeCard>
-        )}
-        <WorkoutList summaries={summaries} starts={starts} />
-        {summaries.length < starts.length && (
-          <>
-            <p className="text-center text-sm text-muted tabular-nums">
-              {t.history.showing(summaries.length, starts.length)}
-            </p>
-            <Button fullWidth onClick={() => setLimit(limit + HISTORY_PAGE_SIZE)}>
-              {t.history.loadMore}
-            </Button>
-          </>
-        )}
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[24rem_minmax(0,1fr)] lg:items-start lg:gap-10">
+        <div className="flex flex-col gap-4">
+          <NavRow to="/historico/resumo" className="bg-surface shadow-card">
+            {t.history.review.open}
+          </NavRow>
+          <TrainingCalendar
+            workouts={monthWorkouts ?? []}
+            now={now}
+            offset={calendarOffset}
+            plan={plan}
+            onOffsetChange={setCalendarOffset}
+          />
+          {exerciseMap && weekSummaries && (
+            <WeeklyVolumeCard week={summarizeWeek(weekSummaries, exerciseMap, now)}>
+              <NavRow to="/historico/volume">{t.history.trend.open}</NavRow>
+            </WeeklyVolumeCard>
+          )}
+        </div>
+        <div className="flex flex-col gap-4">
+          <WorkoutList summaries={summaries} starts={starts} />
+          {summaries.length < starts.length && (
+            <>
+              <p className="text-center text-sm text-muted tabular-nums">
+                {t.history.showing(summaries.length, starts.length)}
+              </p>
+              <Button fullWidth onClick={() => setLimit(limit + HISTORY_PAGE_SIZE)}>
+                {t.history.loadMore}
+              </Button>
+            </>
+          )}
+        </div>
       </div>
     )
   }
@@ -151,12 +155,12 @@ function WorkoutList({
               {t.history.count(countByMonth.get(group.key) ?? group.summaries.length)}
             </span>
           </h2>
-          <ul className="stagger flex flex-col gap-3">
+          <ul className="stagger grid gap-3 md:grid-cols-2">
             {group.summaries.map((summary) => (
               <li key={summary.workout.id}>
                 <Link
                   to={`/historico/${summary.workout.id}`}
-                  className="press flex flex-col gap-3 rounded-sm border border-line bg-surface p-4 shadow-card active:border-text"
+                  className="press flex flex-col gap-3 rounded-sm border border-line-strong bg-surface p-4 hover:border-text active:border-text"
                 >
                   <div>
                     <p className="text-xs font-medium text-muted">

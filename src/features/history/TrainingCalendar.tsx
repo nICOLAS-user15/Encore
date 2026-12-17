@@ -18,7 +18,7 @@ type TrainingCalendarProps = {
 }
 
 const arrowClasses =
-  'flex size-12 items-center justify-center rounded-sm border border-line-strong text-text active:border-text disabled:opacity-30 [&>svg]:size-5'
+  'flex size-12 items-center justify-center rounded-sm border border-line-strong text-text hover:border-text active:border-text disabled:opacity-30 [&>svg]:size-5'
 
 /**
  * The month at a glance: trained days are filled in (the same inverted look as a

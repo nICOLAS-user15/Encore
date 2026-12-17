@@ -1,6 +1,6 @@
 import { useId, useRef, type ReactNode } from 'react'
 import { useI18n } from '../i18n/context'
-import { ArrowLeftIcon } from './icons'
+import { ArrowLeftIcon, CloseIcon } from './icons'
 import { useModalDialog } from './useModalDialog'
 import { useSwipeToDismiss } from './useSwipeToDismiss'
 
@@ -18,7 +18,8 @@ type SheetProps = {
 
 /**
  * Sheet that slides up from the bottom of the screen (easy to reach with the thumb).
- * Closes by tapping outside, the ← arrow ("Voltar") or Esc.
+ * Closes by tapping outside, the ← arrow ("Voltar") or Esc. On wide windows the same element
+ * is a dialog in the middle of the page, with an × in the corner.
  *
  * It is a native `<dialog>` (see useModalDialog). It fills the whole screen and is
  * transparent; the visible sheet is the <section> pinned to the bottom.
@@ -63,26 +64,27 @@ export function Sheet({
           onClose()
         }
       }}
-      className="m-0 size-full max-h-none max-w-none cursor-pointer flex-col justify-end border-0 bg-transparent p-0 text-text backdrop:animate-fade-in backdrop:bg-background/85 open:flex"
+      className="m-0 size-full max-h-none max-w-none cursor-pointer flex-col justify-end border-0 bg-transparent lg:justify-center p-0 text-text backdrop:animate-fade-in backdrop:bg-background/85 open:flex"
     >
       {/* The content only exists while open: each opening starts from scratch (and slides up again). */}
       {open && (
         <section
           ref={panelRef}
-          className="pb-safe mx-auto flex max-h-[92dvh] w-full max-w-xl animate-sheet-in cursor-auto flex-col rounded-t-md border-t border-line-strong bg-surface-high shadow-raised"
+          className="pb-safe mx-auto flex max-h-[92dvh] w-full max-w-xl animate-sheet-in cursor-auto flex-col rounded-t-md border-t border-line-strong bg-surface-high shadow-raised lg:max-h-[85dvh] lg:animate-screen-in lg:rounded-md lg:border"
         >
           {/* Arrow on the left, like the "Voltar" of inner screens: same gesture, same place. */}
           <header
             ref={headerRef}
-            className="flex touch-none items-center gap-1 border-b border-line py-2 pr-4 pl-1"
+            className="flex touch-none items-center gap-1 border-b border-line py-2 pr-4 pl-1 lg:flex-row-reverse lg:justify-between lg:pr-1 lg:pl-4"
           >
             <button
               type="button"
               onClick={onClose}
               aria-label={t.common.back}
-              className="flex size-12 shrink-0 items-center justify-center active:text-muted [&>svg]:size-6"
+              className="flex size-12 shrink-0 items-center justify-center hover:text-muted active:text-muted [&>svg]:size-6"
             >
-              <ArrowLeftIcon />
+              <ArrowLeftIcon className="lg:hidden" />
+              <CloseIcon className="max-lg:hidden" />
             </button>
             <h2
               id={titleId}

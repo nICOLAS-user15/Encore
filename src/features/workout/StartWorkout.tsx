@@ -4,13 +4,11 @@ import { Link, useNavigate } from 'react-router'
 import { db } from '../../db/db'
 import type { ID } from '../../db/types'
 import { useI18n } from '../../i18n/context'
-import { cn } from '../../lib/cn'
-import { formatClock } from '../../lib/time'
 import { useNow } from '../../lib/useNow'
-import { Button } from '../../ui/Button'
+import { Button, ButtonLink } from '../../ui/Button'
 import { ConfirmSheet } from '../../ui/ConfirmSheet'
 import { EmptyState } from '../../ui/EmptyState'
-import { ArrowRightIcon, BarbellIcon } from '../../ui/icons'
+import { BarbellIcon, ChevronRightIcon } from '../../ui/icons'
 import { ScreenHeader } from '../../ui/ScreenHeader'
 import { SkeletonList } from '../../ui/Skeleton'
 import { useAction } from '../../ui/toastContext'
@@ -29,20 +27,19 @@ import {
 import { SplitTabs } from '../splits/SplitTabs'
 import { lastRoutineIdInSplit, routinesOfSplit } from '../splits/splitUtils'
 import { useSplits } from '../splits/useSplits'
+import { ContinueCard } from './ContinueCard'
+import { NextWorkoutCard } from './NextWorkoutCard'
 import { startOrSwitchWorkout } from './workoutActions'
-import {
-  getWorkoutInProgress,
-  listFinishedWorkouts,
-  type ActiveWorkoutInfo,
-} from './workoutQueries'
+import { getWorkoutInProgress, listFinishedWorkouts } from './workoutQueries'
 import { WeeklyGoalCard } from './WeeklyGoalCard'
 import { resolveWeeklyGoal, weeklyGoalProgress } from './weeklyGoal'
-import { suggestNextRoutineId, timerElapsedMs } from './workoutStats'
+import { suggestNextRoutineId } from './workoutStats'
 
 /**
- * Workout tab (/treino): the list to pick a workout. The chosen workout opens
- * at /treino/:id, which has "Voltar" back here. If a workout is already open, it
- * shows at the top as "Continuar" (and becomes the screen's main action).
+ * Workout tab (/treino). On top, the one thing to do now: the workout in progress
+ * ("Continuar") or the next one (today's in the week plan, or the next in the sequence) with
+ * its exercises. Below, the other routines. The chosen workout opens at /treino/:id, which
+ * has "Voltar" back here.
  *
  * Routines are organized by SPLIT (Upper/Lower, PPL...): tabs at the top
  * choose the split, and the list shows only its routines. Each split has its own
@@ -60,6 +57,7 @@ export function StartWorkout() {
     return {
       count: finished.length,
       finished: finished.map((workout) => ({
+        id: workout.id,
         routineId: workout.routineId,
         startedAt: workout.startedAt,
       })),
@@ -107,12 +105,9 @@ export function StartWorkout() {
         action={
           <div className="flex flex-wrap gap-3">
             {/* An empty app: building the first routine is THE action (the red one). */}
-            <Link
-              to="/rotinas"
-              className="inline-flex min-h-12 items-center justify-center rounded-sm border border-accent bg-accent px-5 font-display text-lg font-semibold tracking-wide text-text uppercase shadow-glow active:border-accent-pressed active:bg-accent-pressed"
-            >
+            <ButtonLink variant="primary" to="/rotinas">
               {t.workout.seeRoutines}
-            </Link>
+            </ButtonLink>
             <Button onClick={() => void start(null)}>{t.workout.freeWorkout}</Button>
           </div>
         }
@@ -153,115 +148,138 @@ export function StartWorkout() {
     const missed = plan && !active ? missedThisWeek(plan, now, history.finished) : null
     const nameOf = (id: ID) =>
       visible.find((entry) => entry.routine.id === id)?.routine.name ?? ''
+    // Newest first: the first one found is the last time.
+    const lastOf = (id: ID) =>
+      history.finished.find((workout) => workout.routineId === id) ?? null
+    const next = visible.find((entry) => entry.routine.id === nextId)
+    // What is already in the card on top does not show again in the list.
+    const others = visible.filter(
+      ({ routine }) => routine.id !== nextId && routine.id !== active?.workout.routineId,
+    )
     content = (
-      <div className="stagger flex flex-col gap-3">
-        {active && <ContinueCard info={active} name={activeName} now={now} />}
-        {settingsLoaded && (
-          <WeeklyGoalCard
-            progress={weeklyGoalProgress(
-              history.starts,
-              resolveWeeklyGoal(
-                settings.weeklyGoal,
-                plan ? plannedDays(plan) : visible.length,
-              ),
-              now,
-            )}
-          />
-        )}
+      <div className="stagger flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8">
+        <div className="flex flex-col gap-4">
+          {/* With only one split, the tabs do not help: they stay hidden. */}
+          {splits.length > 1 && (
+            <SplitTabs
+              splits={splits}
+              activeId={currentSplit?.id ?? null}
+              onSelect={(splitId) => void selectSplit(splitId)}
+            />
+          )}
+          {currentSplit?.notes && (
+            <p className="text-sm text-muted">{currentSplit.notes}</p>
+          )}
+          {active && <ContinueCard info={active} name={activeName} now={now} />}
+          {plan && !active && planned === null && (
+            <p className="border-l-2 border-text pl-3 text-sm">{t.workout.restDay}</p>
+          )}
+          {next && (
+            <NextWorkoutCard
+              entry={next}
+              label={nextLabel}
+              last={lastOf(next.routine.id)}
+              onStart={() => void start(next.routine.id)}
+            />
+          )}
+        </div>
 
-        {/* With only one split, the tabs do not help: they stay hidden. */}
-        {splits.length > 1 && (
-          <SplitTabs
-            splits={splits}
-            activeId={currentSplit?.id ?? null}
-            onSelect={(splitId) => void selectSplit(splitId)}
-          />
-        )}
-        {currentSplit?.notes && (
-          <p className="text-sm text-muted">{currentSplit.notes}</p>
-        )}
-
-        {plan && !active && planned === null && (
-          <p className="border-l-2 border-text pl-3 text-sm">{t.workout.restDay}</p>
-        )}
-        {missed && (
-          <aside className="flex flex-col gap-2 border-l-2 border-text pl-3">
-            <p className="text-sm">
-              {t.workout.missed(
-                nameOf(missed.routineId),
-                t.splits.schedule.days[missed.weekday],
+        {/* Right after the main card on a phone (the backup reminder goes to the end of the
+            page); a column of its own on a wide window. */}
+        <aside className="flex flex-col gap-6 max-lg:contents lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          {settingsLoaded && (
+            <WeeklyGoalCard
+              progress={weeklyGoalProgress(
+                history.starts,
+                resolveWeeklyGoal(
+                  settings.weeklyGoal,
+                  plan ? plannedDays(plan) : visible.length,
+                ),
+                now,
               )}
-            </p>
-            <Button onClick={() => void start(missed.routineId)}>
-              {t.workout.catchUp(nameOf(missed.routineId))}
-            </Button>
-          </aside>
-        )}
+            />
+          )}
+          {missed && (
+            <div className="flex flex-col gap-2 border-l-2 border-text pl-3">
+              <p className="text-sm">
+                {t.workout.missed(
+                  nameOf(missed.routineId),
+                  t.splits.schedule.days[missed.weekday],
+                )}
+              </p>
+              <Button onClick={() => void start(missed.routineId)}>
+                {t.workout.catchUp(nameOf(missed.routineId))}
+              </Button>
+            </div>
+          )}
+          {showBackupReminder && (
+            <div className="flex flex-col border-l-2 border-text pl-3 max-lg:order-last">
+              <p className="text-sm">
+                {t.workout.backupReminder(
+                  settings.lastBackupAt === null
+                    ? null
+                    : daysSince(settings.lastBackupAt, now),
+                )}
+              </p>
+              <Link
+                to="/configuracoes"
+                className="inline-flex min-h-12 items-center self-start font-display text-lg font-semibold underline underline-offset-4"
+              >
+                {t.workout.backupReminderAction}
+              </Link>
+            </div>
+          )}
+        </aside>
 
-        <h2 className="text-xs font-medium text-muted">{t.workout.chooseWorkout}</h2>
-        {visible.length === 0 && (
-          <div className="flex flex-col items-start gap-2 border-2 border-dashed border-line p-4">
-            <p className="text-muted">{t.splits.emptySplitWorkout}</p>
-            <Link
-              to="/rotinas"
-              className="inline-flex min-h-12 items-center font-display text-lg font-semibold underline underline-offset-4"
-            >
-              {t.splits.addRoutines}
-            </Link>
-          </div>
-        )}
-        {visible.map(({ routine, items }) => {
-          const isNext = routine.id === nextId
-          const isActive = routine.id === active?.workout.routineId
-          return (
-            <button
-              key={routine.id}
-              type="button"
-              onClick={() => void start(routine.id)}
-              className={cn(
-                'press flex min-h-20 items-center justify-between gap-4 rounded-sm border px-4 py-3 text-left',
-                // The next one in the sequence is THE main action of the screen: it gets the accent.
-                isNext
-                  ? 'border-accent bg-accent shadow-glow active:border-accent-pressed active:bg-accent-pressed'
-                  : 'border-line-strong bg-surface shadow-card active:border-text',
-              )}
-            >
-              <span>
-                <span className="block font-display text-3xl leading-none font-bold uppercase">
-                  {routine.name}
-                </span>
-                <span className={cn('text-sm', isNext ? 'text-text' : 'text-muted')}>
-                  {t.workout.exerciseCount(items.length)}
-                  {isNext && ` · ${nextLabel}`}
-                  {finishedToday && routine.id === planned && ` · ${t.workout.doneToday}`}
-                  {isActive && ` · ${t.workout.inProgress}`}
-                </span>
-              </span>
-              <BarbellIcon className="size-7 shrink-0" />
-            </button>
-          )
-        })}
-        <Button fullWidth onClick={() => void start(null)} className="mt-2">
-          {t.workout.freeWorkout}
-        </Button>
-
-        {showBackupReminder && (
-          <aside className="mt-4 flex flex-col gap-2 border-l-2 border-text pl-3">
-            <p className="text-sm">
-              {t.workout.backupReminder(
-                settings.lastBackupAt === null
-                  ? null
-                  : daysSince(settings.lastBackupAt, now),
-              )}
-            </p>
-            <Link
-              to="/configuracoes"
-              className="inline-flex min-h-12 items-center self-start font-display text-lg font-semibold underline underline-offset-4"
-            >
-              {t.workout.backupReminderAction}
-            </Link>
-          </aside>
-        )}
+        <div className="flex flex-col gap-3">
+          {visible.length === 0 && (
+            <div className="flex flex-col items-start gap-2 rounded-md border border-dashed border-line-strong p-4">
+              <p className="text-muted">{t.splits.emptySplitWorkout}</p>
+              <Link
+                to="/rotinas"
+                className="inline-flex min-h-12 items-center font-display text-lg font-semibold underline underline-offset-4"
+              >
+                {t.splits.addRoutines}
+              </Link>
+            </div>
+          )}
+          {others.length > 0 && (
+            <h2 className="text-sm font-medium text-muted">
+              {next || active ? t.workout.otherWorkouts : t.workout.chooseWorkout}
+            </h2>
+          )}
+          <ul className="grid gap-2 md:grid-cols-2 md:gap-3">
+            {others.map(({ routine, items }) => {
+              const last = lastOf(routine.id)
+              return (
+                <li key={routine.id}>
+                  <button
+                    type="button"
+                    onClick={() => void start(routine.id)}
+                    className="press flex size-full min-h-18 items-center justify-between gap-4 rounded-sm border border-line-strong bg-surface px-4 py-3 text-left hover:border-text active:border-text"
+                  >
+                    <span className="min-w-0">
+                      <span className="block font-display text-2xl leading-tight font-bold break-words uppercase">
+                        {routine.name}
+                      </span>
+                      <span className="text-sm text-muted">
+                        {t.workout.exerciseCount(items.length)}
+                        {finishedToday && routine.id === planned
+                          ? ` · ${t.workout.doneToday}`
+                          : last &&
+                            ` · ${t.workout.lastDone(format.workoutDate(last.startedAt))}`}
+                      </span>
+                    </span>
+                    <ChevronRightIcon className="size-5 shrink-0 text-muted" />
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          <Button fullWidth onClick={() => void start(null)}>
+            {t.workout.freeWorkout}
+          </Button>
+        </div>
       </div>
     )
   }
@@ -284,45 +302,5 @@ export function StartWorkout() {
         onCancel={() => setBlocked(false)}
       />
     </>
-  )
-}
-
-type ContinueCardProps = {
-  info: ActiveWorkoutInfo
-  name: string
-  now: number
-}
-
-/** Open workout card, at the top of the list: one tap returns to it. */
-function ContinueCard({ info, name, now }: ContinueCardProps) {
-  const { t } = useI18n()
-  const { workout } = info
-  const elapsed = workout.timerStartedAt === null ? null : timerElapsedMs(workout, now)
-
-  return (
-    <Link
-      to={`/treino/${workout.id}`}
-      aria-label={t.workout.continueTo(name)}
-      className="press flex min-h-20 items-center justify-between gap-3 rounded-sm border border-accent bg-accent px-4 py-3 shadow-glow active:border-accent-pressed active:bg-accent-pressed"
-    >
-      {/* The name gets the room: at 320px the label used to draw over the clock. */}
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs font-semibold">
-          {t.workout.inProgress}
-        </span>
-        <span className="block truncate font-display text-3xl leading-none font-bold uppercase">
-          {name}
-        </span>
-      </span>
-      <span className="flex shrink-0 items-center gap-3 [&>svg]:size-7">
-        {elapsed !== null && (
-          <span className="font-display text-2xl font-bold tabular-nums">
-            {formatClock(elapsed)}
-          </span>
-        )}
-        {/* "Continuar" is in the accessible name; on screen the arrow says it. */}
-        <ArrowRightIcon />
-      </span>
-    </Link>
   )
 }

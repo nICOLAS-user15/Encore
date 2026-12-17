@@ -33,7 +33,7 @@ export function BottomNav({ items, label }: BottomNavProps) {
       aria-label={label}
       className="pb-safe fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface-high shadow-raised after:absolute after:inset-x-0 after:top-full after:h-1 after:bg-surface-high"
     >
-      <ul className="mx-auto grid max-w-xl grid-cols-4">
+      <ul className="mx-auto grid max-w-xl grid-cols-4 md:max-w-3xl">
         {items.map((item) => (
           <li key={item.label}>
             <NavLink

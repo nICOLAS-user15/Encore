@@ -18,8 +18,8 @@ type WeekPlanCardProps = {
 }
 
 /**
- * The week of a split, always visible on the Routines tab: one row per day (Monday first)
- * with its routine or "Descanso". Tapping a day opens the choices as big buttons, and
+ * The week of a split, always visible on the Routines tab: one row per day (Monday first),
+ * or seven columns on a wide window, with its routine or "Descanso". Tapping a day opens the choices as big buttons, and
  * picking one saves right away (no "Salvar": nothing typed can be lost).
  */
 export function WeekPlanCard({ split, routines }: WeekPlanCardProps) {
@@ -55,18 +55,22 @@ export function WeekPlanCard({ split, routines }: WeekPlanCardProps) {
       <p className="text-sm text-muted">
         {hasPlan ? t.splits.schedule.hint : t.splits.schedule.none}
       </p>
-      <ol className="flex flex-col">
+      <ol className="flex flex-col lg:mt-2 lg:grid lg:grid-cols-7 lg:gap-2">
         {t.splits.schedule.days.map((day, weekday) => {
           const routineId = plan[weekday]
           return (
-            <li key={day} className="border-b border-line last:border-b-0">
+            <li key={day} className="border-b border-line last:border-b-0 lg:border-b-0">
               <button
                 type="button"
                 onClick={() => setEditingDay(weekday)}
                 aria-label={t.splits.schedule.dayLabel(day, nameOf(routineId))}
-                className="flex min-h-12 w-full items-center gap-3 text-left active:bg-surface-high"
+                className={cn(
+                  'flex min-h-12 w-full items-center gap-3 text-left hover:bg-surface-high active:bg-surface-high',
+                  'lg:h-full lg:min-h-24 lg:flex-col lg:items-start lg:gap-1 lg:rounded-sm lg:border lg:p-3',
+                  weekday === today ? 'lg:border-text' : 'lg:border-line-strong',
+                )}
               >
-                <span className="w-24 shrink-0 font-display text-lg leading-tight font-semibold">
+                <span className="w-24 shrink-0 font-display text-lg leading-tight font-semibold lg:flex lg:w-full lg:items-baseline lg:justify-between">
                   {day}
                   {weekday === today && (
                     <span className="block font-sans text-xs font-medium text-muted">
@@ -76,13 +80,13 @@ export function WeekPlanCard({ split, routines }: WeekPlanCardProps) {
                 </span>
                 <span
                   className={cn(
-                    'min-w-0 flex-1 truncate',
+                    'min-w-0 flex-1 truncate lg:w-full lg:whitespace-normal',
                     routineId === null ? 'text-muted' : 'font-semibold',
                   )}
                 >
                   {nameOf(routineId)}
                 </span>
-                <span className="shrink-0 text-muted [&>svg]:size-5">
+                <span className="shrink-0 text-muted lg:hidden [&>svg]:size-5">
                   <ChevronRightIcon />
                 </span>
               </button>
@@ -111,7 +115,7 @@ export function WeekPlanCard({ split, routines }: WeekPlanCardProps) {
                     // Chosen = inverted colors (no accent: it is not the screen's main action).
                     selected
                       ? 'border-text bg-text text-background'
-                      : 'border-line-strong text-text active:border-text',
+                      : 'border-line-strong text-text hover:border-text active:border-text',
                   )}
                 >
                   {option.name}

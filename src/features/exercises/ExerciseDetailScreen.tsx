@@ -129,42 +129,46 @@ export function ExerciseDetailScreen() {
           <>
             <BestsCard sessions={sessions} traits={traits} />
             {sessions.length >= 2 && <PeriodTabs value={period} onChange={setPeriod} />}
-            {hasOneRepMax && (
-              <ChartCard
-                title={t.exercises.detail.oneRepMaxChart}
-                record="max"
-                values={oneRepMaxes}
-                formatValue={kg}
-                emptyText={chartEmpty}
-                // The dates belong to the whole period: with gaps, they would not match.
-                ends={oneRepMaxes.length === charted.length ? chartEnds : undefined}
-              />
-            )}
-            {loaded && (
-              <ChartCard
-                title={
-                  assisted ? t.exercises.detail.helpChart : t.exercises.detail.weightChart
-                }
-                record={assisted ? 'min' : 'max'}
-                values={charted.map((session) => session.topSet.weightKg)}
-                formatValue={kg}
-                emptyText={chartEmpty}
-                ends={chartEnds}
-              />
-            )}
-            {!hasOneRepMax && (
-              <ChartCard
-                title={
-                  timed ? t.exercises.detail.timeChart : t.exercises.detail.repsChart
-                }
-                // Assisted: the most reps were probably done with the most help, no record.
-                record={assisted ? undefined : 'max'}
-                values={charted.map((session) => session.maxReps)}
-                formatValue={effort}
-                emptyText={chartEmpty}
-                ends={chartEnds}
-              />
-            )}
+            <div className="flex flex-col gap-4 lg:grid lg:auto-cols-fr lg:grid-flow-col">
+              {hasOneRepMax && (
+                <ChartCard
+                  title={t.exercises.detail.oneRepMaxChart}
+                  record="max"
+                  values={oneRepMaxes}
+                  formatValue={kg}
+                  emptyText={chartEmpty}
+                  // The dates belong to the whole period: with gaps, they would not match.
+                  ends={oneRepMaxes.length === charted.length ? chartEnds : undefined}
+                />
+              )}
+              {loaded && (
+                <ChartCard
+                  title={
+                    assisted
+                      ? t.exercises.detail.helpChart
+                      : t.exercises.detail.weightChart
+                  }
+                  record={assisted ? 'min' : 'max'}
+                  values={charted.map((session) => session.topSet.weightKg)}
+                  formatValue={kg}
+                  emptyText={chartEmpty}
+                  ends={chartEnds}
+                />
+              )}
+              {!hasOneRepMax && (
+                <ChartCard
+                  title={
+                    timed ? t.exercises.detail.timeChart : t.exercises.detail.repsChart
+                  }
+                  // Assisted: the most reps were probably done with the most help, no record.
+                  record={assisted ? undefined : 'max'}
+                  values={charted.map((session) => session.maxReps)}
+                  formatValue={effort}
+                  emptyText={chartEmpty}
+                  ends={chartEnds}
+                />
+              )}
+            </div>
             <SessionList sessions={sessions} traits={traits} />
           </>
         )}
@@ -310,13 +314,13 @@ function SessionList({ sessions, traits }: SessionsProps) {
           {t.exercises.detail.topSet}
         </p>
       </div>
-      <ol className="flex flex-col gap-2">
+      <ol className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
         {/* Newest first: the latest session is the one you want to compare with. */}
         {[...sessions].reverse().map((session) => (
           <li key={session.workoutId}>
             <Link
               to={`/historico/${session.workoutId}`}
-              className="press flex min-h-14 items-center justify-between gap-3 rounded-sm border border-line-strong bg-surface px-4 py-2 active:border-text"
+              className="press flex min-h-14 items-center justify-between gap-3 rounded-sm border border-line-strong bg-surface px-4 py-2 hover:border-text active:border-text"
             >
               <span>
                 <span className="block text-xs font-medium text-muted">

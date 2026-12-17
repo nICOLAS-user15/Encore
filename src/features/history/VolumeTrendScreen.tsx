@@ -48,7 +48,10 @@ export function VolumeTrendScreen() {
           description={t.history.trend.emptyDescription}
         />
       ) : (
-        <ul aria-label={t.history.trend.title} className="stagger flex flex-col gap-3">
+        <ul
+          aria-label={t.history.trend.title}
+          className="stagger grid gap-3 md:grid-cols-2 lg:gap-4 xl:grid-cols-3"
+        >
           {trends.map((trend) => (
             <li key={trend.muscleGroup}>
               <TrendRow trend={trend} />

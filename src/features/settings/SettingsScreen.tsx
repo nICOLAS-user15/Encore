@@ -36,7 +36,7 @@ export function SettingsScreen() {
   return (
     <>
       <ScreenHeader title={t.settings.title} />
-      <div className="flex flex-col gap-8 px-4 py-6">
+      <div className="flex flex-col gap-8 px-4 py-6 lg:block lg:columns-2 lg:gap-12 lg:*:mb-10 lg:*:break-inside-avoid">
         <Section title={t.settings.language}>
           <div className="grid grid-cols-2 gap-2">
             {LANGUAGE_OPTIONS.map((option) => (
@@ -197,7 +197,7 @@ function ToggleRow({ label, checked, onChange }: ToggleRowProps) {
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="flex min-h-14 w-full items-center justify-between gap-4 rounded-sm border border-line-strong bg-surface px-4 text-left shadow-edge active:border-text"
+      className="flex min-h-14 w-full items-center justify-between gap-4 rounded-sm border border-line-strong bg-surface px-4 text-left shadow-edge hover:border-text active:border-text"
     >
       <span className="font-medium">{label}</span>
       {/* aria-hidden: role="switch" + aria-checked already state the status; the badge is visual. */}

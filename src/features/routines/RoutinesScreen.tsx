@@ -1,11 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { db } from '../../db/db'
 import { traitsOf } from '../../db/exerciseTraits'
 import type { Exercise, ID } from '../../db/types'
 import { useI18n } from '../../i18n/context'
-import { Button } from '../../ui/Button'
+import { Button, ButtonLink } from '../../ui/Button'
 import { Card } from '../../ui/Card'
 import { ConfirmSheet } from '../../ui/ConfirmSheet'
 import { EmptyState } from '../../ui/EmptyState'
@@ -117,7 +117,7 @@ export function RoutinesScreen() {
   } else if (routines && splits && exerciseMap && active !== undefined) {
     // Waits for `active` too: otherwise the routine in progress flashes "Iniciar" first.
     content = (
-      <div className="stagger flex flex-col gap-4">
+      <div className="stagger flex flex-col gap-4 lg:gap-6">
         <SplitTabs
           splits={splits}
           activeId={currentSplit?.id ?? null}
@@ -126,20 +126,23 @@ export function RoutinesScreen() {
         />
 
         {currentSplit && (
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-muted">
                 {t.splits.routineCount(visible.length)}
               </p>
               {currentSplit.notes && <p className="text-sm">{currentSplit.notes}</p>}
             </div>
-            <Button
-              variant="ghost"
-              className="-my-2 -mr-4 shrink-0"
-              onClick={() => setEditingSplitId(currentSplit.id)}
-            >
-              {t.splits.edit}
-            </Button>
+            <div className="flex shrink-0 gap-2">
+              <Button onClick={handleCreate}>{t.routines.newRoutine}</Button>
+              <Button
+                variant="ghost"
+                className="-mr-5"
+                onClick={() => setEditingSplitId(currentSplit.id)}
+              >
+                {t.splits.edit}
+              </Button>
+            </div>
           </div>
         )}
 
@@ -155,22 +158,18 @@ export function RoutinesScreen() {
           />
         )}
 
-        {currentSplit && (
-          <Button fullWidth onClick={handleCreate}>
-            {t.routines.newRoutine}
-          </Button>
-        )}
-
         {visible.length === 0 && <p className="text-muted">{t.splits.emptySplit}</p>}
-        {visible.map((entry) => (
-          <RoutineCard
-            key={entry.routine.id}
-            entry={entry}
-            exerciseMap={exerciseMap}
-            inProgress={active?.routineId === entry.routine.id}
-            onStart={() => void handleStart(entry.routine.id)}
-          />
-        ))}
+        <div className="grid gap-4 md:grid-cols-2 md:items-start lg:gap-6 xl:grid-cols-3">
+          {visible.map((entry) => (
+            <RoutineCard
+              key={entry.routine.id}
+              entry={entry}
+              exerciseMap={exerciseMap}
+              inProgress={active?.routineId === entry.routine.id}
+              onStart={() => void handleStart(entry.routine.id)}
+            />
+          ))}
+        </div>
       </div>
     )
   }
@@ -221,23 +220,25 @@ function RoutineCard({ entry, exerciseMap, inProgress, onStart }: RoutineCardPro
   const { routine, items } = entry
 
   return (
-    <Card className="p-0">
-      <div className="flex items-center justify-between gap-4 border-b border-line py-2 pr-2 pl-4">
-        <div className="min-w-0">
-          <h2 className="font-display text-3xl font-bold uppercase">{routine.name}</h2>
+    <Card className="p-0!">
+      {/* Wraps: a long name takes the whole line and the buttons go below it (at 320px
+          "Editar" used to sit on top of the name). */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line p-4">
+        <div className="min-w-40 flex-1">
+          <h2 className="font-display text-3xl leading-tight font-bold break-words uppercase">
+            {routine.name}
+          </h2>
+          <p className="text-sm text-muted">{t.workout.exerciseCount(items.length)}</p>
           {routine.notes && <p className="text-sm text-muted">{note(routine.notes)}</p>}
         </div>
         <div className="flex shrink-0 gap-2">
-          <Link
-            to={`/rotinas/${routine.id}`}
-            className="inline-flex min-h-12 items-center px-2 font-display text-lg font-semibold text-muted active:text-text"
-          >
-            {t.routines.edit}
-          </Link>
           {/* Continuing the open workout is THE main action of this screen: it gets the accent. */}
           <Button variant={inProgress ? 'primary' : 'secondary'} onClick={onStart}>
             {inProgress ? t.routines.resume : t.routines.start}
           </Button>
+          <ButtonLink variant="ghost" to={`/rotinas/${routine.id}`} className="px-3">
+            {t.routines.edit}
+          </ButtonLink>
         </div>
       </div>
       <ol>
@@ -265,7 +266,7 @@ function RoutineCard({ entry, exerciseMap, inProgress, onStart }: RoutineCardPro
                   <p className="text-sm text-muted">{details.join(' · ')}</p>
                 )}
               </div>
-              <span className="shrink-0 font-display text-lg font-semibold tabular-nums">
+              <span className="shrink-0 font-display text-lg font-semibold whitespace-nowrap tabular-nums">
                 {format.target(
                   item.targetSets,
                   item.targetRepsMin,

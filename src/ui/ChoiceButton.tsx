@@ -37,7 +37,7 @@ export function ChoiceButton({
         'min-h-12 rounded-sm border px-3 font-display text-lg font-semibold tabular-nums transition-colors duration-100',
         selected
           ? 'border-text bg-text text-background'
-          : 'border-line-strong text-muted active:border-text active:text-text',
+          : 'border-line-strong text-muted hover:border-text active:border-text hover:text-text active:text-text',
         className,
       )}
     >

@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **A real site on the computer:** on a wide window, Encore now has its navigation across the top, big page titles, content in columns, dialogs in the middle of the page and notices in the corner, instead of a phone screen in the middle of the monitor. Everything the phone does works there too, and each page has its own address to save or open in a new tab. Tablets use the whole width.
+- **Your next workout, ready to read:** the Workout tab opens with today's workout (or the next in the sequence), its exercises, their targets and your best set of the last time, before you start. The other routines say when you last did them.
+
 ### Changed
 
 - **A calmer, cleaner look across the app:** only what you can tap has a border, capitals are kept for titles and main buttons, and the icons were redrawn as one family.
@@ -13,6 +18,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- On narrow phones, "Edit" no longer sits on top of a routine's name.
+- The "workout in progress" notice no longer piles up on the "Save" bar while you edit a routine.
 - The rest bar no longer covers the next set or "+ Set": it is smaller, and the page moves just enough to keep the next set in view. Notices at the bottom no longer hide the last button of a screen either.
 - On narrow phones, the load in an exercise's list of sessions no longer breaks into two lines.
 

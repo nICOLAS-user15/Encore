@@ -41,8 +41,11 @@ describe('Workout tab', () => {
     await importTestProgram(db)
     renderAt('/treino')
 
-    const upperA = await screen.findByRole('button', { name: /Upper A/ })
+    // The next one is the card on top, with its exercises; the others are the list below.
+    const upperA = await screen.findByRole('region', { name: 'Upper A' })
     expect(upperA).toHaveTextContent('próximo da sequência')
+    expect(await within(upperA).findByText('Supino reto com barra')).toBeInTheDocument()
+    expect(within(upperA).getByRole('button', { name: 'Iniciar Upper A' })).toBeVisible()
     expect(screen.getByRole('button', { name: /Lower B/ })).not.toHaveTextContent(
       'próximo',
     )
@@ -125,6 +128,36 @@ describe('Workout tab', () => {
     ).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: /^Concluir série/ })).toHaveLength(1)
+  })
+})
+
+describe('the next workout on the Workout tab', () => {
+  it('shows the best set of the last time of each exercise', async () => {
+    await importTestProgram(db)
+    const upperA = (await listRoutinesWithExercises(db)).find(
+      (entry) => entry.routine.name === 'Upper A',
+    )!
+    const workout = await startWorkout(db, upperA.routine.id)
+    const bench = (await listWorkoutSets(db, workout.id)).filter(
+      (set) => set.exerciseId === upperA.items[0].exerciseId,
+    )
+    // The heavier set is the best one, even with fewer reps and done first.
+    await updateSet(db, bench[0].id, { weightKg: 80, reps: 5 })
+    await updateSet(db, bench[1].id, { weightKg: 70, reps: 9 })
+    await toggleSetCompleted(db, bench[0].id)
+    await toggleSetCompleted(db, bench[1].id)
+    await finishWorkout(db, workout.id)
+    // The only routine left: otherwise the sequence would move on to the next one.
+    await db.routines.toCollection().modify((routine) => {
+      if (routine.id !== upperA.routine.id) {
+        routine.deletedAt = 1
+      }
+    })
+    renderAt('/treino')
+
+    const card = await screen.findByRole('region', { name: 'Upper A' })
+    expect(await within(card).findByText('Última: 80 kg × 5')).toBeInTheDocument()
+    expect(card).toHaveTextContent('última vez')
   })
 })
 
@@ -785,7 +818,7 @@ describe('weekly plan on the Workout tab', () => {
     await planWeek({ 0: 'Upper A', 1: 'Lower A', 2: 'Upper B' })
     renderAt('/treino')
 
-    expect(await screen.findByRole('button', { name: /Upper B/ })).toHaveTextContent(
+    expect(await screen.findByRole('region', { name: 'Upper B' })).toHaveTextContent(
       'treino de hoje',
     )
     expect(screen.getByRole('button', { name: /Upper A/ })).not.toHaveTextContent(
@@ -811,7 +844,7 @@ describe('weekly plan on the Workout tab', () => {
     expect(await screen.findByRole('button', { name: /^Upper B/ })).toHaveTextContent(
       'feito hoje',
     )
-    expect(screen.getByRole('button', { name: /^Lower B/ })).toHaveTextContent(
+    expect(screen.getByRole('region', { name: 'Lower B' })).toHaveTextContent(
       'próximo: quinta',
     )
   })

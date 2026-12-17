@@ -45,7 +45,7 @@ import {
 } from './routineQueries'
 
 const arrowButtonClasses =
-  'flex size-12 shrink-0 items-center justify-center rounded-sm border border-line-strong text-text active:border-text disabled:opacity-30 [&>svg]:size-5'
+  'flex size-12 shrink-0 items-center justify-center rounded-sm border border-line-strong text-text hover:border-text active:border-text disabled:opacity-30 [&>svg]:size-5'
 
 /**
  * Routine editor. Two routes use this screen:
@@ -253,7 +253,9 @@ function RoutineEditorForm({
         eyebrow={splitName}
       />
 
-      <div className="flex flex-col gap-8 px-4 py-6">
+      {/* Wide window: the exercises on the left, everything about the routine itself in a
+          column on the right (the last row takes what is left, so the column stays together). */}
+      <div className="flex flex-col gap-8 px-4 py-6 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_auto_auto_1fr] lg:items-start lg:gap-x-12 lg:*:col-start-2">
         <div className="flex flex-col gap-4">
           <TextField
             label={t.routines.name}
@@ -272,7 +274,11 @@ function RoutineEditorForm({
           />
         </div>
 
-        <Section title={t.routines.exercisesTitle} hint={t.routines.exercisesHint}>
+        <Section
+          title={t.routines.exercisesTitle}
+          hint={t.routines.exercisesHint}
+          className="lg:col-start-1! lg:row-span-4 lg:row-start-1"
+        >
           {draft.items.length === 0 ? (
             <p className="mb-3 text-muted">{t.routines.noExercises}</p>
           ) : (
@@ -304,7 +310,7 @@ function RoutineEditorForm({
                       type="button"
                       onClick={() => setEditingKey(item.key)}
                       aria-label={t.routines.editItem(name)}
-                      className="flex min-h-14 min-w-0 flex-1 flex-col justify-center rounded-sm border border-line-strong bg-surface px-3 py-2 text-left active:border-text"
+                      className="flex min-h-14 min-w-0 flex-1 flex-col justify-center rounded-sm border border-line-strong bg-surface px-3 py-2 text-left hover:border-text active:border-text"
                     >
                       <span className="font-medium">{name}</span>
                       <span className="text-sm text-muted tabular-nums">

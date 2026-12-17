@@ -20,7 +20,7 @@ type Scope = 'month' | 'year'
 const HOUR_MS = 60 * 60 * 1000
 
 const arrowClasses =
-  'flex size-12 items-center justify-center rounded-sm border border-line-strong text-text active:border-text disabled:opacity-30 [&>svg]:size-5'
+  'flex size-12 items-center justify-center rounded-sm border border-line-strong text-text hover:border-text active:border-text disabled:opacity-30 [&>svg]:size-5'
 
 /**
  * Route /historico/resumo: a month or a year in numbers (workouts, time, sets, volume,
@@ -58,7 +58,7 @@ export function ReviewScreen() {
       ) : (
         <div className="stagger flex flex-col gap-4">
           <Card>
-            <dl className="grid grid-cols-2 gap-4">
+            <dl className="grid grid-cols-2 gap-4 md:grid-cols-3">
               <Stat label={t.history.review.workouts}>
                 <AnimatedNumber value={review.workouts} format={String} />
               </Stat>
@@ -104,7 +104,7 @@ export function ReviewScreen() {
   return (
     <>
       <ScreenHeader title={t.history.review.title} />
-      <div className="flex flex-col gap-4 px-4 py-6">
+      <div className="flex flex-col gap-4 px-4 py-6 lg:max-w-4xl">
         <div
           role="group"
           aria-label={t.history.review.scope}

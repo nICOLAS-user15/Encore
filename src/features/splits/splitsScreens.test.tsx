@@ -78,7 +78,7 @@ describe('Treino tab with several splits', () => {
     renderAt('/treino')
 
     // In Upper / Lower, the next after Upper A is Lower A...
-    const lower = await screen.findByRole('button', { name: /Lower A/ })
+    const lower = await screen.findByRole('region', { name: 'Lower A' })
     expect(lower).toHaveTextContent('próximo da sequência')
     expect(screen.getByRole('button', { name: /Upper A/ })).not.toHaveTextContent(
       'próximo',
@@ -86,7 +86,7 @@ describe('Treino tab with several splits', () => {
 
     // ...and in PPL, which was never trained, the next is the first one (Push).
     fireEvent.click(screen.getByRole('button', { name: 'PPL' }))
-    const push = await screen.findByRole('button', { name: /Push/ })
+    const push = await screen.findByRole('region', { name: 'Push' })
     expect(push).toHaveTextContent('próximo da sequência')
   })
 

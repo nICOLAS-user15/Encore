@@ -9,7 +9,7 @@ export function AboutScreen() {
   return (
     <>
       <ScreenHeader title={t.about.title} />
-      <div className="flex flex-col gap-6 px-4 py-6">
+      <div className="flex max-w-prose flex-col gap-6 px-4 py-6">
         <div>
           <Logo variant="stamp" className="h-40 w-auto" />
           <p className="mt-4 text-lg">{t.about.tagline}</p>

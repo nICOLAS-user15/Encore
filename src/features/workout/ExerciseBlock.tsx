@@ -248,7 +248,7 @@ export function ExerciseBlock({
               onClick={() => setHistoryOpen(true)}
               // Buttons do not inherit text-transform: uppercase is repeated here.
               // min-h-12: a 48px touch target (the bare text was about 30px tall).
-              className="flex min-h-12 items-center gap-1 text-left uppercase active:text-muted [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-muted"
+              className="flex min-h-12 items-center gap-1 text-left uppercase hover:text-muted active:text-muted [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-muted"
             >
               {name}
               <ChevronRightIcon />
@@ -258,7 +258,7 @@ export function ExerciseBlock({
             type="button"
             onClick={() => setMenuOpen(true)}
             aria-label={t.workout.moreOptions(name)}
-            className="-mr-3 flex size-12 shrink-0 items-center justify-center text-muted active:text-text [&>svg]:size-6"
+            className="-mr-3 flex size-12 shrink-0 items-center justify-center text-muted hover:text-text active:text-text [&>svg]:size-6"
           >
             <MoreIcon />
           </button>
@@ -288,7 +288,7 @@ export function ExerciseBlock({
           type="button"
           onClick={() => setNoteOpen(true)}
           aria-label={t.workout.note.editLabel(name, todayNote)}
-          className="min-h-12 border-l-2 border-line-strong pl-3 text-left text-sm break-words whitespace-pre-line text-text active:bg-surface-high"
+          className="min-h-12 border-l-2 border-line-strong pl-3 text-left text-sm break-words whitespace-pre-line text-text hover:bg-surface-high active:bg-surface-high"
         >
           {todayNote}
         </button>
