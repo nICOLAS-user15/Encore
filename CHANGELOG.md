@@ -5,9 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-17
+
+The third step towards version 2: the design. The app looks and moves like one finished thing, on the phone and on the computer.
+
 ### Added
 
+- **The app moves:** each screen slides in from the side it lives on, the mark of the tabs follows you, and menus and sheets leave the way they came. It is all quick, and "reduce motion" on your phone turns it off.
+- **Charts that draw themselves:** the line runs through your sessions, the bars grow and the muscles light up when they come into view. In the calendar, the days you trained light up one by one.
+- **The rest running out, at a glance:** a line in the rest bar empties with the time.
+- **The muscle always in sight:** in the list of exercises, the name of the group stays at the top while you scroll through it. So does the month in the history.
+
 - **A real site on the computer:** on a wide window, Encore now has its navigation across the top, big page titles, content in columns, dialogs in the middle of the page and notices in the corner, instead of a phone screen in the middle of the monitor. Everything the phone does works there too, and each page has its own address to save or open in a new tab. Tablets use the whole width.
+- **Charts that answer:** point at a chart with the mouse, or touch it, and it tells the value and the date of that point. The weekly bars tell the week and its sets.
+- **List and detail side by side on the computer:** a workout opens next to your history and an exercise next to the library, so going from one to the next takes one click, and your search and filters stay.
 - **See the muscles, not only their names:** each exercise shows a body with its main muscle lit and the ones that help dimmer. The same drawing shows where the work went this week in the History, and in every finished workout.
 - **Your next workout, ready to read:** the Workout tab opens with today's workout (or the next in the sequence), its exercises, their targets and your best set of the last time, before you start. The other routines say when you last did them.
 
@@ -17,10 +28,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Creating an exercise takes a name and two choices:** how it is counted, how its load is logged and the muscles that help already have an answer, and sit folded under "More options".
 - **A calmer, cleaner look across the app:** only what you can tap has a border, capitals are kept for titles and main buttons, and the icons were redrawn as one family.
 - **More room for your workout:** the title now sits in the top bar, next to the menu or the back arrow, and stays in view while you scroll. In the workout, the bar also shows how many sets are done, and the timer takes a single line.
+- **Going back finds the page as you left it:** the same place in the list, the same search and filters, the same pages of history loaded.
+- When you edit a set, "kg" now sits next to the number.
 - **Easier to see where you are:** in the active workout only the next set is outlined, and finished sets step back.
 
 ### Fixed
 
+- **The screen no longer slides sideways on Android.** Opening a screen made the page wider than the phone, and it stayed that way.
+- With a larger font on the phone, the sets per muscle are no longer cut in the history.
+- On the computer, the page no longer jumps sideways when a dialog opens.
+- "Back" no longer seems dead when the Workout tab is tapped in the very instant the app opens on a workout in progress.
+- On narrow phones, the volume of a big workout is no longer cut in the history.
 - On narrow phones, "Edit" no longer sits on top of a routine's name.
 - The "workout in progress" notice no longer piles up on the "Save" bar while you edit a routine.
 - The rest bar no longer covers the next set or "+ Set": it is smaller, and the page moves just enough to keep the next set in view. Notices at the bottom no longer hide the last button of a screen either.
@@ -188,7 +206,8 @@ First version.
 - Undo after deleting, backup export and import, and a reminder when the last backup is old.
 - Portuguese and English, screen kept awake during a workout and a sound when rest is over.
 
-[Unreleased]: https://github.com/nICOLAS-user15/Encore/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/nICOLAS-user15/Encore/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/nICOLAS-user15/Encore/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/nICOLAS-user15/Encore/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/nICOLAS-user15/Encore/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/nICOLAS-user15/Encore/compare/v1.0.0...v1.1.0

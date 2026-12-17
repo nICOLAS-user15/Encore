@@ -7,7 +7,7 @@ A strength-training log built for **the phone, mid-set and with no signal**, and
 
 Encore is a PWA: it installs on the home screen (Android and iOS), opens full screen and works 100% offline. There is no server and no account: all data stays on the device.
 
-**OPEN APP: [ENCORE](https://encore-nine-zeta.vercel.app)** 
+**OPEN APP: [ENCORE](https://encore-nine-zeta.vercel.app)**
 
 <p align="center">
   <img src="docs/img/workout.png" width="30%" alt="A workout in progress: the timer, and the squat sets with a personal record badge">
@@ -74,7 +74,7 @@ Version 2 is in progress. It stays a personal, offline-first PWA (no app store).
 
 - [x] Fix the defects found in the v1 review (1.2.0)
 - [x] A richer exercise model: primary and secondary muscles, timed sets, per-side, bodyweight and assisted loads; a library of 200 exercises (1.3.0)
-- [ ] Design refinement, with real tablet and desktop layouts
+- [x] Design refinement, with real tablet and desktop layouts (1.4.0)
 - [ ] Training features: add an exercise to a finished workout, log a past workout, duplicate a routine, save a free workout as a routine, supersets and drop sets, open a workout from the calendar, a stopwatch for timed sets, RIR in the load suggestion, a weekly streak that does not change when the goal does
 - [ ] Speed with years of history (month review, exercise progress)
 - [ ] Google sign-in and sync between devices (the engine is already in `src/features/sync/`)
