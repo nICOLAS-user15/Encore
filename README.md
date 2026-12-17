@@ -7,7 +7,7 @@ A strength-training log built for **the phone, mid-set and with no signal**, and
 
 Encore is a PWA: it installs on the home screen (Android and iOS), opens full screen and works 100% offline. There is no server and no account: all data stays on the device.
 
-**Try it:** [encore-nine-zeta.vercel.app](https://encore-nine-zeta.vercel.app). Open it on your phone and add it to the home screen.
+**OPEN APP: [ENCORE](https://encore-nine-zeta.vercel.app)** 
 
 <p align="center">
   <img src="docs/img/workout.png" width="30%" alt="A workout in progress: the timer, and the squat sets with a personal record badge">
