@@ -8,6 +8,7 @@ import {
   addExerciseToWorkout,
   addSetToFinishedWorkout,
   addSet,
+  correctExercise,
   deleteSet,
   deleteWorkout,
   finishWorkout,
@@ -26,6 +27,7 @@ import {
   startWorkout,
   startWorkoutTimer,
   toggleSetCompleted,
+  undoCorrection,
   updateSet,
 } from './workoutActions'
 import {
@@ -796,6 +798,99 @@ describe('swapping an exercise (the machine is taken)', () => {
     expect((await db.workouts.get(workout.id))?.swaps?.[second.exerciseId]).toBe(
       benchPress,
     )
+  })
+})
+
+describe('sets logged on the wrong exercise', () => {
+  async function otherExercise(index = 0) {
+    const routines = await listRoutinesWithExercises(db)
+    return routines.find((entry) => entry.routine.name === 'Lower A')!.items[index]
+      .exerciseId
+  }
+
+  /** A finished Upper A with two bench press sets done, a RIR and a note. */
+  async function finishedBench() {
+    const workout = await startWorkout(db, upperA)
+    const [first, second] = await listWorkoutSets(db, workout.id)
+    await updateSet(db, first.id, { weightKg: 32.5, reps: 9, rir: 1 })
+    await toggleSetCompleted(db, first.id)
+    await toggleSetCompleted(db, second.id)
+    await setExerciseNote(db, workout.id, benchPress, 'felt light')
+    await finishWorkout(db, workout.id)
+    return { workout, before: await listWorkoutSets(db, workout.id) }
+  }
+
+  it('moves the done sets as they are, with the note, and "last time" follows', async () => {
+    const right = await otherExercise()
+    const { workout, before } = await finishedBench()
+
+    await correctExercise(db, workout.id, benchPress, right)
+
+    const after = await listWorkoutSets(db, workout.id)
+    expect(after).toHaveLength(2)
+    after.forEach((set, index) => {
+      const { weightKg, reps, rir, completedAt, position } = before[index]
+      expect(set).toMatchObject({
+        exerciseId: right,
+        weightKg,
+        reps,
+        completedAt,
+        position,
+      })
+      expect(set.rir ?? null).toBe(rir ?? null)
+    })
+    expect(await getExerciseNote(db, workout.id, right)).toBe('felt light')
+    expect(await getExerciseNote(db, workout.id, benchPress)).toBe('')
+    expect(await getLastPerformance(db, benchPress, 'none', upperA)).toBeNull()
+    expect((await getLastPerformance(db, right, 'none', upperA))?.sets).toHaveLength(2)
+  })
+
+  it('undo puts everything back, and only the sets that had moved', async () => {
+    const right = await otherExercise()
+    const { workout, before } = await finishedBench()
+    // The right exercise was already in the workout, with a set and a note of its own.
+    const own = await addSetToFinishedWorkout(db, workout.id, right)
+    await setExerciseNote(db, workout.id, right, 'own note')
+
+    const correction = await correctExercise(db, workout.id, benchPress, right)
+    expect(groupSetsByExercise(await listWorkoutSets(db, workout.id))).toHaveLength(1)
+    expect(await getExerciseNote(db, workout.id, right)).toBe('own note\nfelt light')
+
+    await undoCorrection(db, correction!)
+
+    const after = await listWorkoutSets(db, workout.id)
+    expect(after.filter((set) => set.exerciseId === benchPress)).toHaveLength(2)
+    expect(after.find((set) => set.id === own.id)?.exerciseId).toBe(right)
+    expect(after[0].rir).toBe(before[0].rir)
+    expect(await getExerciseNote(db, workout.id, benchPress)).toBe('felt light')
+    expect(await getExerciseNote(db, workout.id, right)).toBe('own note')
+  })
+
+  it('mid-workout the pending sets go too and keep the target of the routine', async () => {
+    const [right, other] = [await otherExercise(0), await otherExercise(1)]
+    const workout = await startWorkout(db, upperA)
+    const [first] = await listWorkoutSets(db, workout.id)
+    await toggleSetCompleted(db, first.id)
+
+    await correctExercise(db, workout.id, benchPress, right)
+    await correctExercise(db, workout.id, right, other)
+
+    const sets = await listWorkoutSets(db, workout.id)
+    expect(sets.filter((set) => set.exerciseId === other)).toHaveLength(3)
+    expect((await db.workouts.get(workout.id))?.swaps).toEqual({ [other]: benchPress })
+
+    // Back to the routine's own exercise: there is no swap left to remember.
+    await correctExercise(db, workout.id, other, benchPress)
+    expect((await db.workouts.get(workout.id))?.swaps).toEqual({})
+  })
+
+  it('changes nothing for the same exercise or one that is not in the workout', async () => {
+    const { workout } = await finishedBench()
+
+    expect(await correctExercise(db, workout.id, benchPress, benchPress)).toBeNull()
+    expect(
+      await correctExercise(db, workout.id, await otherExercise(), benchPress),
+    ).toBeNull()
   })
 })
 

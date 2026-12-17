@@ -40,7 +40,7 @@ import {
   getLastPerformance,
   listRecentSessionSets,
 } from './workoutQueries'
-import { numberSets, previousSetsById } from './workoutStats'
+import { isCompleted, numberSets, previousSetsById } from './workoutStats'
 
 type ExerciseBlockProps = {
   workoutId: ID
@@ -66,6 +66,8 @@ type ExerciseBlockProps = {
   onRemove: () => void
   /** "Trocar exercício": opens the picker on the same muscle group. */
   onSwap: () => void
+  /** "Anotei no exercício errado": moves every set, done ones included. */
+  onCorrect: () => void
 }
 
 /** How many previous sessions the plateau check reads (3 judged + the best before them). */
@@ -133,6 +135,7 @@ export function ExerciseBlock({
   onToggleSet,
   onRemove,
   onSwap,
+  onCorrect,
 }: ExerciseBlockProps) {
   const { t, format, note } = useI18n()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -419,6 +422,18 @@ export function ExerciseBlock({
               }}
             >
               {t.workout.swap.action}
+            </Button>
+          )}
+          {/* With nothing done yet, "Trocar exercício" already says it all. */}
+          {sets.some(isCompleted) && (
+            <Button
+              fullWidth
+              onClick={() => {
+                setMenuOpen(false)
+                onCorrect()
+              }}
+            >
+              {t.workout.correct.action}
             </Button>
           )}
           <Button

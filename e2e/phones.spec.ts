@@ -107,11 +107,19 @@ for (const phone of PHONES) {
     await page.locator('main a[href="/historico/volume"]').click()
     await check('volume')
     await back()
+    // By address: the "workout in progress" notice is also a link with a routine's name.
     await page
-      .getByRole('link', { name: /Push|Pull|Legs/ })
+      .locator('main a[href^="/historico/"]')
+      .filter({ hasText: /Push|Pull|Legs/ })
       .first()
       .click()
     await check('finished workout')
+    await page
+      .getByRole('button', { name: /^Trocar exercício/ })
+      .first()
+      .click()
+    await check('exercise correction')
+    await page.keyboard.press('Escape')
 
     await tab('Exercícios')
     await check('exercises')
@@ -131,6 +139,14 @@ for (const phone of PHONES) {
 
     await tab('Treino')
     await check('active workout')
+    await page
+      .getByRole('button', { name: /^Mais opções/ })
+      .first()
+      .click()
+    await check('exercise menu')
+    await page.getByRole('button', { name: 'Anotei no exercício errado' }).click()
+    await check('exercise correction mid-workout')
+    await page.keyboard.press('Escape')
     await page
       .getByRole('button', { name: /^Concluir série/ })
       .first()

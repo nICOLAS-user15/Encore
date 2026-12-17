@@ -21,6 +21,7 @@ import {
 } from './workoutQueries'
 import { pendingPlannedSets, type PlannedValues } from './progression'
 import {
+  exerciseNoteOf,
   finishTime,
   hasWorkoutBegun,
   isWorkingSet,
@@ -533,6 +534,99 @@ export async function swapExercise(
     const original = Object.hasOwn(swaps, fromId) ? swaps[fromId] : fromId
     await updateRecord(db.workouts, workoutId, { swaps: { ...swaps, [toId]: original } })
     return pending.length
+  })
+}
+
+/** What `correctExercise` changed, for "Desfazer" (`undoCorrection`). */
+export type ExerciseCorrection = {
+  workoutId: ID
+  fromId: ID
+  toId: ID
+  /** The sets that moved, with the reps in reserve they had. */
+  sets: Array<Pick<SetEntry, 'id' | 'rir'>>
+  /** The day's notes of the two exercises, as they were ('' = none). */
+  fromNote: string
+  toNote: string
+  swaps: Record<ID, ID>
+}
+
+/**
+ * The sets were logged on the WRONG exercise (barbell curl instead of EZ-bar curl): all of
+ * them move to `toId`, done ones included, with the day's note. Unlike `swapExercise`,
+ * nothing is pre-filled: load, reps and time of each set are what the user really did, only
+ * the exercise was wrong. If `toId` is already in the workout, the two become one.
+ * Records, volume, charts and "last time" are derived from the sets and follow on their own.
+ */
+export async function correctExercise(
+  db: EncoreDB,
+  workoutId: ID,
+  fromId: ID,
+  toId: ID,
+): Promise<ExerciseCorrection | null> {
+  return db.transaction('rw', [db.workouts, db.setEntries, db.exercises], async () => {
+    const workout = await db.workouts.get(workoutId)
+    const sets = (await listWorkoutSets(db, workoutId)).filter(
+      (set) => set.exerciseId === fromId,
+    )
+    if (!workout || !isActive(workout) || fromId === toId || sets.length === 0) {
+      return null
+    }
+    // A timed exercise has no reps in reserve.
+    const timed = traitsOf(await db.exercises.get(toId)).measure === 'time'
+    for (const set of sets) {
+      await updateRecord(db.setEntries, set.id, {
+        exerciseId: toId,
+        ...(timed && { rir: null }),
+      })
+    }
+
+    const swaps = workout.swaps ?? {}
+    const fromNote = exerciseNoteOf(workout, fromId)
+    const toNote = exerciseNoteOf(workout, toId)
+    // The routine's target follows, as in a swap; nothing is left of the wrong exercise.
+    const original = Object.hasOwn(swaps, fromId) ? swaps[fromId] : fromId
+    const others = Object.entries(swaps).filter(([id]) => id !== fromId && id !== toId)
+    const notes = withExerciseNote(workout.exerciseNotes, fromId, '')
+    await updateRecord(db.workouts, workoutId, {
+      swaps: Object.fromEntries(
+        original === toId ? others : [...others, [toId, original]],
+      ),
+      exerciseNotes: withExerciseNote(
+        notes,
+        toId,
+        [toNote, fromNote].filter(Boolean).join('\n'),
+      ),
+    })
+    return {
+      workoutId,
+      fromId,
+      toId,
+      sets: sets.map(({ id, rir }) => ({ id, rir: rir ?? null })),
+      fromNote,
+      toNote,
+      swaps,
+    }
+  })
+}
+
+/** Undoes `correctExercise`: exactly the sets it moved go back, with both notes. */
+export async function undoCorrection(
+  db: EncoreDB,
+  correction: ExerciseCorrection,
+): Promise<void> {
+  const { workoutId, fromId, toId, fromNote, toNote, swaps } = correction
+  await db.transaction('rw', [db.workouts, db.setEntries], async () => {
+    for (const { id, rir } of correction.sets) {
+      await updateRecord(db.setEntries, id, { exerciseId: fromId, rir })
+    }
+    await updateRecordWith(db.workouts, workoutId, (workout) => ({
+      swaps,
+      exerciseNotes: withExerciseNote(
+        withExerciseNote(workout.exerciseNotes, toId, toNote),
+        fromId,
+        fromNote,
+      ),
+    }))
   })
 }
 

@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **Logged the wrong exercise?** Open the workout in the history and choose "Swap exercise" on it: all its sets move to the right one with the same loads and reps, and your records, charts and "last time" follow. During a workout, the same is in the ⋯ menu of the exercise. It can be undone.
+
 ## [1.4.0] - 2026-12-17
 
 The third step towards version 2: the design. The app looks and moves like one finished thing, on the phone and on the computer.

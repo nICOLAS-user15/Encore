@@ -31,6 +31,7 @@ import { scrollToSet } from './scrollToSet'
 import { WorkoutTimer } from './WorkoutTimer'
 import {
   addExerciseToWorkout,
+  correctExercise,
   deleteSet,
   deleteWorkout,
   finishWorkout,
@@ -40,6 +41,7 @@ import {
   restoreSets,
   setSetCompleted,
   swapExercise,
+  undoCorrection,
   updateSet,
 } from './workoutActions'
 import { listWorkoutSets } from './workoutQueries'
@@ -95,6 +97,8 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
   const [confirmation, setConfirmation] = useState<Confirmation>(null)
   // Exercise being swapped ("Trocar exercício"), or null.
   const [swappingId, setSwappingId] = useState<ID | null>(null)
+  // Exercise logged by mistake ("Anotei no exercício errado"), or null.
+  const [correctingId, setCorrectingId] = useState<ID | null>(null)
 
   // Arriving from the rest bar's "Próxima" on another tab: bring that set into view.
   const arrivalSetId = (useLocation().state as { scrollToSet?: string } | null)
@@ -272,6 +276,21 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
     await once(() => run(() => addExerciseToWorkout(db, workout.id, exercise.id)))
   }
 
+  async function handleCorrect(exercise: Exercise) {
+    const from = correctingId
+    setCorrectingId(null)
+    if (from) {
+      const correction = await once(() =>
+        run(() => correctExercise(db, workout.id, from, exercise.id)),
+      )
+      if (correction) {
+        showUndo(t.workout.correct.done(exerciseName(exercise)), () =>
+          undoCorrection(db, correction),
+        )
+      }
+    }
+  }
+
   async function handleConfirm() {
     // Finishing or discarding does not navigate from here: ActiveWorkoutScreen notices that the
     // workout is no longer active and goes to the history (or back to the list).
@@ -365,6 +384,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
                 onEditSet={(set) => setEditingSetId(set.id)}
                 onToggleSet={(set) => void handleToggle(set)}
                 onSwap={() => setSwappingId(group.exerciseId)}
+                onCorrect={() => setCorrectingId(group.exerciseId)}
                 onRemove={() =>
                   setConfirmation({ kind: 'remove', exerciseId: group.exerciseId })
                 }
@@ -438,6 +458,18 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
             void once(() => run(() => swapExercise(db, workout.id, from, exercise.id)))
           }
         }}
+      />
+
+      {/* "Anotei no exercício errado": the done sets move too, with their numbers. */}
+      <ExercisePicker
+        open={correctingId !== null}
+        title={t.workout.correct.title}
+        initialGroup={
+          correctingId ? exerciseMap.get(correctingId)?.muscleGroup : undefined
+        }
+        excludeIds={correctingId ? [correctingId] : undefined}
+        onClose={() => setCorrectingId(null)}
+        onPick={(exercise) => void handleCorrect(exercise)}
       />
 
       <ConfirmSheet

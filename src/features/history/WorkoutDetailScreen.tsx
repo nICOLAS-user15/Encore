@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useParams } from 'react-router'
 import { isJustFinished } from '../../app/routeHandle'
 import { db } from '../../db/db'
 import { traitsOf } from '../../db/exerciseTraits'
-import type { ID } from '../../db/types'
+import type { Exercise, ID } from '../../db/types'
 import { useI18n } from '../../i18n/context'
 import { cn } from '../../lib/cn'
 import { Button } from '../../ui/Button'
@@ -16,6 +16,7 @@ import { ScreenHeader } from '../../ui/ScreenHeader'
 import { SkeletonList } from '../../ui/Skeleton'
 import { useAction, useToast } from '../../ui/toastContext'
 import { useSingleFlight } from '../../ui/useSingleFlight'
+import { ExercisePicker } from '../exercises/ExercisePicker'
 import { useExerciseMap } from '../exercises/useExerciseMap'
 import { RecordBadge } from '../records/RecordBadge'
 import { getWorkoutRecordIds } from '../records/recordsQueries'
@@ -26,12 +27,14 @@ import { ExerciseNoteEditor } from '../workout/ExerciseNoteEditor'
 import { SetEditor, type SetValues } from '../workout/SetEditor'
 import {
   addSetToFinishedWorkout,
+  correctExercise,
   deleteSet,
   deleteWorkout,
   restoreSets,
   restoreWorkout,
   setExerciseNote,
   setWorkoutDuration,
+  undoCorrection,
   updateSet,
 } from '../workout/workoutActions'
 import {
@@ -78,6 +81,8 @@ export function WorkoutDetailScreen() {
   const [editingSetId, setEditingSetId] = useState<ID | null>(null)
   // Exercise whose note is open in the editor.
   const [noteExerciseId, setNoteExerciseId] = useState<ID | null>(null)
+  // Exercise being corrected ("Trocar exercício"), or null.
+  const [correctingId, setCorrectingId] = useState<ID | null>(null)
   const [durationOpen, setDurationOpen] = useState(false)
   const run = useAction()
   const once = useSingleFlight()
@@ -161,6 +166,21 @@ export function WorkoutDetailScreen() {
       const deletedId = await run(() => deleteSet(db, deleted.id))
       if (deletedId !== undefined) {
         showUndo(t.workout.setDeleted, () => restoreSets(db, [deletedId]))
+      }
+    }
+  }
+
+  async function handleCorrect(exercise: Exercise) {
+    const from = correctingId
+    setCorrectingId(null)
+    if (from) {
+      const correction = await once(() =>
+        run(() => correctExercise(db, workout.id, from, exercise.id)),
+      )
+      if (correction) {
+        showUndo(t.workout.correct.done(exerciseName(exercise)), () =>
+          undoCorrection(db, correction),
+        )
       }
     }
   }
@@ -298,6 +318,14 @@ export function WorkoutDetailScreen() {
                     >
                       {note ? t.workout.note.edit : t.workout.note.add}
                     </Button>
+                    <Button
+                      variant="ghost"
+                      className="col-span-2"
+                      aria-label={t.workout.forExercise(t.workout.swap.action, name)}
+                      onClick={() => setCorrectingId(group.exerciseId)}
+                    >
+                      {t.workout.swap.action}
+                    </Button>
                   </div>
                 </Card>
               )
@@ -334,6 +362,18 @@ export function WorkoutDetailScreen() {
         onClose={() => setEditingSetId(null)}
         onSave={(values) => void handleSaveSet(values)}
         onDelete={() => void handleDeleteSet()}
+      />
+
+      {/* Logged on the wrong exercise: the same muscle group first; the sets only move. */}
+      <ExercisePicker
+        open={correctingId !== null}
+        title={t.workout.correct.title}
+        initialGroup={
+          correctingId ? exerciseMap.get(correctingId)?.muscleGroup : undefined
+        }
+        excludeIds={correctingId ? [correctingId] : undefined}
+        onClose={() => setCorrectingId(null)}
+        onPick={(exercise) => void handleCorrect(exercise)}
       />
 
       <ExerciseNoteEditor

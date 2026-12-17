@@ -173,6 +173,12 @@ export const pt = {
       action: 'Trocar exercício',
       title: (name: string) => `Trocar ${name}`,
     },
+    /** Sets logged on the wrong exercise: all of them move, with their loads and reps. */
+    correct: {
+      action: 'Anotei no exercício errado',
+      title: 'Qual foi o exercício certo?',
+      done: (name: string) => `Séries movidas para ${name}`,
+    },
     moreOptions: (name: string) => `Mais opções: ${name}`,
     /** An exercise's last sessions, opened by tapping its name mid-workout. */
     history: {
@@ -545,7 +551,8 @@ export const pt = {
     setCount: (n: number, text: string) =>
       `${text} ${n > 0 && n < 2 ? 'série' : 'séries'}`,
     halfSets: 'Cada série conta meia para os músculos que só ajudam no exercício.',
-    editHint: 'Abra uma série para corrigir a carga ou as repetições.',
+    editHint:
+      'Abra uma série para corrigir a carga ou as repetições. Se anotou no exercício errado, use "Trocar exercício": as séries ficam como estão.',
     /** Correcting how long a finished workout lasted. */
     fixDuration: 'Corrigir duração',
     durationTitle: 'Duração do treino',

@@ -228,6 +228,39 @@ describe('correcting a finished workout', () => {
     await waitFor(() => expect(screen.getAllByText('25 kg × 8')).toHaveLength(3))
   })
 
+  it('sets logged on the wrong exercise move to the right one, and it can be undone', async () => {
+    renderDetail((await finishBench(2)).id)
+
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Trocar exercício: Supino reto com barra',
+      }),
+    )
+    const picker = await screen.findByRole('dialog', {
+      name: 'Qual foi o exercício certo?',
+    })
+    // The picker opens on the same muscle group, without the exercise being corrected.
+    const options = await within(picker).findAllByRole('button', { name: /supino/i })
+    expect(options.some((item) => /^Supino reto com barra/.test(item.textContent))).toBe(
+      false,
+    )
+    fireEvent.click(options[0])
+
+    expect(await screen.findByRole('button', { name: 'Desfazer' })).toBeInTheDocument()
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('heading', { name: 'Supino reto com barra' }),
+      ).not.toBeInTheDocument(),
+    )
+    expect(screen.getAllByText('25 kg × 8')).toHaveLength(2)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
+    expect(
+      await screen.findByRole('heading', { name: 'Supino reto com barra' }),
+    ).toBeInTheDocument()
+    expect(screen.getAllByText('25 kg × 8')).toHaveLength(2)
+  })
+
   it('the only set of the workout cannot be deleted (the workout can)', async () => {
     renderDetail((await finishBench(1)).id)
 

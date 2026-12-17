@@ -140,6 +140,11 @@ export const en: Messages = {
       action: 'Swap exercise',
       title: (name) => `Swap ${name}`,
     },
+    correct: {
+      action: 'I logged the wrong exercise',
+      title: 'Which exercise was it?',
+      done: (name) => `Sets moved to ${name}`,
+    },
     moreOptions: (name) => `More options: ${name}`,
     history: {
       label: 'Last sessions',
@@ -494,7 +499,8 @@ export const en: Messages = {
     durationUnit: 'min',
     durationHint:
       'For a workout left open or with the timer forgotten. The start does not change.',
-    editHint: 'Open a set to fix its load or reps.',
+    editHint:
+      'Open a set to fix its load or reps. If you logged the wrong exercise, use "Swap exercise": the sets stay as they are.',
     addSetTo: (name) => `Add a set to ${name}`,
     loadMore: 'Load more',
     showing: (shown, total) => `Showing ${shown} of ${total}`,
