@@ -89,22 +89,27 @@
   --animate-*: initial;
 
   /*
-   * App entry (Splash, first opening of the day), 2.35s in all, a tap skips it. The times
-   * must match SPLASH_OPEN_MS and SPLASH_DURATION_MS (Splash.tsx):
-   *   0ms the bar draws itself from the middle · 300ms the plates go on, each with a jolt
-   *   (they have weight) · 700ms ENCORE prints letter by letter (`splash-letters`) ·
-   *   1300ms it glitches once · 1350ms the red light comes on under it · 1800ms it all
-   *   fades · 1900ms a curtain opens from the middle onto the Workout tab, which plays its
-   *   welcome (`welcome-in`) at that moment.
+   * App entry (Splash, first opening of the day), 2.1s in all, a tap skips it. A dark gym
+   * whose lights come on. The times must match SPLASH_OPEN_MS and SPLASH_DURATION_MS
+   * (Splash.tsx):
+   *   0ms the stamp shows faintly in the dark · 150ms a band of light crosses the screen
+   *   (`splash-beam`) and lights the stamp where it passes (`splash-lit`) · 1000ms "RE"
+   *   switches on in red like a gym light (`splash-re`), the stamp jolts and the screen
+   *   flashes red once · 1550ms it all fades · 1650ms a curtain opens from the middle onto
+   *   the Workout tab, which plays its welcome (`welcome-in`) at that moment.
    */
-  --animate-splash-bar-draw: splash-bar 400ms cubic-bezier(0.6, 0, 0.2, 1) both;
-  --animate-plate-in-left: plate-in-left 380ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
-  --animate-plate-in-right: plate-in-right 380ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
-  --animate-letter-in: letter-in 280ms linear both;
-  --animate-splash-light: splash-bar 450ms 1350ms cubic-bezier(0.6, 0, 0.2, 1) both;
-  --animate-splash-fade: splash-fade 200ms 1800ms ease-in forwards;
-  --animate-curtain-left: curtain-left 450ms 1900ms cubic-bezier(0.6, 0, 0.2, 1) forwards;
-  --animate-curtain-right: curtain-right 450ms 1900ms cubic-bezier(0.6, 0, 0.2, 1)
+  --animate-splash-ghost: fade-in 300ms ease-out both;
+  /* Both linear, so the lit edge stays under the light: the band (a third of the screen)
+     crosses the stamp (about 34% to 62% of the width) from ~470ms to ~650ms, and the soft
+     edge, which travels 1.5 stamps in all, crosses it in that same stretch. */
+  --animate-splash-sweep: splash-sweep 850ms 150ms linear both;
+  --animate-splash-reveal: splash-reveal 345ms 415ms linear both;
+  --animate-splash-re: splash-re 350ms 1000ms linear both;
+  --animate-splash-thump: splash-thump 300ms 1000ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  --animate-splash-flash: splash-flash 450ms 1000ms ease-out both;
+  --animate-splash-fade: splash-fade 200ms 1550ms ease-in forwards;
+  --animate-curtain-left: curtain-left 450ms 1650ms cubic-bezier(0.6, 0, 0.2, 1) forwards;
+  --animate-curtain-right: curtain-right 450ms 1650ms cubic-bezier(0.6, 0, 0.2, 1)
     forwards;
 
   /* The Workout tab's welcome (src/app/welcome.ts): its parts rise in order, a bit slower
@@ -157,57 +162,59 @@
   --animate-glitch: glitch 440ms 120ms steps(1, end) both;
   --animate-glitch-ghost: glitch-ghost 440ms 120ms steps(1, end) both;
 
-  /* A bar grows along its width (from its `origin-*`). */
-  @keyframes splash-bar {
+  /* The band of light crosses the screen (its width is a third of it), and the lit stamp is
+     uncovered by a soft edge that moves with it. */
+  @keyframes splash-sweep {
     from {
-      transform: scaleX(0);
+      transform: translateX(-100%);
     }
     to {
-      transform: scaleX(1);
+      transform: translateX(300%);
     }
   }
-  /* A plate slides onto the bar, passes its place by a hair and settles: it has weight. */
-  @keyframes plate-in-left {
+  @keyframes splash-reveal {
+    from {
+      mask-position: 100% 0;
+    }
+    to {
+      mask-position: 0 0;
+    }
+  }
+  /* "RE" switches on like a gym light: on, off, on. Fill only: a CSS transform on an SVG
+     path would replace the path's own position. */
+  @keyframes splash-re {
     0% {
-      opacity: 0;
-      transform: translateX(-45vw);
+      fill: var(--color-line-strong);
     }
-    75% {
-      opacity: 1;
-      transform: translateX(3px);
+    35% {
+      fill: var(--color-accent);
     }
+    50% {
+      fill: var(--color-line-strong);
+    }
+    65%,
+    100% {
+      fill: var(--color-accent);
+    }
+  }
+  /* The stamp jolts as the red comes on. */
+  @keyframes splash-thump {
+    0%,
     100% {
       transform: none;
     }
-  }
-  @keyframes plate-in-right {
-    0% {
-      opacity: 0;
-      transform: translateX(45vw);
-    }
-    75% {
-      opacity: 1;
-      transform: translateX(-3px);
-    }
-    100% {
-      transform: none;
+    35% {
+      transform: scale(1.06);
     }
   }
-  /* A letter comes on like ink on a press: it appears, dims once and stays. Opacity only:
-     a CSS transform on an SVG path would replace the path's own position. */
-  @keyframes letter-in {
-    0% {
+  /* One red flash of the whole screen (once, like the end of a rest). */
+  @keyframes splash-flash {
+    0%,
+    100% {
       opacity: 0;
     }
-    30% {
-      opacity: 1;
-    }
-    45% {
-      opacity: 0.25;
-    }
-    60%,
-    100% {
-      opacity: 1;
+    20% {
+      opacity: 0.22;
     }
   }
   @keyframes splash-fade {
@@ -466,28 +473,29 @@
   background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.09), transparent 75%);
 }
 
-/* ENCORE printed letter by letter in the entry (the wordmark's paths, 60ms apart). */
-@utility splash-letters {
-  & > path {
-    animation: var(--animate-letter-in);
-  }
-  & > path:nth-child(1) {
-    animation-delay: 700ms;
-  }
-  & > path:nth-child(2) {
-    animation-delay: 760ms;
-  }
-  & > path:nth-child(3) {
-    animation-delay: 820ms;
-  }
-  & > path:nth-child(4) {
-    animation-delay: 880ms;
-  }
-  & > path:nth-child(5) {
-    animation-delay: 940ms;
-  }
-  & > path:nth-child(6) {
-    animation-delay: 1000ms;
+/*
+ * The entry's light (Splash), approved by the author as the one exception to "no other
+ * gradients": the band of light that crosses the dark screen...
+ */
+@utility splash-beam {
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 244 230 / 0.12),
+    transparent
+  );
+}
+/* ...and the soft edge that uncovers the lit stamp behind it (a mask, so nothing is painted). */
+@utility splash-lit {
+  mask-image: linear-gradient(90deg, #000 40%, transparent 60%);
+  mask-size: 250% 100%;
+  mask-repeat: no-repeat;
+  mask-position: 100% 0;
+}
+/* The stamp's last row, "RE": dark until it switches on in red. */
+@utility splash-re {
+  & g:nth-of-type(3) path {
+    animation: var(--animate-splash-re);
   }
 }
 
