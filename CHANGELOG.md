@@ -7,7 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- **A warm-up worked out for you:** "+ Warm-up" in the ⋯ menu of an exercise now shows a ramp toward your first set before adding it, each set with its share of the working load (about 40% × 8, 60% × 5, 80% × 3). A compound lift gets three sets, an isolation exercise two, and a muscle that already worked today a single one. One line says why.
 - **Logged the wrong exercise?** Open the workout in the history and choose "Swap exercise" on it: all its sets move to the right one with the same loads and reps, and your records, charts and "last time" follow. During a workout, the same is in the ⋯ menu of the exercise. It can be undone.
+
+### Changed
+
+- **Every screen opens the same way:** the new page rises into place, on the phone and on the computer, instead of sliding from a different side each time.
+- A warm-up from the routine no longer repeats the empty bar twice.
 
 ## [1.4.0] - 2026-12-17
 

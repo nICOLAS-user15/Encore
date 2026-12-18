@@ -167,6 +167,27 @@ export const pt = {
     warmup: 'Aquecimento',
     /** Short label in place of the warm-up set number. */
     warmupShort: 'Aquec.',
+    /** "+ Aquecimento": the suggested ramp toward the first working set (`planWarmup`). */
+    warmupPlan: {
+      working: (load: string) => `Carga de trabalho: ${load}`,
+      reasons: {
+        compound:
+          'Exercício composto: três séries em rampa, cada uma com menos repetições, para chegar aquecido à primeira série sem se cansar.',
+        isolation: 'Exercício isolado: duas séries em rampa bastam.',
+        muscleWarm: (muscle: string) =>
+          `${muscle} já trabalhou hoje: uma série de reconhecimento basta.`,
+        bodyweight: 'Sem carga para aumentar: uma série com metade das repetições.',
+        light:
+          'A carga já é leve: a primeira série serve de aquecimento. Faça as primeiras repetições com calma.',
+        noLoad: 'Preencha a carga da primeira série para calcular o aquecimento.',
+      },
+      /** Share of the working load, in front of each suggested set. */
+      percent: (percent: number) => `${percent}%`,
+      /** Accessible name of a row: "40% da carga de trabalho: 40 kg × 8". */
+      rowLabel: (percent: number, set: string) =>
+        `${percent}% da carga de trabalho: ${set}`,
+      add: 'Adicionar aquecimento',
+    },
     removeExercise: 'Remover exercício',
     /** "Trocar exercício": the machine is taken; replaces the pending sets in place. */
     swap: {

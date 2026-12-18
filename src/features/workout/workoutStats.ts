@@ -97,29 +97,6 @@ export function numberSets(sets: SetEntry[]): Array<number | null> {
 }
 
 /**
- * Suggested load for a warm-up: half of the first working set,
- * rounded down to the equipment's load step, with the same reps.
- */
-export function warmupValues(
-  sets: Array<Pick<SetEntry, 'type' | 'weightKg' | 'reps'>>,
-  /** The equipment's load step (a 5 kg stack has no 22.5 kg). */
-  stepKg = 2.5,
-): {
-  weightKg: number
-  reps: number
-} {
-  const firstWorking = sets.find(isWorkingSet)
-  if (!firstWorking) {
-    return { weightKg: 0, reps: 0 }
-  }
-  return {
-    weightKg:
-      Math.round(Math.floor(firstWorking.weightKg / 2 / stepKg) * stepKg * 100) / 100,
-    reps: firstWorking.reps,
-  }
-}
-
-/**
  * Next routine in the sequence: the one after the last trained
  * (wrapping to the start at the end of the list). With no history, suggests the first.
  */
@@ -293,7 +270,11 @@ export function targetFor<T>(
 /** Most warm-up sets a routine item can ask for. */
 export const MAX_WARMUP_SETS = 3
 
-/** Warm-up ramps (fraction of the first working load × reps), by number of sets. */
+/**
+ * Warm-up ramps (fraction of the first working load × reps), by number of sets. The load
+ * climbs while the reps drop: the light sets rehearse the movement and warm the joints, the
+ * last ones get close to the working load with few reps, so nothing tires before set 1.
+ */
 const WARMUP_RAMPS: Record<number, Array<[number, number]>> = {
   1: [[0.6, 5]],
   2: [
@@ -307,29 +288,35 @@ const WARMUP_RAMPS: Record<number, Array<[number, number]>> = {
   ],
 }
 
+/** One warm-up set: its load, its reps and the share of the working load it aims at. */
+export type WarmupStep = { weightKg: number; reps: number; percent: number }
+
 /**
- * The warm-up sets generated at the start of a workout (`RoutineExercise.warmupSets`):
- * a ramp toward the first working load, each load rounded DOWN to the equipment step and
- * never under `minKg` (the bar). A step that would reach the working load is dropped,
- * and a load of 0 (bodyweight) gets no warm-up.
+ * A ramp of warm-up sets toward the first working load (`RoutineExercise.warmupSets` at the
+ * start of a workout, and the suggestion of "+ Aquecimento"): each load rounded DOWN to the
+ * equipment step and never under `minKg` (the bar). A step that would reach the working
+ * load is dropped, so is one that repeats the load of the step before it (two sets with
+ * the empty bar), and a load of 0 (bodyweight) gets no warm-up.
  */
 export function warmupRamp(
   workingKg: number,
   count: number,
   stepKg: number,
   minKg = 0,
-): Array<{ weightKg: number; reps: number }> {
+): WarmupStep[] {
   const ramp = WARMUP_RAMPS[Math.min(count, MAX_WARMUP_SETS)] ?? []
   if (workingKg <= 0 || stepKg <= 0) {
     return []
   }
-  return ramp
-    .map(([fraction, reps]) => ({
-      weightKg: Math.max(
-        minKg,
-        Math.round(Math.floor((workingKg * fraction) / stepKg) * stepKg * 100) / 100,
-      ),
-      reps,
-    }))
-    .filter((set) => set.weightKg > 0 && set.weightKg < workingKg)
+  const steps: WarmupStep[] = []
+  for (const [fraction, reps] of ramp) {
+    const weightKg = Math.max(
+      minKg,
+      Math.round(Math.floor((workingKg * fraction) / stepKg) * stepKg * 100) / 100,
+    )
+    if (weightKg > 0 && weightKg < workingKg && weightKg !== steps.at(-1)?.weightKg) {
+      steps.push({ weightKg, reps, percent: Math.round(fraction * 100) })
+    }
+  }
+  return steps
 }

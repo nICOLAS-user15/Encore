@@ -33,7 +33,14 @@ import {
 import { ExerciseHistorySheet } from './ExerciseHistorySheet'
 import { ExerciseNoteEditor } from './ExerciseNoteEditor'
 import { SetRow } from './SetRow'
-import { addSet, applyPlannedValues, setExerciseNote } from './workoutActions'
+import { planWarmup } from './warmup'
+import { WarmupSheet } from './WarmupSheet'
+import {
+  addSet,
+  addWarmupSets,
+  applyPlannedValues,
+  setExerciseNote,
+} from './workoutActions'
 import { detectPlateau } from './plateau'
 import {
   getExerciseNote,
@@ -61,6 +68,8 @@ type ExerciseBlockProps = {
   nextSetId: ID | null
   /** Equipment load step for the suggestion; `null` = bodyweight (reps only). */
   progressionStepKg: number | null
+  /** What the suggested warm-up needs to know beyond the sets (see `planWarmup`). */
+  warmup: WarmupSetup
   onEditSet: (set: SetEntry) => void
   onToggleSet: (set: SetEntry) => void
   onRemove: () => void
@@ -68,6 +77,18 @@ type ExerciseBlockProps = {
   onSwap: () => void
   /** "Anotei no exercício errado": moves every set, done ones included. */
   onCorrect: () => void
+}
+
+/** The equipment and the day, for the suggested warm-up of "+ Aquecimento". */
+export type WarmupSetup = {
+  /** The equipment's load step (not `null`: a bodyweight exercise may have added load). */
+  stepKg: number
+  /** The empty bar for a barbell, else 0. */
+  minKg: number
+  /** Another exercise of the same main muscle already has a completed working set. */
+  muscleWarm: boolean
+  /** The main muscle, in the app language. */
+  muscleName: string
 }
 
 /** How many previous sessions the plateau check reads (3 judged + the best before them). */
@@ -131,6 +152,7 @@ export function ExerciseBlock({
   note: todayNote,
   nextSetId,
   progressionStepKg,
+  warmup,
   onEditSet,
   onToggleSet,
   onRemove,
@@ -141,11 +163,20 @@ export function ExerciseBlock({
   const [menuOpen, setMenuOpen] = useState(false)
   const [noteOpen, setNoteOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [warmupOpen, setWarmupOpen] = useState(false)
   const assisted = isAssisted(traits)
   /** Assisted: less help is harder, so the rules below read the loads turned around. */
   const harder = <T extends { weightKg: number }>(list: T[]) =>
     assisted ? flipLoads(list) : list
   const effortStep = EFFORT_STEP[traits.measure]
+  // The suggested warm-up toward the first working set, from what is on screen right now.
+  const warmupPlan = planWarmup({
+    sets,
+    traits,
+    stepKg: warmup.stepKg,
+    minKg: warmup.minKg,
+    muscleWarm: warmup.muscleWarm,
+  })
   const run = useAction()
   // "+ Série" creates a row: a double tap must not create two.
   const once = useSingleFlight()
@@ -396,17 +427,7 @@ export function ExerciseBlock({
               fullWidth
               onClick={() => {
                 setMenuOpen(false)
-                void once(() =>
-                  run(() =>
-                    addSet(
-                      db,
-                      workoutId,
-                      exerciseId,
-                      'warmup',
-                      progressionStepKg ?? undefined,
-                    ),
-                  ),
-                )
+                setWarmupOpen(true)
               }}
             >
               {t.workout.addWarmup}
@@ -457,6 +478,23 @@ export function ExerciseBlock({
         traits={traits}
         onClose={() => setHistoryOpen(false)}
       />
+
+      {canWarmUp(traits) && (
+        <WarmupSheet
+          open={warmupOpen}
+          name={name}
+          traits={traits}
+          plan={warmupPlan}
+          muscleName={warmup.muscleName}
+          onClose={() => setWarmupOpen(false)}
+          onAdd={() => {
+            // Closes BEFORE the write: a second tap finds no button.
+            setWarmupOpen(false)
+            const steps = warmupPlan.sets
+            void once(() => run(() => addWarmupSets(db, workoutId, exerciseId, steps)))
+          }}
+        />
+      )}
 
       <ExerciseNoteEditor
         open={noteOpen}

@@ -8,7 +8,7 @@ import { syncSeedExercises } from '../../db/seed'
 import { importTestProgram } from '../../test/fixtures'
 import { listRoutinesWithExercises } from '../routines/routineQueries'
 import {
-  addSet,
+  addWarmupSets,
   applyPlannedValues,
   finishWorkout,
   startWorkout,
@@ -54,7 +54,9 @@ describe('applyLoadSuggestion (in the database)', () => {
   it('changes only the planned sets still pending for this exercise', async () => {
     const { routineId, bench } = await finishBenchAtTopOfRange(db)
     const workout = await startWorkout(db, routineId)
-    const warmup = await addSet(db, workout.id, bench, 'warmup')
+    const [warmup] = await addWarmupSets(db, workout.id, bench, [
+      { weightKg: 12.5, reps: 8 },
+    ])
     const [first] = (await listWorkoutSets(db, workout.id)).filter(
       (set) => set.exerciseId === bench && set.type === 'normal',
     )

@@ -23,7 +23,7 @@ import { tapFeedback } from '../../lib/haptics'
 import { useWakeLock } from '../../lib/useWakeLock'
 import { plateSetupFor, weightStepFor } from '../settings/settingsRepository'
 import { useSettings } from '../settings/useSettings'
-import { ExerciseBlock } from './ExerciseBlock'
+import { ExerciseBlock, type WarmupSetup } from './ExerciseBlock'
 import { useRest } from './restContext'
 import { SetEditor, type SetValues } from './SetEditor'
 import { WorkoutProgress } from './WorkoutProgress'
@@ -136,6 +136,26 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
   const equipmentOf = (exerciseId: ID) =>
     exerciseMap.get(exerciseId)?.equipment ?? 'barbell'
   const traitsFor = (exerciseId: ID) => traitsOf(exerciseMap.get(exerciseId))
+  // Main muscles that already did a completed working set today, per exercise: the
+  // warm-up of another exercise for the same muscle can be shorter.
+  const warmMuscleBy = new Map<ID, string>()
+  for (const set of completedWorkingSets(sets)) {
+    const muscle = exerciseMap.get(set.exerciseId)?.muscleGroup
+    if (muscle) warmMuscleBy.set(set.exerciseId, muscle)
+  }
+  const warmupSetupOf = (exerciseId: ID): WarmupSetup => {
+    const exercise = exerciseMap.get(exerciseId)
+    const equipment = equipmentOf(exerciseId)
+    const muscle = exercise?.muscleGroup
+    return {
+      stepKg: weightStepFor(settings, equipment),
+      minKg: equipment === 'barbell' ? settings.barWeightKg : 0,
+      muscleWarm: [...warmMuscleBy].some(
+        ([otherId, otherMuscle]) => otherId !== exerciseId && otherMuscle === muscle,
+      ),
+      muscleName: muscle ? t.muscleGroups[muscle] : '',
+    }
+  }
   /** Step for the suggestion: `null` for bodyweight (progresses in reps). */
   const progressionStepOf = (exerciseId: ID) => {
     const equipment = equipmentOf(exerciseId)
@@ -381,6 +401,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
                 note={exerciseNoteOf(workout, group.exerciseId)}
                 nextSetId={nextSetId}
                 progressionStepKg={progressionStepOf(group.exerciseId)}
+                warmup={warmupSetupOf(group.exerciseId)}
                 onEditSet={(set) => setEditingSetId(set.id)}
                 onToggleSet={(set) => void handleToggle(set)}
                 onSwap={() => setSwappingId(group.exerciseId)}

@@ -907,10 +907,10 @@ describe('warm-up sets from the routine', () => {
     const sets = (await listWorkoutSets(db, workout.id)).filter(
       (set) => set.exerciseId === first.exerciseId,
     )
-    // Bench press, reference 25 kg on a 20 kg bar: 40% and 70% stay at the bar.
+    // Bench press, reference 25 kg on a 20 kg bar: 40% and 70% are both the empty bar,
+    // and the same load twice is one warm-up set.
     expect(sets.map((set) => [set.type, set.weightKg, set.reps])).toEqual([
       ['warmup', 20, 8],
-      ['warmup', 20, 3],
       ['normal', 25, 8],
       ['normal', 25, 8],
       ['normal', 25, 8],

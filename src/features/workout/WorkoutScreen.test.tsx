@@ -614,6 +614,7 @@ describe('rest bar: what comes next', () => {
     )
     const menu = await screen.findByRole('dialog', { name: 'Supino reto com barra' })
     fireEvent.click(within(menu).getByRole('button', { name: '+ Aquecimento' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Adicionar aquecimento' }))
     fireEvent.click(
       await screen.findByRole('button', { name: /^Concluir série Aquec. de Supino/ }),
     )

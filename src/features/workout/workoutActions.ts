@@ -26,7 +26,6 @@ import {
   hasWorkoutBegun,
   isWorkingSet,
   warmupRamp,
-  warmupValues,
   withDuration,
   withExerciseNote,
 } from './workoutStats'
@@ -282,19 +281,38 @@ export async function addSet(
   db: EncoreDB,
   workoutId: ID,
   exerciseId: ID,
-  type: SetType,
-  /** The equipment's load step: a warm-up load is rounded down to it (default 2.5 kg). */
-  stepKg = 2.5,
+  type: Exclude<SetType, 'warmup'>,
 ): Promise<SetEntry> {
   return db.transaction('rw', db.setEntries, async () => {
     const sets = (await listWorkoutSets(db, workoutId)).filter(
       (set) => set.exerciseId === exerciseId,
     )
-    // Warm-up: half the load of the first working set; normal/encore: a copy of the last one.
-    const values =
-      type === 'warmup' ? warmupValues(sets, stepKg) : lastWorkingValues(sets)
     const position = await nextPosition(db, workoutId)
-    return createSet(db, workoutId, exerciseId, position, values, type)
+    return createSet(db, workoutId, exerciseId, position, lastWorkingValues(sets), type)
+  })
+}
+
+/**
+ * "Adicionar aquecimento": creates the warm-up sets the screen showed (`planWarmup`), in
+ * order, in one transaction. They are listed before the working sets even though they are
+ * added later (`groupSetsByExercise`).
+ */
+export async function addWarmupSets(
+  db: EncoreDB,
+  workoutId: ID,
+  exerciseId: ID,
+  steps: SetValues[],
+): Promise<SetEntry[]> {
+  return db.transaction('rw', db.setEntries, async () => {
+    let position = await nextPosition(db, workoutId)
+    const created: SetEntry[] = []
+    for (const step of steps) {
+      const values = { weightKg: clampLoadKg(step.weightKg), reps: clampReps(step.reps) }
+      created.push(
+        await createSet(db, workoutId, exerciseId, position++, values, 'warmup'),
+      )
+    }
+    return created
   })
 }
 

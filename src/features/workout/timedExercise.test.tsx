@@ -18,6 +18,7 @@ import { createSplit } from '../splits/splitActions'
 import { EFFORT_STEP, planSuggestion, suggestLoad } from './progression'
 import {
   addSet,
+  addWarmupSets,
   finishWorkout,
   setSetCompleted,
   startWorkout,
@@ -207,7 +208,7 @@ describe('swapping between reps and time', () => {
       items: [newDraftItem(crunch.id)],
     })
     const workout = await startWorkout(db, id)
-    await addSet(db, workout.id, crunch.id, 'warmup')
+    await addWarmupSets(db, workout.id, crunch.id, [{ weightKg: 0, reps: 0 }])
     await addSet(db, workout.id, crunch.id, 'encore')
 
     await swapExercise(db, workout.id, crunch.id, PLANK)

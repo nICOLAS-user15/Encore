@@ -135,6 +135,23 @@ export const en: Messages = {
     addWarmup: '+ Warm-up',
     warmup: 'Warm-up',
     warmupShort: 'Warm.',
+    warmupPlan: {
+      working: (load) => `Working load: ${load}`,
+      reasons: {
+        compound:
+          'Compound exercise: three sets ramping up, each with fewer reps, so you reach the first set warm and not tired.',
+        isolation: 'Isolation exercise: two sets ramping up are enough.',
+        muscleWarm: (muscle) =>
+          `${muscle} already worked today: one feeler set is enough.`,
+        bodyweight: 'No load to ramp up: one set with half the reps.',
+        light:
+          'The load is already light: the first set is the warm-up. Take its first reps slowly.',
+        noLoad: 'Fill in the load of the first set to work out the warm-up.',
+      },
+      percent: (percent) => `${percent}%`,
+      rowLabel: (percent, set) => `${percent}% of the working load: ${set}`,
+      add: 'Add warm-up',
+    },
     removeExercise: 'Remove exercise',
     swap: {
       action: 'Swap exercise',
