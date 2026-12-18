@@ -91,6 +91,17 @@ export const en: Messages = {
     upcoming: (day) => `next: ${day}`,
     restDay:
       'Today is a rest day in your plan. The routines are still here if you want to train.',
+    welcome: {
+      greeting: {
+        morning: 'Good morning',
+        afternoon: 'Good afternoon',
+        evening: 'Good evening',
+      },
+      today: (name) => `Today is ${name}.`,
+      next: (name) => `Next up: ${name}.`,
+      inProgress: (name) => `${name} in progress.`,
+      doneToday: "Today's workout is done. Rest well.",
+    },
     missed: (name, day) => `You skipped ${name} on ${day}.`,
     catchUp: (name) => `Make up ${name}`,
     freeWorkout: 'Free workout',

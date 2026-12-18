@@ -1,26 +1,52 @@
 import { useI18n } from '../../i18n/context'
+import { cn } from '../../lib/cn'
+import { AnimatedNumber } from '../../ui/AnimatedNumber'
 import type { WeeklyGoalProgress } from './weeklyGoal'
+
+type WeeklyGoalCardProps = {
+  progress: WeeklyGoalProgress
+  /**
+   * The welcome of the first opening of the day (src/app/welcome.ts): when the card rises,
+   * in ms. Then the count runs up from 0 and the segments fill after it. Absent = no welcome.
+   */
+  welcomeAt?: number
+}
 
 /**
  * "This week · 2 of 3 workouts" with one segment per workout of the goal, and the streak
  * of weeks on target. Filled segments use the text color (like a completed ✓): the accent
  * stays for the screen's main action and for records.
  */
-export function WeeklyGoalCard({ progress }: { progress: WeeklyGoalProgress }) {
+export function WeeklyGoalCard({ progress, welcomeAt }: WeeklyGoalCardProps) {
   const { t } = useI18n()
   const { done, goal, streakWeeks } = progress
+  const welcome = welcomeAt !== undefined
+  // The segments start filling once the card has risen.
+  const fillAt = welcome ? welcomeAt + 200 : 0
 
   return (
     <section
       aria-label={t.workout.weeklyGoal.label}
-      className="flex flex-col gap-2 lg:rounded-md lg:bg-surface lg:p-6 lg:shadow-card"
+      className={cn(
+        'flex flex-col gap-2 lg:rounded-md lg:bg-surface lg:p-6 lg:shadow-card',
+        welcome && 'animate-welcome-in',
+      )}
+      style={welcome ? { animationDelay: `${welcomeAt}ms` } : undefined}
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-xs font-medium text-muted">
           {t.workout.weeklyGoal.thisWeek}
         </h2>
         <p className="font-display text-xl font-bold tabular-nums">
-          {t.workout.weeklyGoal.progress(done, goal)}
+          {welcome ? (
+            <AnimatedNumber
+              value={done}
+              delayMs={fillAt}
+              format={(value) => t.workout.weeklyGoal.progress(value, goal)}
+            />
+          ) : (
+            t.workout.weeklyGoal.progress(done, goal)
+          )}
         </p>
       </div>
       <div
@@ -33,14 +59,21 @@ export function WeeklyGoalCard({ progress }: { progress: WeeklyGoalProgress }) {
             {index < done && (
               <div
                 className="h-full origin-left animate-grow-x rounded-sm bg-text"
-                style={{ animationDelay: `${index * 80}ms` }}
+                style={{ animationDelay: `${fillAt + index * 80}ms` }}
               />
             )}
           </div>
         ))}
       </div>
       {streakWeeks > 0 && (
-        <p className="text-sm text-muted">{t.workout.weeklyGoal.streak(streakWeeks)}</p>
+        <p
+          className={cn('text-sm text-muted', welcome && 'animate-welcome-in')}
+          style={
+            welcome ? { animationDelay: `${fillAt + done * 80 + 100}ms` } : undefined
+          }
+        >
+          {t.workout.weeklyGoal.streak(streakWeeks)}
+        </p>
       )}
     </section>
   )

@@ -5,12 +5,16 @@ import { BottomDockProvider } from '../ui/BottomDock'
 import { ToastProvider } from '../ui/Toast'
 import { routes } from './routes'
 import { Splash } from './Splash'
+import { decideEntry } from './welcome'
 import { goToStartPage } from './startPage'
 import { UpdatePrompt } from './UpdatePrompt'
 
 // Before the router reads the URL: entering the app always starts at Workout.
 goToStartPage()
 const router = createBrowserRouter(routes)
+// Before the first render too: the Workout tab must know at once that it waits under the
+// entry and then welcomes the user (src/app/welcome.ts).
+const showEntry = decideEntry()
 
 export function App() {
   return (
@@ -23,7 +27,7 @@ export function App() {
           <UpdatePrompt />
         </ToastProvider>
       </BottomDockProvider>
-      <Splash />
+      <Splash show={showEntry} />
     </I18nProvider>
   )
 }

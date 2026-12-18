@@ -5,6 +5,8 @@ type AnimatedNumberProps = {
   value: number
   /** Turns the (intermediate) number into the text shown, e.g. `format.volume`. */
   format: (value: number) => string
+  /** Waits this long before counting (to follow an entrance that comes before it). */
+  delayMs?: number
 }
 
 const DURATION_MS = 450
@@ -14,7 +16,7 @@ const DURATION_MS = 450
  * ease-out, so it reads as the app "adding up" the effort. Without motion (or in tests,
  * where `matchMedia` does not exist) it just shows the final value.
  */
-export function AnimatedNumber({ value, format }: AnimatedNumberProps) {
+export function AnimatedNumber({ value, format, delayMs = 0 }: AnimatedNumberProps) {
   const [animate] = useState(prefersMotion)
   const [shown, setShown] = useState(animate ? 0 : value)
 
@@ -35,8 +37,13 @@ export function AnimatedNumber({ value, format }: AnimatedNumberProps) {
         frame = requestAnimationFrame(step)
       }
     }
-    frame = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(frame)
+    const wait = window.setTimeout(() => {
+      frame = requestAnimationFrame(step)
+    }, delayMs)
+    return () => {
+      window.clearTimeout(wait)
+      cancelAnimationFrame(frame)
+    }
     // `shown` is only the starting point of this run; re-running on every frame would restart it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animate, value])

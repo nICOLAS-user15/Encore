@@ -1,9 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { useWelcomePhase } from '../../app/welcome'
 import { db } from '../../db/db'
 import type { ID } from '../../db/types'
 import { useI18n } from '../../i18n/context'
+import { cn } from '../../lib/cn'
 import { useNow } from '../../lib/useNow'
 import { Button, ButtonLink } from '../../ui/Button'
 import { ConfirmSheet } from '../../ui/ConfirmSheet'
@@ -28,6 +30,7 @@ import { SplitTabs } from '../splits/SplitTabs'
 import { lastRoutineIdInSplit, routinesOfSplit } from '../splits/splitUtils'
 import { useSplits } from '../splits/useSplits'
 import { ContinueCard } from './ContinueCard'
+import { dayPartOf } from './greeting'
 import { NextWorkoutCard } from './NextWorkoutCard'
 import { BACKUP_SETTINGS_PATH } from '../settings/settingsSections'
 import { startOrSwitchWorkout } from './workoutActions'
@@ -51,6 +54,15 @@ export function StartWorkout() {
   const navigate = useNavigate()
   // Current time in state (updates every second): date at the top and clock of "Continuar".
   const now = useNow(1000)
+  // The first opening of the day: this screen welcomes the user while the entry's curtain
+  // opens (src/app/welcome.ts). Decided when the screen mounts: coming back to the tab
+  // later gets the ordinary screen change. Under the entry (`waiting`) nothing plays yet.
+  const welcomePhase = useWelcomePhase()
+  const [welcomeDue] = useState(() => welcomePhase === 'waiting' || welcomePhase === 'go')
+  const welcome = welcomeDue && welcomePhase !== 'waiting'
+  /** The welcome's class, and the moment (ms after the curtain opens) one part rises. */
+  const welcomeIn = welcome ? 'animate-welcome-in' : undefined
+  const at = (ms: number) => (welcome ? { animationDelay: `${ms}ms` } : undefined)
   const routines = useLiveQuery(() => listRoutinesWithExercises(db), [])
   const history = useLiveQuery(async () => {
     const finished = await listFinishedWorkouts(db)
@@ -97,22 +109,27 @@ export function StartWorkout() {
   const activeName = active ? (active.routineName ?? t.workout.freeWorkout) : ''
 
   let content = <SkeletonList heightClass="h-20" /> // loading
+  // Under the greeting, what today holds (`null` = nothing to say, `undefined` = loading).
+  let todayLine: string | null | undefined
   if (routines && routines.length === 0 && active === null) {
+    todayLine = null
     content = (
-      <EmptyState
-        icon={<BarbellIcon />}
-        title={t.workout.noRoutinesTitle}
-        description={t.workout.noRoutinesDescription}
-        action={
-          <div className="flex flex-wrap gap-3">
-            {/* An empty app: building the first routine is THE action (the red one). */}
-            <ButtonLink variant="primary" to="/rotinas">
-              {t.workout.seeRoutines}
-            </ButtonLink>
-            <Button onClick={() => void start(null)}>{t.workout.freeWorkout}</Button>
-          </div>
-        }
-      />
+      <div className={welcomeIn} style={at(400)}>
+        <EmptyState
+          icon={<BarbellIcon />}
+          title={t.workout.noRoutinesTitle}
+          description={t.workout.noRoutinesDescription}
+          action={
+            <div className="flex flex-wrap gap-3">
+              {/* An empty app: building the first routine is THE action (the red one). */}
+              <ButtonLink variant="primary" to="/rotinas">
+                {t.workout.seeRoutines}
+              </ButtonLink>
+              <Button onClick={() => void start(null)}>{t.workout.freeWorkout}</Button>
+            </div>
+          }
+        />
+      </div>
     )
   } else if (routines && history && splits && active !== undefined) {
     // With an open workout, the main action is to continue: the sequence suggestion
@@ -157,23 +174,48 @@ export function StartWorkout() {
     const others = visible.filter(
       ({ routine }) => routine.id !== nextId && routine.id !== active?.workout.routineId,
     )
+    // The greeting's second line. A rest day is said there (it used to be a line of its own).
+    if (active) {
+      todayLine = t.workout.welcome.inProgress(activeName)
+    } else if (plan && finishedToday) {
+      todayLine = t.workout.welcome.doneToday
+    } else if (plan && planned === null) {
+      todayLine = t.workout.restDay
+    } else if (next) {
+      todayLine = plan
+        ? t.workout.welcome.today(next.routine.name)
+        : t.workout.welcome.next(next.routine.name)
+    } else {
+      todayLine = null
+    }
     content = (
-      <div className="stagger flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8">
+      // In the welcome each part rises at its own moment (`at`) instead of the stagger.
+      <div
+        className={cn(
+          !welcome && 'stagger',
+          'flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8',
+        )}
+      >
         <div className="flex flex-col gap-4">
           {/* With only one split, the tabs do not help: they stay hidden. */}
           {splits.length > 1 && (
-            <SplitTabs
-              splits={splits}
-              activeId={currentSplit?.id ?? null}
-              onSelect={(splitId) => void selectSplit(splitId)}
-            />
+            <div className={welcomeIn} style={at(350)}>
+              <SplitTabs
+                splits={splits}
+                activeId={currentSplit?.id ?? null}
+                onSelect={(splitId) => void selectSplit(splitId)}
+              />
+            </div>
           )}
           {currentSplit?.notes && (
-            <p className="text-sm text-muted">{currentSplit.notes}</p>
+            <p className={cn('text-sm text-muted', welcomeIn)} style={at(350)}>
+              {currentSplit.notes}
+            </p>
           )}
-          {active && <ContinueCard info={active} name={activeName} now={now} />}
-          {plan && !active && planned === null && (
-            <p className="border-l-2 border-text pl-3 text-sm">{t.workout.restDay}</p>
+          {active && (
+            <div className={welcomeIn} style={at(420)}>
+              <ContinueCard info={active} name={activeName} now={now} />
+            </div>
           )}
           {next && (
             <NextWorkoutCard
@@ -181,6 +223,7 @@ export function StartWorkout() {
               label={nextLabel}
               last={lastOf(next.routine.id)}
               onStart={() => void start(next.routine.id)}
+              welcomeAt={welcome ? 420 : undefined}
             />
           )}
         </div>
@@ -198,10 +241,14 @@ export function StartWorkout() {
                 ),
                 now,
               )}
+              welcomeAt={welcome ? 600 : undefined}
             />
           )}
           {missed && (
-            <div className="flex flex-col gap-2 border-l-2 border-text pl-3">
+            <div
+              className={cn('flex flex-col gap-2 border-l-2 border-text pl-3', welcomeIn)}
+              style={at(750)}
+            >
               <p className="text-sm">
                 {t.workout.missed(
                   nameOf(missed.routineId),
@@ -214,7 +261,13 @@ export function StartWorkout() {
             </div>
           )}
           {showBackupReminder && (
-            <div className="flex flex-col border-l-2 border-text pl-3 max-lg:order-last">
+            <div
+              className={cn(
+                'flex flex-col border-l-2 border-text pl-3 max-lg:order-last',
+                welcomeIn,
+              )}
+              style={at(750)}
+            >
               <p className="text-sm">
                 {t.workout.backupReminder(
                   settings.lastBackupAt === null
@@ -232,7 +285,7 @@ export function StartWorkout() {
           )}
         </aside>
 
-        <div className="flex flex-col gap-3">
+        <div className={cn('flex flex-col gap-3', welcomeIn)} style={at(800)}>
           {visible.length === 0 && (
             <div className="flex flex-col items-start gap-2 rounded-md border border-dashed border-line-strong p-4">
               <p className="text-muted">{t.splits.emptySplitWorkout}</p>
@@ -288,7 +341,28 @@ export function StartWorkout() {
   return (
     <>
       <ScreenHeader title={t.workout.title} eyebrow={format.longDate(now)} />
-      <div className="px-4 py-6">{content}</div>
+      <div className="px-4 py-6">
+        {/* Hello, and what today holds: the first thing read when the app opens. */}
+        {todayLine !== undefined && (
+          <div className="mb-6 flex flex-col gap-1">
+            <p
+              className={cn(
+                'font-display text-3xl leading-tight font-bold uppercase',
+                welcomeIn,
+              )}
+              style={at(150)}
+            >
+              {t.workout.welcome.greeting[dayPartOf(now)]}
+            </p>
+            {todayLine && (
+              <p className={cn('text-sm text-muted', welcomeIn)} style={at(270)}>
+                {todayLine}
+              </p>
+            )}
+          </div>
+        )}
+        {content}
+      </div>
 
       <ConfirmSheet
         open={blocked}

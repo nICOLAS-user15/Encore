@@ -108,6 +108,15 @@ export const pt = {
     upcoming: (day: string) => `próximo: ${day.toLowerCase()}`,
     restDay:
       'Hoje é dia de descanso na sua agenda. As rotinas continuam aqui se quiser treinar.',
+    /** The greeting on top of the Workout tab: hello, then what today holds. */
+    welcome: {
+      /** By `dayPartOf` (greeting.ts). */
+      greeting: { morning: 'Bom dia', afternoon: 'Boa tarde', evening: 'Boa noite' },
+      today: (name: string) => `Hoje é dia de ${name}.`,
+      next: (name: string) => `O próximo é ${name}.`,
+      inProgress: (name: string) => `${name} em andamento.`,
+      doneToday: 'Treino de hoje feito. Bom descanso.',
+    },
     /** `day` = the weekday name, lowercase ("segunda"). */
     missed: (name: string, day: string) =>
       `Você pulou o ${name} de ${day.toLowerCase()}.`,

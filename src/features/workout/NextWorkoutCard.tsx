@@ -3,6 +3,7 @@ import { db } from '../../db/db'
 import { traitsOf } from '../../db/exerciseTraits'
 import type { ID, Timestamp } from '../../db/types'
 import { useI18n } from '../../i18n/context'
+import { cn } from '../../lib/cn'
 import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
 import { toSessions } from '../exercises/exerciseHistory'
@@ -17,13 +18,28 @@ type NextWorkoutCardProps = {
   /** The last finished workout of this routine; `null` = never done. */
   last: { id: ID; startedAt: Timestamp } | null
   onStart: () => void
+  /**
+   * The welcome of the first opening of the day (src/app/welcome.ts): when the card rises,
+   * in ms. Its exercises follow one by one and the "Iniciar" button lights up last, so the
+   * eye ends on the action. Absent = no welcome.
+   */
+  welcomeAt?: number
 }
+
+/** Exercise rows that enter one by one in the welcome; the rest enter with the last. */
+const WELCOME_ROWS = 8
 
 /**
  * The workout to do now: its exercises, with the target and the best set of the last time,
  * so the user knows what is coming (and what to load) before starting.
  */
-export function NextWorkoutCard({ entry, label, last, onStart }: NextWorkoutCardProps) {
+export function NextWorkoutCard({
+  entry,
+  label,
+  last,
+  onStart,
+  welcomeAt,
+}: NextWorkoutCardProps) {
   const { t, format, exerciseName } = useI18n()
   const { routine, items } = entry
   const exerciseMap = useExerciseMap()
@@ -48,8 +64,17 @@ export function NextWorkoutCard({ entry, label, last, onStart }: NextWorkoutCard
       : null
   }
 
+  const welcome = welcomeAt !== undefined
+  /** When an exercise row enters in the welcome. */
+  const rowAt = (index: number) =>
+    (welcomeAt ?? 0) + 150 + Math.min(index, WELCOME_ROWS) * 50
+  const delay = (ms: number) => (welcome ? { animationDelay: `${ms}ms` } : undefined)
+
   return (
-    <Card className="p-0!">
+    <Card
+      className={cn('p-0!', welcome && 'animate-welcome-in')}
+      style={delay(welcomeAt ?? 0)}
+    >
       <section aria-label={routine.name}>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4 p-4 lg:p-6">
           <div className="min-w-40 flex-1">
@@ -68,20 +93,25 @@ export function NextWorkoutCard({ entry, label, last, onStart }: NextWorkoutCard
             variant="primary"
             aria-label={t.workout.startRoutine(routine.name)}
             onClick={onStart}
-            className="w-full sm:w-auto sm:min-w-40"
+            className={cn('w-full sm:w-auto sm:min-w-40', welcome && 'animate-ignite')}
+            style={delay(rowAt(items.length) + 150)}
           >
             {t.routines.start}
           </Button>
         </div>
         {items.length > 0 && exerciseMap && (
           <ol className="border-t border-line px-4 py-2 md:columns-2 md:gap-8 lg:px-6 lg:py-4">
-            {items.map((item) => {
+            {items.map((item, index) => {
               const exercise = exerciseMap.get(item.exerciseId)
               const lastTime = lastTimeOf(item.exerciseId)
               return (
                 <li
                   key={item.id}
-                  className="flex break-inside-avoid items-baseline justify-between gap-4 py-2"
+                  className={cn(
+                    'flex break-inside-avoid items-baseline justify-between gap-4 py-2',
+                    welcome && 'animate-welcome-in',
+                  )}
+                  style={delay(rowAt(index))}
                 >
                   <span className="min-w-0">
                     <span className="block font-medium">{exerciseName(exercise)}</span>
