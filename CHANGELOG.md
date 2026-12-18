@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **A warm-up worked out for you:** "+ Warm-up" in the ⋯ menu of an exercise now shows a ramp toward your first set before adding it, each set with its share of the working load (about 40% × 8, 60% × 5, 80% × 3). A compound lift gets three sets, an isolation exercise two, and a muscle that already worked today a single one. One line says why.
 - **Logged the wrong exercise?** Open the workout in the history and choose "Swap exercise" on it: all its sets move to the right one with the same loads and reps, and your records, charts and "last time" follow. During a workout, the same is in the ⋯ menu of the exercise. It can be undone.
 - **Forgot to log an exercise?** Open the workout in the history and choose "+ Add exercise": it comes with one set filled with what you did before that day, ready for you to fix the numbers, and "+ Set" adds the rest.
+- **Trained without your phone?** "Log a past workout" in the history asks for the day, the start, how long it took and the routine. It goes in already finished, on its own day, with the routine's sets filled from the time before, so you only fix the numbers. Your weekly goal, records and "last time" all place it on that day.
 
 ### Changed
 

@@ -9,7 +9,7 @@ import {
   updateRecord,
   updateRecordWith,
 } from '../../db/repository'
-import type { ID, SetEntry, SetType, Workout } from '../../db/types'
+import type { ID, SetEntry, SetType, Timestamp, Workout } from '../../db/types'
 import { clampLoadKg, clampReps } from '../../lib/limits'
 import { listRoutineExercises } from '../routines/routineQueries'
 import { getSettings, weightStepFor } from '../settings/settingsRepository'
@@ -22,6 +22,7 @@ import {
 import { pendingPlannedSets, type PlannedValues } from './progression'
 import {
   exerciseNoteOf,
+  MAX_WORKOUT_MINUTES,
   finishTime,
   hasWorkoutBegun,
   isWorkingSet,
@@ -392,6 +393,83 @@ export async function addExerciseToFinishedWorkout(
       completedAt: workout.endedAt,
     })
   })
+}
+
+export type PastWorkout = {
+  /** `null` = a free workout (no sets: they are added on its detail). */
+  routineId: ID | null
+  startedAt: Timestamp
+  minutes: number
+}
+
+/**
+ * "Registrar treino passado": a workout done without the app (phone left at home), born
+ * FINISHED. It may be logged with another workout in progress (it is never the open one).
+ * From a routine, its planned sets come completed at the workout's end, pre-filled with
+ * what was done BEFORE that day (warm-ups are left out); the user then fixes the numbers on
+ * its detail. Everything else follows from the dates: the week's goal counts it on its day,
+ * records judge it against what came before, and the sequence only moves if it is the most
+ * recent workout. The end can never be in the future.
+ */
+export async function logPastWorkout(db: EncoreDB, past: PastWorkout): Promise<Workout> {
+  const minutes = Math.min(MAX_WORKOUT_MINUTES, Math.max(1, Math.round(past.minutes)))
+  const startedAt = past.startedAt
+  const endedAt = startedAt + minutes * 60_000
+  if (!Number.isFinite(startedAt) || startedAt < 0 || endedAt > Date.now()) {
+    throw new Error('A past workout must end before now')
+  }
+  return db.transaction(
+    'rw',
+    [db.workouts, db.setEntries, db.routineExercises, db.routines],
+    async () => {
+      const { routineId } = past
+      if (routineId !== null) {
+        const routine = await db.routines.get(routineId)
+        if (!routine || !isActive(routine)) {
+          throw new Error(`Routine ${routineId} not found`)
+        }
+      }
+      const workout = await createRecord(db.workouts, {
+        routineId,
+        startedAt,
+        endedAt,
+        timerStartedAt: null,
+        timerStoppedAt: null,
+        timerPausedAt: null,
+        notes: '',
+      })
+      if (routineId !== null) {
+        let position = 0
+        for (const item of await listRoutineExercises(db, routineId)) {
+          const last = await getLastPerformance(
+            db,
+            item.exerciseId,
+            workout.id,
+            routineId,
+            startedAt,
+          )
+          const fallback: SetValues = {
+            weightKg: item.referenceWeightKg ?? 0,
+            reps: item.referenceReps ?? item.targetRepsMin,
+          }
+          for (let index = 0; index < item.targetSets; index++) {
+            const values = pickValues(last, index, fallback)
+            await createRecord(db.setEntries, {
+              workoutId: workout.id,
+              exerciseId: item.exerciseId,
+              position,
+              weightKg: values.weightKg,
+              reps: values.reps,
+              type: 'normal',
+              completedAt: endedAt,
+            })
+            position++
+          }
+        }
+      }
+      return workout
+    },
+  )
 }
 
 export async function updateSet(

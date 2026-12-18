@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '../../app/routes'
 import { db } from '../../db/db'
 import { createRecord } from '../../db/repository'
+import { localDay } from '../../lib/calendar'
 import { importTestProgram } from '../../test/fixtures'
 import { BottomDockProvider } from '../../ui/BottomDock'
 import { ToastProvider } from '../../ui/Toast'
@@ -86,6 +87,48 @@ describe('from workout to history', () => {
     renderAt('/historico/nao-existe')
 
     expect(await screen.findByText('Treino não encontrado')).toBeInTheDocument()
+  })
+})
+
+describe('logging a past workout', () => {
+  it("logs yesterday's Upper A, finished, and opens it to fix the numbers", async () => {
+    const router = renderAt('/historico')
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Registrar treino passado' }),
+    )
+    const sheet = await screen.findByRole('dialog', { name: 'Treino passado' })
+    // Today, ending after midnight: it would end in the future, so it cannot be saved.
+    fireEvent.change(within(sheet).getByLabelText('Dia'), {
+      target: { value: localDay(new Date()) },
+    })
+    fireEvent.change(within(sheet).getByLabelText('Início'), {
+      target: { value: '23:59' },
+    })
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent(/no futuro/)
+    expect(within(sheet).getByRole('button', { name: 'Registrar' })).toBeDisabled()
+
+    // Yesterday afternoon is fine.
+    const yesterday = new Date()
+    yesterday.setDate(yesterday.getDate() - 1)
+    fireEvent.change(within(sheet).getByLabelText('Dia'), {
+      target: { value: localDay(yesterday) },
+    })
+    fireEvent.change(within(sheet).getByLabelText('Início'), {
+      target: { value: '17:30' },
+    })
+    fireEvent.click(await within(sheet).findByRole('button', { name: 'Upper A' }))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Registrar' }))
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toMatch(/^\/historico\/[\w-]+$/),
+    )
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Supino reto com barra' }),
+    ).toBeInTheDocument()
+    const [workout] = await db.workouts.toArray()
+    expect(workout.startedAt).toBe(new Date(`${localDay(yesterday)}T17:30`).getTime())
+    expect(workout.endedAt).toBe(workout.startedAt + 60 * 60_000)
   })
 })
 

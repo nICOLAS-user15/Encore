@@ -9,6 +9,10 @@ type TextFieldProps = {
   multiline?: boolean
   /** Longest text the field accepts. */
   maxLength?: number
+  /** A day or a time of day: the phone's own picker opens. Single-line only. */
+  type?: 'text' | 'date' | 'time'
+  /** Latest value accepted (`type="date"`: "YYYY-MM-DD"). */
+  max?: string
 }
 
 /** Text field with a label, in the app's style (thick border, font ≥ 16px). */
@@ -19,6 +23,8 @@ export function TextField({
   placeholder,
   multiline,
   maxLength,
+  type = 'text',
+  max,
 }: TextFieldProps) {
   // useId generates a unique id to link the <label> to the field (accessibility).
   const id = useId()
@@ -43,10 +49,11 @@ export function TextField({
       ) : (
         <input
           id={id}
-          type="text"
+          type={type}
           value={value}
           placeholder={placeholder}
           maxLength={maxLength}
+          max={max}
           onChange={(event) => onChange(event.target.value)}
           className={`min-h-12 ${classes}`}
         />

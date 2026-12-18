@@ -530,6 +530,17 @@ export const en: Messages = {
     editHint:
       'Open a set to fix its load or reps. If you logged the wrong exercise, use "Swap exercise": the sets stay as they are.',
     addSetTo: (name) => `Add a set to ${name}`,
+    past: {
+      open: 'Log a past workout',
+      title: 'Past workout',
+      day: 'Day',
+      start: 'Start',
+      routine: 'Routine',
+      hint: 'For a workout done without the app. It goes in already finished, and the routine sets come with the numbers of the time before, for you to fix next.',
+      future:
+        'This workout would end in the future: change the day, the start or the duration.',
+      save: 'Log',
+    },
     loadMore: 'Load more',
     showing: (shown, total) => `Showing ${shown} of ${total}`,
     review: {

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, useOutlet, useParams } from 'react-router'
 import { useEntryState } from '../../app/entryMemory'
 import { ListDetail } from '../../app/ListDetail'
@@ -25,6 +25,7 @@ import {
   listWorkoutSummariesBetween,
   type WorkoutSummary,
 } from './historyQueries'
+import { PastWorkoutSheet } from './PastWorkoutSheet'
 import { SummaryStats } from './SummaryStats'
 import { TrainingCalendar } from './TrainingCalendar'
 import { WeeklyVolumeCard } from './WeeklyVolumeCard'
@@ -55,6 +56,7 @@ function HistoryList({ detail }: { detail: ReactNode }) {
   // Opening a workout and coming back keeps the pages loaded and the month shown.
   const [limit, setLimit] = useEntryState('limit', HISTORY_PAGE_SIZE)
   const [calendarOffset, setCalendarOffset] = useEntryState('month', 0)
+  const [pastOpen, setPastOpen] = useState(false)
 
   const starts = useLiveQuery(() => listFinishedWorkoutStarts(db), [])
   const summaries = useLiveQuery(() => listWorkoutSummaries(db, limit), [limit])
@@ -65,14 +67,23 @@ function HistoryList({ detail }: { detail: ReactNode }) {
       eyebrow={starts?.length ? t.history.count(starts.length) : undefined}
     />
   )
+  // A workout done without the app: also from an empty history (the phone was new).
+  const logPast = (
+    <Button fullWidth onClick={() => setPastOpen(true)}>
+      {t.history.past.open}
+    </Button>
+  )
   let content = <SkeletonList /> // loading
   if (starts && starts.length === 0) {
     content = (
-      <EmptyState
-        icon={<CalendarIcon />}
-        title={t.history.emptyTitle}
-        description={t.history.emptyDescription}
-      />
+      <div className="flex flex-col gap-4">
+        <EmptyState
+          icon={<CalendarIcon />}
+          title={t.history.emptyTitle}
+          description={t.history.emptyDescription}
+        />
+        {logPast}
+      </div>
     )
   } else if (starts && summaries) {
     const list = (
@@ -103,7 +114,9 @@ function HistoryList({ detail }: { detail: ReactNode }) {
         <HistoryOverview
           calendarOffset={calendarOffset}
           onCalendarOffsetChange={setCalendarOffset}
-        />
+        >
+          {logPast}
+        </HistoryOverview>
         {list}
       </div>
     )
@@ -113,6 +126,7 @@ function HistoryList({ detail }: { detail: ReactNode }) {
     <>
       {header}
       <div className="px-4 py-6">{content}</div>
+      <PastWorkoutSheet open={pastOpen} onClose={() => setPastOpen(false)} />
     </>
   )
 }
@@ -121,9 +135,12 @@ function HistoryList({ detail }: { detail: ReactNode }) {
 function HistoryOverview({
   calendarOffset,
   onCalendarOffsetChange,
+  children,
 }: {
   calendarOffset: number
   onCalendarOffsetChange: (offset: number) => void
+  /** Actions shown above it ("Registrar treino passado"). */
+  children: ReactNode
 }) {
   const { t } = useI18n()
   // Minute precision is enough to know which week it is.
@@ -143,6 +160,7 @@ function HistoryOverview({
 
   return (
     <div className="flex flex-col gap-4">
+      {children}
       <NavRow to="/historico/resumo" className="bg-surface shadow-card">
         {t.history.review.open}
       </NavRow>

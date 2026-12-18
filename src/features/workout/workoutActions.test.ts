@@ -14,6 +14,7 @@ import {
   deleteWorkout,
   finishWorkout,
   followWeightChange,
+  logPastWorkout,
   pauseWorkoutTimer,
   removeExerciseFromWorkout,
   restoreSets,
@@ -508,6 +509,87 @@ describe('editing a finished workout', () => {
     const added = await addExerciseToFinishedWorkout(db, workout.id, never)
 
     expect(added).toMatchObject({ weightKg: 0, reps: 0, completedAt: workout.endedAt })
+  })
+})
+
+describe('logging a past workout', () => {
+  const HOUR = 3_600_000
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  /** Upper A with every bench press set done at `weightKg`, finished. */
+  async function trainBench(weightKg: number) {
+    const workout = await startWorkout(db, upperA)
+    for (const set of await listWorkoutSets(db, workout.id)) {
+      if (set.exerciseId === benchPress) {
+        await updateSet(db, set.id, { weightKg })
+        await toggleSetCompleted(db, set.id)
+      }
+    }
+    await finishWorkout(db, workout.id)
+    return workout
+  }
+
+  it('is born finished, its routine sets done at its end with what came BEFORE that day', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(10 * HOUR)
+    await trainBench(30)
+    vi.setSystemTime(50 * HOUR)
+    const later = await trainBench(40)
+
+    vi.setSystemTime(100 * HOUR)
+    const past = await logPastWorkout(db, {
+      routineId: upperA,
+      startedAt: 20 * HOUR,
+      minutes: 75,
+    })
+
+    expect(past).toMatchObject({ startedAt: 20 * HOUR, endedAt: 20 * HOUR + 75 * 60_000 })
+    const sets = await listWorkoutSets(db, past.id)
+    // Every planned set, completed at the end, warm-ups left out.
+    expect(sets.length).toBeGreaterThan(0)
+    expect(sets.every((set) => set.completedAt === past.endedAt)).toBe(true)
+    expect(sets.every((set) => set.type === 'normal')).toBe(true)
+    // 30 kg (the workout before it), never the 40 kg of the one after it.
+    const bench = sets.filter((set) => set.exerciseId === benchPress)
+    expect(bench.map((set) => set.weightKg)).toEqual([30, 30, 30])
+    // It does not become "last time": the later workout still is.
+    expect((await getLastPerformance(db, benchPress, undefined, upperA))?.workoutId).toBe(
+      later.id,
+    )
+  })
+
+  it('can be logged with a workout in progress, which stays the open one', async () => {
+    const open = await startWorkout(db, upperA)
+
+    const past = await logPastWorkout(db, {
+      routineId: null,
+      startedAt: Date.now() - 3 * HOUR,
+      minutes: 60,
+    })
+
+    expect((await getActiveWorkout(db))?.id).toBe(open.id)
+    // A free workout has no sets: they are added on its detail.
+    expect(await listWorkoutSets(db, past.id)).toEqual([])
+  })
+
+  it('never ends in the future, and the duration is kept between 1 min and a day', async () => {
+    await expect(
+      logPastWorkout(db, {
+        routineId: null,
+        startedAt: Date.now() - 30 * 60_000,
+        minutes: 60,
+      }),
+    ).rejects.toThrow()
+    expect(await listFinishedWorkouts(db)).toEqual([])
+
+    const long = await logPastWorkout(db, {
+      routineId: null,
+      startedAt: Date.now() - 3 * 24 * HOUR,
+      minutes: 99_999,
+    })
+    expect(long.endedAt! - long.startedAt).toBe(24 * HOUR)
   })
 })
 

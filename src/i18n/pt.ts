@@ -590,6 +590,17 @@ export const pt = {
     durationHint:
       'Para um treino que ficou aberto ou com o cronômetro esquecido. O início não muda.',
     addSetTo: (name: string) => `Adicionar série em ${name}`,
+    /** A workout done without the app, logged later. */
+    past: {
+      open: 'Registrar treino passado',
+      title: 'Treino passado',
+      day: 'Dia',
+      start: 'Início',
+      routine: 'Rotina',
+      hint: 'Para um treino feito sem o app. Ele entra já terminado, e as séries da rotina vêm com os números da vez anterior, para você corrigir em seguida.',
+      future: 'Esse treino terminaria no futuro: ajuste o dia, o início ou a duração.',
+      save: 'Registrar',
+    },
     loadMore: 'Carregar mais',
     /** Under the list while there are older workouts to load. */
     showing: (shown: number, total: number) => `Mostrando ${shown} de ${total}`,
