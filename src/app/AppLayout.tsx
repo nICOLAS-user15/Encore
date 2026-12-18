@@ -1,13 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
-import {
-  Outlet,
-  useLocation,
-  useMatches,
-  useNavigate,
-  useNavigation,
-  useNavigationType,
-} from 'react-router'
+import { Outlet, useLocation, useMatches, useNavigate, useNavigation } from 'react-router'
 import { db } from '../db/db'
 import { ActiveWorkoutBanner } from '../features/workout/ActiveWorkoutBanner'
 import { RestTimerProvider } from '../features/workout/RestTimerProvider'
@@ -21,17 +14,10 @@ import { BarbellIcon, CalendarIcon, ExerciseIcon, ListIcon } from '../ui/icons'
 import { HeaderProvider } from '../ui/ScreenHeader'
 import { EntryMemoryContext, type EntryMemory } from './entryMemory'
 import { FIRST_PAGE, type RouteHandle } from './routeHandle'
-import { screenMotion, type ScreenMotion } from './screenMotion'
 import { SideMenu } from './SideMenu'
 import { PageHeading, SiteFooter, SiteHeader } from './SiteHeader'
 import { TopBar } from './TopBar'
 import { useScrollMemory } from './useScrollMemory'
-
-const ENTER_CLASSES: Record<ScreenMotion, string> = {
-  forward: 'animate-screen-in-forward',
-  back: 'animate-screen-in-back',
-  rise: 'animate-screen-in',
-}
 
 /** Name of the section of the current URL, in the app language. */
 function routeTitle(pathname: string, t: Messages): string | null {
@@ -73,20 +59,6 @@ export function AppLayout() {
   // A list and its open item, side by side, are one page: the same key keeps the list as it was.
   const pageKey =
     (desktop && handle?.besideList ? handle.backTo : undefined) ?? location.pathname
-
-  // Each screen slides in from the side it lives on. Decided once, when the screen changes.
-  // On a wide window a page sliding sideways feels like a phone: it only rises.
-  const navigationType = useNavigationType()
-  const [screen, setScreen] = useState<{ key: string; motion: ScreenMotion }>({
-    key: pageKey,
-    motion: 'rise',
-  })
-  if (screen.key !== pageKey) {
-    setScreen({
-      key: pageKey,
-      motion: desktop ? 'rise' : screenMotion(screen.key, pageKey, navigationType),
-    })
-  }
 
   // The first visit may still be downloading the screen chosen (later ones come from the
   // service worker): the page dims, so the tap does not look ignored.
@@ -167,9 +139,11 @@ export function AppLayout() {
             {desktop && <PageHeading backTo={handle?.backTo} />}
             {/*
              * `key` changes on every screen: React recreates the block and the entry animation
-             * runs again.
+             * runs again. One animation for every screen change, on phones and on wide
+             * windows: a direction per change (tabs from the side, inner screens from the
+             * right, others rising) read as several different animations.
              */}
-            <div key={pageKey} className={ENTER_CLASSES[screen.motion]}>
+            <div key={pageKey} className="animate-screen-in">
               <EntryMemoryContext value={entryMemory}>
                 <Outlet />
               </EntryMemoryContext>

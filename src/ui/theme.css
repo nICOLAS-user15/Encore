@@ -102,12 +102,9 @@
   --animate-menu-out: menu-out 160ms ease-in both;
   --animate-fade-out: fade-out 160ms ease-in both;
 
-  /* Screen change: the new content rises a few pixels while appearing... */
-  --animate-screen-in: screen-in 200ms ease-out both;
-  /* ...or slides in from the side it lives on (see screenMotion.ts). The shell clips what
-     passes the edge: without that, Android widened the whole page and left it wide. */
-  --animate-screen-in-forward: screen-in-forward 260ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
-  --animate-screen-in-back: screen-in-back 260ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  /* Screen change, the same for every screen: the new content rises a few pixels while
+     appearing, with the curve of the sheets and the dock. */
+  --animate-screen-in: screen-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
 
   /* Charts draw themselves: the line from left to right, its points as it passes, bars from
      their base. Held by `data-waiting` (useReveal) until the chart is on screen. */
@@ -236,18 +233,6 @@
     from {
       opacity: 0;
       transform: translateY(8px);
-    }
-  }
-  @keyframes screen-in-forward {
-    from {
-      opacity: 0;
-      transform: translateX(48px);
-    }
-  }
-  @keyframes screen-in-back {
-    from {
-      opacity: 0;
-      transform: translateX(-48px);
     }
   }
   @keyframes pulse-glow {
