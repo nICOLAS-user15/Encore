@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Logged the wrong exercise?** Open the workout in the history and choose "Swap exercise" on it: all its sets move to the right one with the same loads and reps, and your records, charts and "last time" follow. During a workout, the same is in the ⋯ menu of the exercise. It can be undone.
 - **Forgot to log an exercise?** Open the workout in the history and choose "+ Add exercise": it comes with one set filled with what you did before that day, ready for you to fix the numbers, and "+ Set" adds the rest.
 - **Trained without your phone?** "Log a past workout" in the history asks for the day, the start, how long it took and the routine. It goes in already finished, on its own day, with the routine's sets filled from the time before, so you only fix the numbers. Your weekly goal, records and "last time" all place it on that day.
+- **The calendar opens your workouts:** choose a day you trained in the history calendar to open that workout. If you trained twice that day, it asks which one.
 
 ### Changed
 

@@ -6,15 +6,20 @@ import { Card } from '../../ui/Card'
 import { ArrowLeftIcon, ArrowRightIcon } from '../../ui/icons'
 import { upcomingPlannedDays, type WeekPlan } from '../splits/schedule'
 
-type TrainingCalendarProps = {
+/** What the calendar needs of a workout. */
+type CalendarWorkout = Pick<Workout, 'id' | 'startedAt'>
+
+type TrainingCalendarProps<W extends CalendarWorkout> = {
   /** Finished workouts of the month shown (any order; others are ignored). */
-  workouts: Array<Pick<Workout, 'startedAt'>>
+  workouts: W[]
   now: Timestamp
   /** Month shown: 0 = this month, -1 = last month... The screen keeps it, to read that month only. */
   offset: number
   onOffsetChange: (offset: number) => void
   /** Week plan of the chosen split: the days still ahead get a dashed outline. */
   plan?: WeekPlan | null
+  /** A trained day was chosen: its workouts, earliest first. Without it, days are not buttons. */
+  onOpenDay?: (workouts: W[]) => void
 }
 
 const arrowClasses =
@@ -22,24 +27,29 @@ const arrowClasses =
 
 /**
  * The month at a glance: trained days are filled in (the same inverted look as a
- * completed ✓; the accent stays reserved for records), today has an outline. The days
- * are not buttons: in a 7-column grid on a phone they would be under 48px, and the list
- * below already opens each workout. Arrows go back through the months (never into the future).
+ * completed ✓; the accent stays reserved for records), today has an outline. A trained
+ * day is a button that opens its workout (`onOpenDay`). Rows are 48px tall; on a 320px
+ * phone a column is about 41px wide, the one place under 48px, accepted by the author (the
+ * list below opens every workout too). Arrows go back through the months (never into the future).
  */
-export function TrainingCalendar({
+export function TrainingCalendar<W extends CalendarWorkout>({
   workouts,
   now,
   offset,
   onOffsetChange,
   plan = null,
-}: TrainingCalendarProps) {
+  onOpenDay,
+}: TrainingCalendarProps<W>) {
   const { t, format } = useI18n()
   const { year, month, start } = monthSpan(now, offset)
   const shown = new Date(start)
 
-  const trainedDays = new Set(
-    workouts.map((workout) => localDay(new Date(workout.startedAt))),
-  )
+  // Day → its workouts, earliest first.
+  const trainedDays = new Map<string, W[]>()
+  for (const workout of [...workouts].sort((a, b) => a.startedAt - b.startedAt)) {
+    const day = localDay(new Date(workout.startedAt))
+    trainedDays.set(day, [...(trainedDays.get(day) ?? []), workout])
+  }
   const monthCount = workouts.filter((workout) => {
     const date = new Date(workout.startedAt)
     return date.getFullYear() === year && date.getMonth() === month
@@ -103,20 +113,19 @@ export function TrainingCalendar({
             return <li key={`blank-${index}`} aria-hidden="true" />
           }
           const day = localDay(date)
-          const trained = trainedDays.has(day)
+          const dayWorkouts = trainedDays.get(day)
+          const trained = dayWorkouts !== undefined
           // Planned and not trained yet (today keeps its solid outline).
           const isPlanned = planned.has(day) && !trained
-          return (
-            <li
-              key={day}
-              className={cn(
-                'flex h-10 items-center justify-center rounded-sm font-display text-base tabular-nums',
-                trained ? 'animate-pop bg-text font-bold text-background' : 'text-muted',
-                day === today && 'border-2 border-text',
-                isPlanned && day !== today && 'border-2 border-dashed border-line-strong',
-              )}
-              style={{ animationDelay: `${date.getDate() * 10}ms` }}
-            >
+          const cell = cn(
+            'flex h-12 w-full items-center justify-center rounded-sm font-display text-base tabular-nums',
+            trained ? 'animate-pop bg-text font-bold text-background' : 'text-muted',
+            day === today && 'border-2 border-text',
+            isPlanned && day !== today && 'border-2 border-dashed border-line-strong',
+          )
+          const style = { animationDelay: `${date.getDate() * 10}ms` }
+          const content = (
+            <>
               <span aria-hidden="true">{date.getDate()}</span>
               {trained && (
                 <span className="sr-only">
@@ -128,6 +137,25 @@ export function TrainingCalendar({
                   {t.history.calendar.plannedDay(format.longDate(date.getTime()))}
                 </span>
               )}
+            </>
+          )
+          if (dayWorkouts && onOpenDay) {
+            return (
+              <li key={day}>
+                <button
+                  type="button"
+                  className={cn(cell, 'hover:bg-muted active:bg-muted')}
+                  style={style}
+                  onClick={() => onOpenDay(dayWorkouts)}
+                >
+                  {content}
+                </button>
+              </li>
+            )
+          }
+          return (
+            <li key={day} className={cell} style={style}>
+              {content}
             </li>
           )
         })}

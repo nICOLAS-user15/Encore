@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { useState, type ComponentProps } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { TrainingCalendar } from './TrainingCalendar'
 
 type Props = Omit<ComponentProps<typeof TrainingCalendar>, 'offset' | 'onOffsetChange'>
@@ -18,9 +18,9 @@ describe('TrainingCalendar', () => {
     render(
       <Calendar
         workouts={[
-          { startedAt: new Date(2026, 10, 3, 18, 0).getTime() },
-          { startedAt: new Date(2026, 10, 20, 23, 30).getTime() }, // late night: still the 20th
-          { startedAt: new Date(2026, 9, 30, 18, 0).getTime() }, // October
+          { id: 'w1', startedAt: new Date(2026, 10, 3, 18, 0).getTime() },
+          { id: 'w2', startedAt: new Date(2026, 10, 20, 23, 30).getTime() }, // late night: still the 20th
+          { id: 'w3', startedAt: new Date(2026, 9, 30, 18, 0).getTime() }, // October
         ]}
         now={NOW}
       />,
@@ -37,7 +37,7 @@ describe('TrainingCalendar', () => {
   it('the arrows go back through the months', () => {
     render(
       <Calendar
-        workouts={[{ startedAt: new Date(2026, 9, 30, 18, 0).getTime() }]}
+        workouts={[{ id: 'w4', startedAt: new Date(2026, 9, 30, 18, 0).getTime() }]}
         now={NOW}
       />,
     )
@@ -48,6 +48,43 @@ describe('TrainingCalendar', () => {
     expect(screen.getByRole('heading', { name: 'outubro de 2026' })).toBeInTheDocument()
     expect(screen.getByText('1 treino')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Próximo mês' })).toBeEnabled()
+  })
+})
+
+describe('opening a trained day', () => {
+  it('a trained day is a button that gives its workouts, earliest first', () => {
+    const onOpenDay = vi.fn()
+    const evening = { id: 'evening', startedAt: new Date(2026, 10, 3, 19, 0).getTime() }
+    const morning = { id: 'morning', startedAt: new Date(2026, 10, 3, 7, 0).getTime() }
+    render(
+      <Calendar
+        workouts={[
+          evening,
+          morning,
+          { id: 'other', startedAt: new Date(2026, 10, 20).getTime() },
+        ]}
+        now={NOW}
+        onOpenDay={onOpenDay}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /3 de novembro: treinou/ }))
+
+    expect(onOpenDay).toHaveBeenCalledWith([morning, evening])
+    // A day without a workout is not a button.
+    expect(screen.queryByRole('button', { name: /^4$/ })).not.toBeInTheDocument()
+  })
+
+  it('without onOpenDay, no day is a button', () => {
+    render(
+      <Calendar
+        workouts={[{ id: 'w', startedAt: new Date(2026, 10, 3).getTime() }]}
+        now={NOW}
+      />,
+    )
+    expect(
+      screen.queryByRole('button', { name: /3 de novembro: treinou/ }),
+    ).not.toBeInTheDocument()
   })
 })
 

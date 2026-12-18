@@ -1,10 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ReactNode } from 'react'
-import { Link, useOutlet, useParams } from 'react-router'
+import { Link, useNavigate, useOutlet, useParams } from 'react-router'
 import { useEntryState } from '../../app/entryMemory'
 import { ListDetail } from '../../app/ListDetail'
 import { useReplaceDetail } from '../../app/useReplaceDetail'
 import { db } from '../../db/db'
+import type { Workout } from '../../db/types'
 import { useI18n } from '../../i18n/context'
 import { monthKey, monthSpan } from '../../lib/calendar'
 import { cn } from '../../lib/cn'
@@ -25,6 +26,7 @@ import {
   listWorkoutSummariesBetween,
   type WorkoutSummary,
 } from './historyQueries'
+import { DayWorkoutsSheet } from './DayWorkoutsSheet'
 import { PastWorkoutSheet } from './PastWorkoutSheet'
 import { SummaryStats } from './SummaryStats'
 import { TrainingCalendar } from './TrainingCalendar'
@@ -157,6 +159,17 @@ function HistoryOverview({
   )
   const exerciseMap = useExerciseMap()
   const plan = useWeekPlan()
+  const navigate = useNavigate()
+  // A day with several workouts asks which one.
+  const [dayWorkouts, setDayWorkouts] = useState<Workout[] | null>(null)
+
+  function openDay(workouts: Workout[]) {
+    if (workouts.length === 1) {
+      void navigate(`/historico/${workouts[0].id}`)
+    } else {
+      setDayWorkouts(workouts)
+    }
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -170,7 +183,9 @@ function HistoryOverview({
         offset={calendarOffset}
         plan={plan}
         onOffsetChange={onCalendarOffsetChange}
+        onOpenDay={openDay}
       />
+      <DayWorkoutsSheet workouts={dayWorkouts} onClose={() => setDayWorkouts(null)} />
       {exerciseMap && weekSummaries && (
         <WeeklyVolumeCard week={summarizeWeek(weekSummaries, exerciseMap, now)}>
           <NavRow to="/historico/volume">{t.history.trend.open}</NavRow>

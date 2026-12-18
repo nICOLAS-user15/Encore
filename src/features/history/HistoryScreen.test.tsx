@@ -83,6 +83,45 @@ describe('from workout to history', () => {
     expect(await screen.findByText('Nada por aqui ainda')).toBeInTheDocument()
   })
 
+  it('a day of the calendar opens its workout, or asks which one when there are two', async () => {
+    const [upperA, lowerA] = await listRoutinesWithExercises(db)
+    for (const routine of [upperA, lowerA]) {
+      const workout = await startWorkout(db, routine.routine.id)
+      const [first] = await listWorkoutSets(db, workout.id)
+      await toggleSetCompleted(db, first.id)
+      await finishWorkout(db, workout.id)
+    }
+    const router = renderAt('/historico')
+
+    fireEvent.click(await screen.findByRole('button', { name: /: treinou$/ }))
+    const sheet = await screen.findByRole('dialog')
+    expect(within(sheet).getAllByRole('link')).toHaveLength(2)
+    // Routine names load from the database.
+    fireEvent.click(await within(sheet).findByRole('link', { name: /Lower A/ }))
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toMatch(/^\/historico\/[\w-]+$/),
+    )
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Lower A' }),
+    ).toBeInTheDocument()
+  })
+
+  it('a day with one workout opens it directly', async () => {
+    const [upperA] = await listRoutinesWithExercises(db)
+    const workout = await startWorkout(db, upperA.routine.id)
+    const [first] = await listWorkoutSets(db, workout.id)
+    await toggleSetCompleted(db, first.id)
+    await finishWorkout(db, workout.id)
+    const router = renderAt('/historico')
+
+    fireEvent.click(await screen.findByRole('button', { name: /: treinou$/ }))
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/historico/${workout.id}`),
+    )
+  })
+
   it('a nonexistent id shows "Treino não encontrado"', async () => {
     renderAt('/historico/nao-existe')
 
