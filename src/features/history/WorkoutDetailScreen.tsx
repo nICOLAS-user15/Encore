@@ -26,6 +26,7 @@ import { useSettings } from '../settings/useSettings'
 import { ExerciseNoteEditor } from '../workout/ExerciseNoteEditor'
 import { SetEditor, type SetValues } from '../workout/SetEditor'
 import {
+  addExerciseToFinishedWorkout,
   addSetToFinishedWorkout,
   correctExercise,
   deleteSet,
@@ -83,6 +84,8 @@ export function WorkoutDetailScreen() {
   const [noteExerciseId, setNoteExerciseId] = useState<ID | null>(null)
   // Exercise being corrected ("Trocar exercício"), or null.
   const [correctingId, setCorrectingId] = useState<ID | null>(null)
+  // "+ Adicionar exercício": an exercise done that day but never logged.
+  const [addingExercise, setAddingExercise] = useState(false)
   const [durationOpen, setDurationOpen] = useState(false)
   const run = useAction()
   const once = useSingleFlight()
@@ -182,6 +185,17 @@ export function WorkoutDetailScreen() {
           undoCorrection(db, correction),
         )
       }
+    }
+  }
+
+  async function handleAddExercise(exercise: Exercise) {
+    setAddingExercise(false)
+    const added = await once(() =>
+      run(() => addExerciseToFinishedWorkout(db, workout.id, exercise.id)),
+    )
+    // Its one set opens at once: its numbers are what is left to fill in.
+    if (added) {
+      setEditingSetId(added.id)
     }
   }
 
@@ -332,6 +346,13 @@ export function WorkoutDetailScreen() {
             })}
           </div>
 
+          <Button
+            className="w-full lg:w-auto lg:self-start"
+            onClick={() => setAddingExercise(true)}
+          >
+            {t.workout.addExercise}
+          </Button>
+
           <div className="flex flex-col gap-4 lg:flex-row">
             <Button
               variant="ghost"
@@ -374,6 +395,14 @@ export function WorkoutDetailScreen() {
         excludeIds={correctingId ? [correctingId] : undefined}
         onClose={() => setCorrectingId(null)}
         onPick={(exercise) => void handleCorrect(exercise)}
+      />
+
+      {/* The exercises already in the workout are left out: those get "+ Série". */}
+      <ExercisePicker
+        open={addingExercise}
+        excludeIds={groups.map((group) => group.exerciseId)}
+        onClose={() => setAddingExercise(false)}
+        onPick={(exercise) => void handleAddExercise(exercise)}
       />
 
       <ExerciseNoteEditor

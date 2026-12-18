@@ -171,6 +171,37 @@ describe('correcting a finished workout', () => {
     expect(screen.getByText('440 kg')).toBeInTheDocument() // 30 × 8 + 25 × 8
   })
 
+  it('an exercise left out can be added: its set opens to be filled in', async () => {
+    renderDetail((await finishBench(2)).id)
+
+    fireEvent.click(await screen.findByRole('button', { name: '+ Adicionar exercício' }))
+    const picker = await screen.findByRole('dialog', { name: 'Adicionar exercício' })
+    // findBy: the exercise list loads from the database asynchronously.
+    fireEvent.change(await within(picker).findByRole('searchbox'), {
+      target: { value: 'remada cavalinho' },
+    })
+    fireEvent.click(
+      await within(picker).findByRole('button', { name: /Remada cavalinho/ }),
+    )
+
+    // Never done before: its set comes as 0 × 0, and the editor is already open.
+    const editor = await screen.findByRole('dialog', {
+      name: /Remada cavalinho · Série 1/,
+    })
+    fireEvent.change(within(editor).getByRole('textbox', { name: 'Carga' }), {
+      target: { value: '40' },
+    })
+    fireEvent.change(within(editor).getByRole('textbox', { name: 'Repetições' }), {
+      target: { value: '8' },
+    })
+    fireEvent.click(within(editor).getByRole('button', { name: 'Salvar' }))
+
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Remada cavalinho' }),
+    ).toBeInTheDocument()
+    expect(await screen.findByText('40 kg × 8')).toBeInTheDocument()
+  })
+
   it('the duration of a workout left open can be corrected', async () => {
     const workout = await finishBench(2)
     // Forgotten open and finished 18 hours later (no timer: opening to finishing).

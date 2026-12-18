@@ -66,6 +66,7 @@ export type LastPerformance = {
  * without `excludeWorkoutId`, each with its completed sets of the exercise that pass
  * `keep`. Walks the routine's workouts through the `routineId` index and stops after
  * `count`: a routine has a few hundred workouts after years, never the whole history.
+ * Only workouts started before `before` (default: all).
  */
 async function routineSessions(
   db: EncoreDB,
@@ -74,11 +75,15 @@ async function routineSessions(
   excludeWorkoutId: ID | undefined,
   count: number,
   keep: (set: SetEntry) => boolean,
+  before = Infinity,
 ): Promise<Array<{ workout: Workout; sets: SetEntry[] }>> {
   const workouts = (await db.workouts.where('routineId').equals(routineId).toArray())
     .filter(
       (workout) =>
-        isActive(workout) && workout.endedAt !== null && workout.id !== excludeWorkoutId,
+        isActive(workout) &&
+        workout.endedAt !== null &&
+        workout.id !== excludeWorkoutId &&
+        workout.startedAt < before,
     )
     .sort((a, b) => b.startedAt - a.startedAt)
   const sessions: Array<{ workout: Workout; sets: SetEntry[] }> = []
@@ -104,12 +109,16 @@ async function routineSessions(
  * Upper A (6–8 reps, heavy) and Upper B (10–12, light) must not fill one day with the
  * other's numbers. Only when the routine never had it does it fall back to the most
  * recent time anywhere (so a newly added exercise still comes pre-filled).
+ *
+ * `before` looks back from a moment in the past instead of from now (a workout logged
+ * later, or an exercise added to an old workout): only what was done before it counts.
  */
 export async function getLastPerformance(
   db: EncoreDB,
   exerciseId: ID,
   excludeWorkoutId?: ID,
   routineId: ID | null = null,
+  before?: Timestamp,
 ): Promise<LastPerformance | null> {
   // Warm-up does not count as "last time".
   const working = (set: SetEntry) => set.type !== 'warmup'
@@ -122,6 +131,7 @@ export async function getLastPerformance(
       excludeWorkoutId,
       1,
       working,
+      before,
     )
     if (last) {
       return {
@@ -134,9 +144,15 @@ export async function getLastPerformance(
 
   // [exerciseId+completedAt] index in reverse = most recent first.
   // Uncompleted sets (completedAt null) are not even in the index.
+  // With `before`, the upper bound is left out: a set done at that very moment is not "before".
   const mostRecent = await db.setEntries
     .where('[exerciseId+completedAt]')
-    .between([exerciseId, Dexie.minKey], [exerciseId, Dexie.maxKey])
+    .between(
+      [exerciseId, Dexie.minKey],
+      [exerciseId, before ?? Dexie.maxKey],
+      true,
+      before === undefined,
+    )
     .reverse()
     .filter((set) => isActive(set) && set.workoutId !== excludeWorkoutId && working(set))
     .first()

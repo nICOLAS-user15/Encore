@@ -356,6 +356,44 @@ export async function addSetToFinishedWorkout(
   })
 }
 
+/**
+ * "+ Adicionar exercício" on a FINISHED workout (history): an exercise the user did but
+ * forgot to log. It gets one set, born completed at the workout's END (never "now": "last
+ * time" and records order by `completedAt`), pre-filled with what was done in it BEFORE that
+ * workout (0 × 0 with no history before it). The screen opens its editor right away, and
+ * "+ Série" adds the others.
+ */
+export async function addExerciseToFinishedWorkout(
+  db: EncoreDB,
+  workoutId: ID,
+  exerciseId: ID,
+): Promise<SetEntry> {
+  // `workouts` too: "last time" looks at the routine's workouts.
+  return db.transaction('rw', [db.workouts, db.setEntries], async () => {
+    const workout = await db.workouts.get(workoutId)
+    if (!workout || !isActive(workout) || workout.endedAt === null) {
+      throw new Error(`Workout ${workoutId} is not a finished workout`)
+    }
+    const last = await getLastPerformance(
+      db,
+      exerciseId,
+      workoutId,
+      workout.routineId,
+      workout.startedAt,
+    )
+    const values = pickValues(last, 0, EMPTY_VALUES)
+    return createRecord(db.setEntries, {
+      workoutId,
+      exerciseId,
+      position: await nextPosition(db, workoutId),
+      weightKg: values.weightKg,
+      reps: values.reps,
+      type: 'normal',
+      completedAt: workout.endedAt,
+    })
+  })
+}
+
 export async function updateSet(
   db: EncoreDB,
   setId: ID,

@@ -5,6 +5,7 @@ import { importTestProgram } from '../../test/fixtures'
 import { removeRoutineExercise } from '../routines/routineActions'
 import { listRoutinesWithExercises } from '../routines/routineQueries'
 import {
+  addExerciseToFinishedWorkout,
   addExerciseToWorkout,
   addSetToFinishedWorkout,
   addSet,
@@ -453,6 +454,60 @@ describe('editing a finished workout', () => {
     const workout = await startWorkout(db, upperA)
 
     await expect(addSetToFinishedWorkout(db, workout.id, benchPress)).rejects.toThrow()
+    await expect(
+      addExerciseToFinishedWorkout(db, workout.id, benchPress),
+    ).rejects.toThrow()
+  })
+
+  it('an exercise added to an old workout is filled with what came BEFORE it, at its end', async () => {
+    // An exercise of Upper B that Upper A does not have.
+    const [routineA, routineB] = await listRoutinesWithExercises(db)
+    const inA = new Set(routineA.items.map((item) => item.exerciseId))
+    const other = routineB.items.find((item) => !inA.has(item.exerciseId))!
+    /** Upper B with that exercise's first set done at `weightKg`, finished. */
+    async function trainOther(weightKg: number) {
+      const workout = await startWorkout(db, routineB.routine.id)
+      const set = (await listWorkoutSets(db, workout.id)).find(
+        (entry) => entry.exerciseId === other.exerciseId,
+      )!
+      await updateSet(db, set.id, { weightKg, reps: 10 })
+      await toggleSetCompleted(db, set.id)
+      await finishWorkout(db, workout.id)
+    }
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(1_000_000)
+      await trainOther(50)
+      vi.setSystemTime(5_000_000)
+      const old = await finishedWorkout(30)
+      vi.setSystemTime(9_000_000)
+      await trainOther(60)
+
+      vi.setSystemTime(20_000_000) // fixing the old workout today
+      const added = await addExerciseToFinishedWorkout(db, old.id, other.exerciseId)
+
+      // 50 kg, from before that workout; never the 60 kg done after it.
+      expect(added).toMatchObject({
+        workoutId: old.id,
+        exerciseId: other.exerciseId,
+        weightKg: 50,
+        reps: 10,
+        type: 'normal',
+        completedAt: old.endedAt,
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('an exercise never done before that workout starts at 0 × 0', async () => {
+    const workout = await finishedWorkout(30)
+    const [, routineB] = await listRoutinesWithExercises(db)
+    const never = routineB.items.at(-1)!.exerciseId
+
+    const added = await addExerciseToFinishedWorkout(db, workout.id, never)
+
+    expect(added).toMatchObject({ weightKg: 0, reps: 0, completedAt: workout.endedAt })
   })
 })
 

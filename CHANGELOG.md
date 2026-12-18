@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **The Workout tab says hello:** a greeting for the time of day and what today holds (today's workout, the next one, a rest day, or the workout in progress). On that first opening its parts come in one after the other, your weekly goal counts up, and the start button lights up last.
 - **A warm-up worked out for you:** "+ Warm-up" in the ⋯ menu of an exercise now shows a ramp toward your first set before adding it, each set with its share of the working load (about 40% × 8, 60% × 5, 80% × 3). A compound lift gets three sets, an isolation exercise two, and a muscle that already worked today a single one. One line says why.
 - **Logged the wrong exercise?** Open the workout in the history and choose "Swap exercise" on it: all its sets move to the right one with the same loads and reps, and your records, charts and "last time" follow. During a workout, the same is in the ⋯ menu of the exercise. It can be undone.
+- **Forgot to log an exercise?** Open the workout in the history and choose "+ Add exercise": it comes with one set filled with what you did before that day, ready for you to fix the numbers, and "+ Set" adds the rest.
 
 ### Changed
 
