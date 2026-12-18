@@ -6,7 +6,7 @@ import type { WeeklyGoalProgress } from './weeklyGoal'
 type WeeklyGoalCardProps = {
   progress: WeeklyGoalProgress
   /**
-   * The welcome of the first opening of the day (src/app/welcome.ts): when the card rises,
+   * The welcome when the app opens (src/app/welcome.ts): when the card rises,
    * in ms. Then the count runs up from 0 and the segments fill after it. Absent = no welcome.
    */
   welcomeAt?: number

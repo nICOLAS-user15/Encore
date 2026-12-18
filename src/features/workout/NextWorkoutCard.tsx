@@ -19,7 +19,7 @@ type NextWorkoutCardProps = {
   last: { id: ID; startedAt: Timestamp } | null
   onStart: () => void
   /**
-   * The welcome of the first opening of the day (src/app/welcome.ts): when the card rises,
+   * The welcome when the app opens (src/app/welcome.ts): when the card rises,
    * in ms. Its exercises follow one by one and the "Iniciar" button lights up last, so the
    * eye ends on the action. Absent = no welcome.
    */

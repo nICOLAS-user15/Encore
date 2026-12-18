@@ -89,7 +89,7 @@
   --animate-*: initial;
 
   /*
-   * App entry (Splash, first opening of the day), 2.1s in all, a tap skips it. A dark gym
+   * App entry (Splash, each time the app opens), 2.1s in all, a tap skips it. A dark gym
    * whose lights come on. The times must match SPLASH_OPEN_MS and SPLASH_DURATION_MS
    * (Splash.tsx):
    *   0ms the stamp shows faintly in the dark · 150ms a band of light crosses the screen

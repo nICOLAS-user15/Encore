@@ -4,7 +4,7 @@ import { Splash, SPLASH_DURATION_MS, SPLASH_OPEN_MS } from './Splash'
 import { decideEntry, resetWelcome, useWelcomePhase } from './welcome'
 
 beforeEach(() => {
-  localStorage.clear()
+  sessionStorage.clear()
   resetWelcome()
 })
 
@@ -19,17 +19,14 @@ function Phase() {
 }
 
 describe('decideEntry', () => {
-  it('plays only on the first opening of the day', () => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date(2026, 10, 23, 7, 0))
+  it('plays every time the app is opened, but not on a reload of the open app', () => {
     expect(decideEntry()).toBe(true)
 
-    // Same day, a few hours later: straight to the app.
-    vi.setSystemTime(new Date(2026, 10, 23, 21, 30))
+    // A reload or "Atualizar": the same session, straight to the app.
     expect(decideEntry()).toBe(false)
 
-    // Next day: it plays again.
-    vi.setSystemTime(new Date(2026, 10, 24, 7, 0))
+    // The app was closed and opened again (a new session).
+    sessionStorage.clear()
     expect(decideEntry()).toBe(true)
   })
 

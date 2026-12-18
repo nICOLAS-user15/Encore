@@ -1,13 +1,12 @@
 import { useSyncExternalStore } from 'react'
-import { localDay } from '../lib/calendar'
 
 /*
- * The welcome of the first opening of the day: the entry (Splash) and the Workout tab play
+ * The welcome of each opening of the app: the entry (Splash) and the Workout tab play
  * as ONE sequence. The Splash says when it starts (`beginWelcome`) and when its curtain
  * opens (`openWelcome`, also on a tap that skips it); the Workout tab plays its entrance at
  * that moment, under the opening curtain, and only on that first visit.
  *
- * - `none`: no entry today (already seen, or "reduce motion"): nothing special happens.
+ * - `none`: no entry (a reload of an open app, or "reduce motion"): nothing special happens.
  * - `waiting`: the entry is on screen; the Workout tab waits under it.
  * - `go`: the curtain is opening: the Workout tab plays its entrance now.
  * - `done`: it has played; later visits to the tab get the ordinary screen change.
@@ -61,23 +60,26 @@ function prefersReducedMotion(): boolean {
   )
 }
 
-/** Where the day of the last entry is kept (per device convenience: localStorage). */
-const STORAGE_KEY = 'encore:splashDay'
+/**
+ * Marks that this opening already had its entry. In sessionStorage: it lives as long as the
+ * app stays open (reloads and "Atualizar" included) and is gone when the app is closed.
+ */
+const STORAGE_KEY = 'encore:entrySeen'
 
 /**
- * The entry plays once a day: the first opening of the day gets the show; opening the app
- * again between sets (or iOS reloading it from the background) goes straight to the workout.
- * Marks today as seen. Without storage (private mode), it simply plays every time.
+ * The entry plays every time the app is OPENED: a reload, "Atualizar" or coming back from
+ * another app does not repeat it. Once a day was tried first and dropped by the author: after
+ * the first opening of the day the entry never showed again, so it seemed not to exist.
+ * Without storage (private mode), it simply plays every time.
  */
-function splashDueToday(): boolean {
-  const today = localDay(new Date())
+function entryDueThisOpening(): boolean {
   try {
-    if (localStorage.getItem(STORAGE_KEY) === today) {
+    if (sessionStorage.getItem(STORAGE_KEY) === '1') {
       return false
     }
-    localStorage.setItem(STORAGE_KEY, today)
+    sessionStorage.setItem(STORAGE_KEY, '1')
   } catch {
-    // No storage: shows it, as before.
+    // No storage: shows it.
   }
   return true
 }
@@ -88,7 +90,7 @@ function splashDueToday(): boolean {
  * under the entry and then welcome the user. Not with "reduce motion".
  */
 export function decideEntry(): boolean {
-  if (prefersReducedMotion() || !splashDueToday()) {
+  if (prefersReducedMotion() || !entryDueThisOpening()) {
     return false
   }
   beginWelcome()

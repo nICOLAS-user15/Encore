@@ -54,7 +54,7 @@ export function StartWorkout() {
   const navigate = useNavigate()
   // Current time in state (updates every second): date at the top and clock of "Continuar".
   const now = useNow(1000)
-  // The first opening of the day: this screen welcomes the user while the entry's curtain
+  // The app was just opened: this screen welcomes the user while the entry's curtain
   // opens (src/app/welcome.ts). Decided when the screen mounts: coming back to the tab
   // later gets the ordinary screen change. Under the entry (`waiting`) nothing plays yet.
   const welcomePhase = useWelcomePhase()
