@@ -18,7 +18,12 @@ import type { ID, Measure, SetEntry } from '../../db/types'
  *   (never after the "lower one step" above, and never once the lighter load is kept);
  * - bodyweight with added load (vest, belt) progresses like any load (2.5 kg steps);
  * - a timed exercise (a plank) follows the same rules with seconds in the place of reps, 5
- *   at a time: one more second is not a goal anyone can aim for.
+ *   at a time: one more second is not a goal anyone can aim for;
+ * - reps in reserve, when logged on EVERY set at the top load last time: the top of the
+ *   range with 3+ to spare (`EASY_TOP_RIR`) raises the load two steps instead of one
+ *   (only while two steps stay within 10% of the load, `MAX_DOUBLE_JUMP`); inside the range
+ *   with 2+ to spare (`EASY_REPS_RIR`) it asks for two reps instead of one. Failure (0)
+ *   changes nothing. Not for assisted exercises (and timed sets have no RIR).
  *
  * Pure functions: the screen decides what to show, and the tests cover each case.
  */
@@ -31,14 +36,29 @@ export type LoadSuggestion = {
   kind: 'increase' | 'reps' | 'decrease' | 'resume'
   weightKg: number
   reps: number
+  /**
+   * Last time was easy (reps in reserve on every top set): the load goes up two steps, or
+   * the reps two at a time. "Aplicar" then adds `2 × effortStep` to each set's own reps.
+   */
+  easy?: boolean
 }
+
+/** Reps in reserve on every top set, at the top of the range, that make it a double jump. */
+export const EASY_TOP_RIR = 3
+/** Reps in reserve on every top set, inside the range, that make it +2 reps. */
+export const EASY_REPS_RIR = 2
+/** A double jump only while two steps are at most this share of the load. */
+export const MAX_DOUBLE_JUMP = 0.1
 
 export type RepRange = { min: number; max: number }
 
 /** The smallest progress worth asking for: one rep, or five seconds. */
 export const EFFORT_STEP: Record<Measure, number> = { reps: 1, time: 5 }
 
-type SetLike = Pick<SetEntry, 'type' | 'weightKg' | 'reps'>
+type SetLike = Pick<SetEntry, 'type' | 'weightKg' | 'reps'> & {
+  /** Reps in reserve (0–3, 3 = "3+"); absent or `null` = not logged. */
+  rir?: SetEntry['rir']
+}
 
 /** Step of an added load on a bodyweight exercise (a 2.5 kg plate on the belt). */
 export const ADDED_LOAD_STEP_KG = 2.5
@@ -66,6 +86,8 @@ export function topOf(sets: SetLike[]): {
   mostReps: number
   /** All planned sets of the session, lighter ones included. */
   plannedSets: number
+  /** The least reps in reserve among the sets at the top load; `null` unless ALL logged it. */
+  leastRir: number | null
 } | null {
   const planned = sets.filter((set) => set.type === 'normal')
   if (planned.length === 0) {
@@ -79,6 +101,9 @@ export function topOf(sets: SetLike[]): {
     fewestReps: Math.min(...atTop.map((set) => set.reps)),
     mostReps: Math.max(...atTop.map((set) => set.reps)),
     plannedSets: planned.length,
+    leastRir: atTop.every((set) => set.rir != null)
+      ? Math.min(...atTop.map((set) => set.rir ?? 0))
+      : null,
   }
 }
 
@@ -120,6 +145,7 @@ function topSetsNeeded(previous: Top | undefined, last: Top, targetSets: number)
  *   were done at the top load (a session cut short, or a set where the load had to
  *   drop, is not "all sets at the top")
  * @param effortStep how much "a bit more" is: 1 rep, or 5 seconds (`EFFORT_STEP`)
+ * @param withRir let logged reps in reserve speed things up (off for assisted exercises)
  * @returns `null` if there is no basis (no planned set from last time)
  */
 export function suggestNextLoad(
@@ -128,6 +154,7 @@ export function suggestNextLoad(
   stepKg: number | null,
   targetSets = 1,
   effortStep = EFFORT_STEP.reps,
+  withRir = true,
 ): LoadSuggestion | null {
   // Only the planned sets: the "encore" is extra and does not drive progression.
   const top = topOf(lastSets)
@@ -135,18 +162,33 @@ export function suggestNextLoad(
     return null
   }
 
+  const rir = withRir ? top.leastRir : null
+  const easyReps = rir !== null && rir >= EASY_REPS_RIR
   if (stepKg === null && top.weightKg === 0) {
-    return { kind: 'reps', weightKg: 0, reps: top.fewestReps + effortStep }
+    // Only the body: no ceiling, so two reps whenever it was easy.
+    return easyReps
+      ? { kind: 'reps', weightKg: 0, reps: top.fewestReps + 2 * effortStep, easy: true }
+      : { kind: 'reps', weightKg: 0, reps: top.fewestReps + effortStep }
   }
   const step = stepKg ?? ADDED_LOAD_STEP_KG
   if (top.fewestReps >= range.max && top.sets >= targetSets) {
-    return { kind: 'increase', weightKg: roundKg(top.weightKg + step), reps: range.min }
+    const double =
+      rir !== null && rir >= EASY_TOP_RIR && 2 * step <= top.weightKg * MAX_DOUBLE_JUMP
+    return double
+      ? {
+          kind: 'increase',
+          weightKg: roundKg(top.weightKg + 2 * step),
+          reps: range.min,
+          easy: true,
+        }
+      : { kind: 'increase', weightKg: roundKg(top.weightKg + step), reps: range.min }
   }
-  return {
-    kind: 'reps',
-    weightKg: top.weightKg,
-    reps: Math.min(top.fewestReps + effortStep, range.max),
-  }
+  const reps = Math.min(top.fewestReps + effortStep, range.max)
+  // Two reps only when there is room for them under the top of the range.
+  const twoReps = Math.min(top.fewestReps + 2 * effortStep, range.max)
+  return easyReps && twoReps > reps
+    ? { kind: 'reps', weightKg: top.weightKg, reps: twoReps, easy: true }
+    : { kind: 'reps', weightKg: top.weightKg, reps }
 }
 
 /**
@@ -238,6 +280,7 @@ export function suggestAssistance(
     step,
     topSetsNeeded(previous, last, targetSets),
     effortStep,
+    false, // reps in reserve do not speed up taking help away
   )
   return next && { ...next, weightKg: Math.max(0, 0 - next.weightKg) }
 }

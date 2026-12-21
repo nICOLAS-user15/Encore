@@ -323,3 +323,93 @@ describe('"Aplicar" set by set', () => {
     ).toBe(true)
   })
 })
+
+describe('reps in reserve speed up the suggestion', () => {
+  /** Sets at [load, reps, rir]; `null` = RIR not logged. */
+  function withRir(...values: Array<[number, number, number | null]>) {
+    return values.map(([weightKg, reps, rir]) => ({
+      weightKg,
+      reps,
+      rir,
+      type: 'normal' as const,
+    }))
+  }
+
+  it('the top of the range with 3+ to spare on every set: two steps up', () => {
+    const last = withRir([60, 10, 3], [60, 10, 3], [60, 10, 3])
+
+    expect(suggestNextLoad(last, RANGE_6_10, 2.5, 3)).toEqual({
+      kind: 'increase',
+      weightKg: 65,
+      reps: 6,
+      easy: true,
+    })
+  })
+
+  it('one step only when two would pass 10% of the load, or one set had less to spare', () => {
+    // 2 × 2.5 = 5 kg on 40 kg is 12.5%: too much.
+    expect(
+      suggestNextLoad(withRir([40, 10, 3], [40, 10, 3]), RANGE_6_10, 2.5, 2),
+    ).toEqual({ kind: 'increase', weightKg: 42.5, reps: 6 })
+    expect(
+      suggestNextLoad(withRir([60, 10, 3], [60, 10, 2]), RANGE_6_10, 2.5, 2),
+    ).toEqual({ kind: 'increase', weightKg: 62.5, reps: 6 })
+  })
+
+  it('inside the range with 2+ to spare: two reps, never past the top', () => {
+    expect(suggestNextLoad(withRir([60, 7, 2], [60, 8, 3]), RANGE_6_10, 2.5, 2)).toEqual({
+      kind: 'reps',
+      weightKg: 60,
+      reps: 9,
+      easy: true,
+    })
+    // 9 + 2 would pass 10: a plain +1, with no "easy".
+    expect(suggestNextLoad(withRir([60, 9, 2], [60, 9, 2]), RANGE_6_10, 2.5, 2)).toEqual({
+      kind: 'reps',
+      weightKg: 60,
+      reps: 10,
+    })
+  })
+
+  it('a set without RIR, or a set to failure, changes nothing', () => {
+    expect(
+      suggestNextLoad(withRir([60, 10, 3], [60, 10, null]), RANGE_6_10, 2.5, 2),
+    ).toEqual({ kind: 'increase', weightKg: 62.5, reps: 6 })
+    expect(suggestNextLoad(withRir([60, 7, 0], [60, 8, 0]), RANGE_6_10, 2.5, 2)).toEqual({
+      kind: 'reps',
+      weightKg: 60,
+      reps: 8,
+    })
+  })
+
+  it('only the sets at the top load count (a back-off set with nothing left does not)', () => {
+    const last = withRir([100, 10, 3], [90, 10, 0])
+    expect(suggestNextLoad(last, RANGE_6_10, 2.5, 1)?.easy).toBe(true)
+  })
+
+  it('bodyweight with no load: two reps whenever it was easy', () => {
+    expect(suggestNextLoad(withRir([0, 12, 2], [0, 12, 3]), RANGE_6_10, null, 2)).toEqual(
+      {
+        kind: 'reps',
+        weightKg: 0,
+        reps: 14,
+        easy: true,
+      },
+    )
+  })
+
+  it('suggestLoad passes it on, and "Aplicar" then adds two reps to each set', () => {
+    const last = withRir([60, 7, 2], [60, 8, 2])
+    const suggestion = suggestLoad([last], RANGE_6_10, 2.5, 2)
+    expect(suggestion).toMatchObject({ kind: 'reps', reps: 9, easy: true })
+
+    const today = [
+      { id: 'a', weightKg: 60, reps: 7, type: 'normal' as const, completedAt: null },
+      { id: 'b', weightKg: 60, reps: 8, type: 'normal' as const, completedAt: null },
+    ]
+    expect(planSuggestion(today, last, suggestion!, 10, 2)).toEqual([
+      { id: 'a', weightKg: 60, reps: 9 },
+      { id: 'b', weightKg: 60, reps: 10 },
+    ])
+  })
+})

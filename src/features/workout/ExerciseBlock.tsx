@@ -118,11 +118,21 @@ function usePlateauDismissal(workoutId: ID, exerciseId: ID): [boolean, () => voi
   return [dismissed, dismiss]
 }
 
-/** The words after "Sugestão ·" for each kind of suggestion. */
+/** The words after "Sugestão ·" for each kind of suggestion (and why, when it was easy). */
 function suggestionLabel(
+  { kind, easy }: Pick<LoadSuggestion, 'kind' | 'easy'>,
+  traits: ExerciseTraits,
+  t: Messages,
+): string {
+  const words = suggestionWords(kind, traits, t, easy ? 2 : 1)
+  return easy ? `${words} · ${t.workout.suggestion.easy}` : words
+}
+
+function suggestionWords(
   kind: LoadSuggestion['kind'],
   traits: ExerciseTraits,
   t: Messages,
+  steps: number,
 ): string {
   const assisted = isAssisted(traits)
   switch (kind) {
@@ -130,8 +140,8 @@ function suggestionLabel(
       return assisted ? t.workout.suggestion.lessHelp : t.workout.suggestion.increase
     case 'reps':
       return traits.measure === 'time'
-        ? t.workout.suggestion.moreTime(EFFORT_STEP.time)
-        : t.workout.suggestion.moreReps
+        ? t.workout.suggestion.moreTime(steps * EFFORT_STEP.time)
+        : t.workout.suggestion.moreReps(steps)
     case 'decrease':
       return assisted ? t.workout.suggestion.moreHelp : t.workout.suggestion.decrease
     case 'resume':
@@ -246,7 +256,7 @@ export function ExerciseBlock({
     shown = { label: t.workout.plateau.deload, ...plateau }
   } else if (suggestion) {
     shown = {
-      label: `${t.workout.suggestion.label} · ${suggestionLabel(suggestion.kind, traits, t)}`,
+      label: `${t.workout.suggestion.label} · ${suggestionLabel(suggestion, traits, t)}`,
       ...suggestion,
     }
   }
@@ -266,7 +276,8 @@ export function ExerciseBlock({
             (progressionStepKg === null || assisted) && shown.weightKg === 0
               ? null
               : target.targetRepsMax,
-            effortStep,
+            // An easy last time asks for two reps on each set, as the suggestion says.
+            suggestion?.easy && shown.kind === 'reps' ? 2 * effortStep : effortStep,
           ),
         )
       : []

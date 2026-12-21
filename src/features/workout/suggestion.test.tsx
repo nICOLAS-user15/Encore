@@ -11,6 +11,7 @@ import {
   addWarmupSets,
   applyPlannedValues,
   finishWorkout,
+  setSetRir,
   startWorkout,
   toggleSetCompleted,
   updateSet,
@@ -129,6 +130,48 @@ describe('load suggestion on screen', () => {
       .slice(0, 3)
       .map((row) => row.textContent)
     expect(benchRows.every((text) => text?.includes('27,5 kg × 6'))).toBe(true)
+  })
+
+  it('with reps to spare logged last time, says so and asks for two reps', async () => {
+    // Last time: bench 25 × 8 on the 3 sets, each with 2 reps left in the tank.
+    const [upperA] = await listRoutinesWithExercises(appDb)
+    const bench = upperA.items[0].exerciseId
+    const last = await startWorkout(appDb, upperA.routine.id)
+    for (const set of (await listWorkoutSets(appDb, last.id)).filter(
+      (entry) => entry.exerciseId === bench,
+    )) {
+      await updateSet(appDb, set.id, { reps: 8 })
+      await toggleSetCompleted(appDb, set.id)
+      await setSetRir(appDb, set.id, 2)
+    }
+    await finishWorkout(appDb, last.id)
+    const workout = await startWorkout(appDb, upperA.routine.id)
+
+    const router = createMemoryRouter(routes, {
+      initialEntries: [`/treino/${workout.id}`],
+    })
+    render(<RouterProvider router={router} />)
+
+    const apply = await screen.findByRole(
+      'button',
+      { name: 'Aplicar sugestão em Supino reto com barra' },
+      SLOW,
+    )
+    const suggestionBlock = apply.parentElement as HTMLElement
+    expect(suggestionBlock).toHaveTextContent('+2 reps · sobrou fôlego')
+    expect(suggestionBlock).toHaveTextContent('25 kg × 10')
+
+    fireEvent.click(apply)
+
+    await waitFor(
+      () => expect(within(suggestionBlock).getByText('Aplicada')).toBeTruthy(),
+      SLOW,
+    )
+    const benchRows = screen
+      .getAllByRole('button', { name: /^Editar série/ })
+      .slice(0, 3)
+      .map((row) => row.textContent)
+    expect(benchRows.every((text) => text?.includes('25 kg × 10'))).toBe(true)
   })
 
   it('drops the suggestion once a heavier set was completed today', async () => {

@@ -265,7 +265,9 @@ export const pt = {
       increase: 'Subir carga',
       lessHelp: 'Menos ajuda',
       moreHelp: 'Mais ajuda',
-      moreReps: '+1 rep',
+      moreReps: (n: number) => (n === 1 ? '+1 rep' : `+${n} reps`),
+      /** Last time every top set had reps in reserve: why it jumps more. */
+      easy: 'sobrou fôlego',
       moreTime: (seconds: number) => `+${seconds} s`,
       /** Two sessions in a row under the bottom of the range. */
       decrease: 'Reduzir carga',
