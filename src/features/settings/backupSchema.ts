@@ -313,6 +313,9 @@ function sanitizers(row: Row): Record<BackupTableName, () => BaseRecord> {
         notes: text(row.notes),
         ...exerciseNotes(row.exerciseNotes),
         ...swaps(row.swaps),
+        ...(row.weeklyGoal === undefined
+          ? {}
+          : { weeklyGoal: numIn(row.weeklyGoal, 1, 7, true) }),
       }) as BaseRecord,
     setEntries: () =>
       ({

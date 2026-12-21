@@ -400,6 +400,8 @@ export type PastWorkout = {
   routineId: ID | null
   startedAt: Timestamp
   minutes: number
+  /** The weekly goal in force now, kept for the streak (see `finishWorkout`). */
+  weeklyGoal?: number
 }
 
 /**
@@ -437,6 +439,7 @@ export async function logPastWorkout(db: EncoreDB, past: PastWorkout): Promise<W
         timerStoppedAt: null,
         timerPausedAt: null,
         notes: '',
+        ...(past.weeklyGoal === undefined ? {} : { weeklyGoal: past.weeklyGoal }),
       })
       if (routineId !== null) {
         let position = 0
@@ -887,6 +890,8 @@ export async function restoreWorkout(
 export async function finishWorkout(
   db: EncoreDB,
   workoutId: ID,
+  /** The weekly goal in force now, kept on the workout for the streak (absent: none kept). */
+  weeklyGoal?: number,
 ): Promise<'finished' | 'discarded'> {
   return db.transaction('rw', [db.workouts, db.setEntries], async () => {
     // Second tap on "Finalizar" (or another tab): already finished, does not touch `endedAt`.
@@ -918,18 +923,20 @@ export async function finishWorkout(
       completed.flatMap((set) => (set.completedAt === null ? [] : [set.completedAt])),
       Date.now(),
     )
+    const goal = weeklyGoal === undefined ? {} : { weeklyGoal }
     await updateRecord(
       db.workouts,
       workoutId,
       timerRunning
         ? {
+            ...goal,
             endedAt,
             // Paused before the end: the pause stands. (A pause after a forgotten
             // workout's last set does not stretch it either.)
             timerStoppedAt: Math.min(workout.timerPausedAt ?? endedAt, endedAt),
             timerPausedAt: null,
           }
-        : { endedAt },
+        : { ...goal, endedAt },
     )
     return 'finished'
   })

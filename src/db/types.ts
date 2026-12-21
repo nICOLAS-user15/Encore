@@ -232,6 +232,13 @@ export type Workout = BaseRecord & {
    * (sets, range, rest). Optional (no index, no migration). Written by `swapExercise`.
    */
   swaps?: Record<ID, ID>
+  /**
+   * The weekly goal (1–7) in force when this workout was finished, so the streak judges
+   * each past week by its own goal and changing the goal later rewrites nothing. Optional:
+   * older workouts and ones closed by an import or a sync lack it (today's goal applies).
+   * No index, no migration. Written by `finishWorkout` and `logPastWorkout`.
+   */
+  weeklyGoal?: number
 }
 
 /** Fixed id of the single sync-state record. */

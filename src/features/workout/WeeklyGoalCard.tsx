@@ -19,7 +19,14 @@ type WeeklyGoalCardProps = {
  */
 export function WeeklyGoalCard({ progress, welcomeAt }: WeeklyGoalCardProps) {
   const { t } = useI18n()
-  const { done, goal, streakWeeks } = progress
+  const { done, goal, streakWeeks, bestStreakWeeks } = progress
+  // The streak, and the longest one ever when it is longer (equal: the streak says it all).
+  const streakLine = [
+    streakWeeks > 0 ? t.workout.weeklyGoal.streak(streakWeeks) : null,
+    bestStreakWeeks > streakWeeks ? t.workout.weeklyGoal.best(bestStreakWeeks) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
   const welcome = welcomeAt !== undefined
   // The segments start filling once the card has risen.
   const fillAt = welcome ? welcomeAt + 200 : 0
@@ -65,14 +72,14 @@ export function WeeklyGoalCard({ progress, welcomeAt }: WeeklyGoalCardProps) {
           </div>
         ))}
       </div>
-      {streakWeeks > 0 && (
+      {streakLine && (
         <p
           className={cn('text-sm text-muted', welcome && 'animate-welcome-in')}
           style={
             welcome ? { animationDelay: `${fillAt + done * 80 + 100}ms` } : undefined
           }
         >
-          {t.workout.weeklyGoal.streak(streakWeeks)}
+          {streakLine}
         </p>
       )}
     </section>

@@ -23,6 +23,7 @@ import { tapFeedback } from '../../lib/haptics'
 import { useWakeLock } from '../../lib/useWakeLock'
 import { plateSetupFor, weightStepFor } from '../settings/settingsRepository'
 import { useSettings } from '../settings/useSettings'
+import { useWeeklyGoal } from './useWeeklyGoal'
 import { ExerciseBlock, type WarmupSetup } from './ExerciseBlock'
 import { useRest } from './restContext'
 import { SetEditor, type SetValues } from './SetEditor'
@@ -77,6 +78,8 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
   const once = useSingleFlight()
   const { showUndo } = useToast()
   const { settings } = useSettings()
+  // Kept on the workout when it is finished: the streak judges this week by it later.
+  const weeklyGoal = useWeeklyGoal()
   const exerciseMap = useExerciseMap()
   // Keep the screen on for the whole workout (if the Settings option is on).
   useWakeLock(settings.keepScreenOn)
@@ -317,7 +320,7 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
     const current = confirmation
     setConfirmation(null)
     if (current?.kind === 'finish') {
-      if ((await run(() => finishWorkout(db, workout.id))) !== undefined) {
+      if ((await run(() => finishWorkout(db, workout.id, weeklyGoal))) !== undefined) {
         rest.stop()
       }
     } else if (current?.kind === 'discard') {

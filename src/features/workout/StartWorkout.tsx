@@ -23,7 +23,6 @@ import {
   missedThisWeek,
   nextPlannedDay,
   planOf,
-  plannedDays,
   todayRoutineId,
 } from '../splits/schedule'
 import { SplitTabs } from '../splits/SplitTabs'
@@ -36,7 +35,8 @@ import { BACKUP_SETTINGS_PATH } from '../settings/settingsSections'
 import { startOrSwitchWorkout } from './workoutActions'
 import { getWorkoutInProgress, listFinishedWorkouts } from './workoutQueries'
 import { WeeklyGoalCard } from './WeeklyGoalCard'
-import { resolveWeeklyGoal, weeklyGoalProgress } from './weeklyGoal'
+import { useWeeklyGoal } from './useWeeklyGoal'
+import { weeklyGoalProgress } from './weeklyGoal'
 import { suggestNextRoutineId } from './workoutStats'
 
 /**
@@ -74,14 +74,19 @@ export function StartWorkout() {
         routineId: workout.routineId,
         startedAt: workout.startedAt,
       })),
-      // For the weekly goal: when each workout happened.
-      starts: finished.map((workout) => workout.startedAt),
+      // For the weekly goal: when each workout happened, and the goal it kept.
+      forGoal: finished.map(({ startedAt, endedAt, weeklyGoal }) => ({
+        startedAt,
+        endedAt,
+        weeklyGoal,
+      })),
     }
   }, [])
   // `select` saves the chosen split: it also applies to the Routines tab.
   const { splits, active: currentSplit, select: selectSplit } = useSplits()
   // `loaded`: without it, the default ("never backed up") would make the reminder flash on open.
   const { settings, loaded: settingsLoaded } = useSettings()
+  const weeklyGoal = useWeeklyGoal()
   const showBackupReminder =
     settingsLoaded &&
     history !== undefined &&
@@ -231,16 +236,9 @@ export function StartWorkout() {
         {/* Right after the main card on a phone (the backup reminder goes to the end of the
             page); a column of its own on a wide window. */}
         <aside className="flex flex-col gap-6 max-lg:contents lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          {settingsLoaded && (
+          {weeklyGoal !== undefined && (
             <WeeklyGoalCard
-              progress={weeklyGoalProgress(
-                history.starts,
-                resolveWeeklyGoal(
-                  settings.weeklyGoal,
-                  plan ? plannedDays(plan) : visible.length,
-                ),
-                now,
-              )}
+              progress={weeklyGoalProgress(history.forGoal, weeklyGoal, now)}
               welcomeAt={welcome ? 600 : undefined}
             />
           )}

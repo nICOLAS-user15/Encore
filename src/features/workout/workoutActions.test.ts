@@ -512,6 +512,32 @@ describe('editing a finished workout', () => {
   })
 })
 
+describe('the weekly goal kept on a finished workout', () => {
+  it('finishing keeps the goal given; without one, nothing is kept', async () => {
+    const workout = await startWorkout(db, upperA)
+    const [first] = await listWorkoutSets(db, workout.id)
+    await toggleSetCompleted(db, first.id)
+    await finishWorkout(db, workout.id, 4)
+    expect((await db.workouts.get(workout.id))?.weeklyGoal).toBe(4)
+
+    const other = await startWorkout(db, upperA)
+    const [set] = await listWorkoutSets(db, other.id)
+    await toggleSetCompleted(db, set.id)
+    await finishWorkout(db, other.id)
+    expect(await db.workouts.get(other.id)).not.toHaveProperty('weeklyGoal')
+  })
+
+  it('a past workout keeps the goal of when it was logged', async () => {
+    const past = await logPastWorkout(db, {
+      routineId: null,
+      startedAt: Date.now() - 48 * 3_600_000,
+      minutes: 60,
+      weeklyGoal: 3,
+    })
+    expect(past.weeklyGoal).toBe(3)
+  })
+})
+
 describe('logging a past workout', () => {
   const HOUR = 3_600_000
   afterEach(() => {

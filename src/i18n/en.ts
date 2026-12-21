@@ -123,6 +123,7 @@ export const en: Messages = {
       thisWeek: 'This week',
       progress: (done, goal) => `${done} of ${plural(goal, 'workout', 'workouts')}`,
       streak: (n) => (n === 1 ? '1 week on target' : `${n} weeks in a row on target`),
+      best: (n) => (n === 1 ? 'best: 1 week' : `best: ${n} weeks`),
     },
     emptyTitle: 'Empty workout',
     emptyDescription: 'Add the first exercise to start logging sets.',

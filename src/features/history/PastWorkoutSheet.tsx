@@ -15,6 +15,7 @@ import { useAction } from '../../ui/toastContext'
 import { useSingleFlight } from '../../ui/useSingleFlight'
 import { listRoutinesWithExercises } from '../routines/routineQueries'
 import { logPastWorkout } from '../workout/workoutActions'
+import { useWeeklyGoal } from '../workout/useWeeklyGoal'
 import { MAX_WORKOUT_MINUTES } from '../workout/workoutStats'
 
 /** Where a new past workout starts: yesterday at 18:00, one hour long. */
@@ -63,6 +64,8 @@ function PastWorkoutForm({ onClose }: { onClose: () => void }) {
   const once = useSingleFlight()
   const now = useNow(60_000)
   const routines = useLiveQuery(() => listRoutinesWithExercises(db), [])
+  // Today's goal is kept on it, like on any finished workout.
+  const weeklyGoal = useWeeklyGoal()
 
   const [day, setDay] = useState(() => {
     const yesterday = new Date(now)
@@ -79,7 +82,7 @@ function PastWorkoutForm({ onClose }: { onClose: () => void }) {
 
   async function save() {
     const workout = await once(() =>
-      run(() => logPastWorkout(db, { routineId, startedAt, minutes })),
+      run(() => logPastWorkout(db, { routineId, startedAt, minutes, weeklyGoal })),
     )
     if (workout) {
       onClose()

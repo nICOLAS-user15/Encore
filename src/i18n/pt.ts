@@ -145,6 +145,8 @@ export const pt = {
       /** Weeks in a row that met the goal (the current one included once it is met). */
       streak: (n: number) =>
         n === 1 ? '1 semana na meta' : `${n} semanas seguidas na meta`,
+      /** The longest streak ever, shown when it is longer than the current one. */
+      best: (n: number) => `recorde: ${plural(n, 'semana', 'semanas')}`,
     },
     emptyTitle: 'Treino vazio',
     emptyDescription: 'Adicione o primeiro exercício para começar a registrar as séries.',

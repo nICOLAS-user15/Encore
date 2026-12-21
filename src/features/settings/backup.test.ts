@@ -516,6 +516,26 @@ describe('backup: exercise notes', () => {
   })
 })
 
+describe('backup: the weekly goal kept on a workout', () => {
+  it('travels with it; an old workout stays without it; a goal outside 1–7 is rejected', async () => {
+    await trainOnce(phone)
+    const backup = JSON.parse(JSON.stringify(await exportBackup(phone)))
+    expect(parseBackup(JSON.stringify(backup)).tables.workouts[0]).not.toHaveProperty(
+      'weeklyGoal',
+    )
+
+    backup.tables.workouts[0].weeklyGoal = 4
+    expect(parseBackup(JSON.stringify(backup)).tables.workouts[0]).toMatchObject({
+      weeklyGoal: 4,
+    })
+
+    for (const invalid of [0, 8, 2.5, '4', null]) {
+      backup.tables.workouts[0].weeklyGoal = invalid
+      expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError)
+    }
+  })
+})
+
 describe('backup: no duplicates and no ghost workouts', () => {
   it('an exercise with the same name as one the device already has uses the device one', async () => {
     // Old device: exercise created before the library (random id, same name).
