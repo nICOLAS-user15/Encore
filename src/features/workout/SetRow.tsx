@@ -4,6 +4,7 @@ import { useI18n } from '../../i18n/context'
 import { cn } from '../../lib/cn'
 import { CheckIcon } from '../../ui/icons'
 import { RecordBadge } from '../records/RecordBadge'
+import { dropsOf, dropsText } from './dropSets'
 import { setRowId } from './scrollToSet'
 
 type SetRowProps = {
@@ -19,7 +20,7 @@ type SetRowProps = {
   /** The set is a personal record (beats everything done before it). */
   isRecord?: boolean
   /** The same set last time (`previousSetsById`): shown under the numbers as the mark to beat. */
-  previous?: Pick<SetEntry, 'weightKg' | 'reps'>
+  previous?: Pick<SetEntry, 'weightKg' | 'reps' | 'drops'>
   onEdit: () => void
   onToggle: () => void
 }
@@ -49,6 +50,14 @@ export function SetRow({
   const timed = traits.measure === 'time'
   const warmup = set.type === 'warmup'
   const rir = set.rir == null ? null : t.workout.rir.value(set.rir)
+  const formatSet = (weightKg: number, reps: number) => format.set(weightKg, reps, traits)
+  const drops = dropsText(dropsOf(set), formatSet)
+  // Last time's set with its drops: "60 kg × 10 + 45 kg × 8".
+  const previousText = previous
+    ? [previous, ...dropsOf(previous)]
+        .map((part) => formatSet(part.weightKg, part.reps))
+        .join(' + ')
+    : ''
   // The ✓ "stamps" only when the user has just tapped it, and not every time that
   // a completed set appears on screen (e.g. when returning to the workout).
   const [justTapped, setJustTapped] = useState(false)
@@ -72,7 +81,7 @@ export function SetRow({
         aria-label={t.workout.editSet(
           label,
           // "recorde pessoal" stays at the END of the name (screen readers and tests rely on it).
-          `${exerciseName}, ${format.set(set.weightKg, set.reps, traits)}${rir ? `, ${rir}` : ''}${previous ? `, ${t.workout.previousSetLabel(format.set(previous.weightKg, previous.reps, traits))}` : ''}${isRecord ? `, ${t.records.personalRecord}` : ''}`,
+          `${exerciseName}, ${format.set(set.weightKg, set.reps, traits)}${rir ? `, ${rir}` : ''}${drops ? `, ${t.workout.drops.label(drops)}` : ''}${previous ? `, ${t.workout.previousSetLabel(previousText)}` : ''}${isRecord ? `, ${t.records.personalRecord}` : ''}`,
         )}
         className={cn(
           // transition-colors: the "next" highlight moves from one set to the other smoothly.
@@ -119,15 +128,15 @@ export function SetRow({
           </span>
           {/* Second line: last time's set and the badges (beside the numbers they made
               the numbers wrap on narrow phones). */}
-          {(previous || isRecord || set.type === 'encore') && (
+          {(drops || previous || isRecord || set.type === 'encore') && (
             <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted tabular-nums">
-              {previous && (
-                <span>
-                  {t.workout.previousSet(
-                    format.set(previous.weightKg, previous.reps, traits),
-                  )}
+              {/* The drops belong to THIS set: they come first, in the set's own tone. */}
+              {drops && (
+                <span className={cn('basis-full', !completed && 'text-text')}>
+                  {t.workout.drops.line(drops)}
                 </span>
               )}
+              {previous && <span>{t.workout.previousSet(previousText)}</span>}
               {isRecord && <RecordBadge />}
               {set.type === 'encore' && (
                 <span className="rounded-sm bg-line px-1.5 font-semibold text-text">

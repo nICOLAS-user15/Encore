@@ -6,6 +6,7 @@ import { NavRow } from '../../ui/NavRow'
 import { Sheet } from '../../ui/Sheet'
 import { SkeletonList } from '../../ui/Skeleton'
 import { listExerciseHistory } from './workoutQueries'
+import { dropsOf } from './dropSets'
 
 type ExerciseHistorySheetProps = {
   open: boolean
@@ -74,7 +75,9 @@ function HistoryList({
             {entry.sets
               .map(
                 (set) =>
-                  format.set(set.weightKg, set.reps, traits) +
+                  [set, ...dropsOf(set)]
+                    .map((part) => format.set(part.weightKg, part.reps, traits))
+                    .join(' + ') +
                   (set.rir == null ? '' : ` · ${t.workout.rir.value(set.rir)}`),
               )
               .join(', ')}

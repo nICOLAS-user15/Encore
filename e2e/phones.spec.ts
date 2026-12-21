@@ -158,6 +158,18 @@ for (const phone of PHONES) {
       .click()
     await check('set editor')
     await page.keyboard.press('Escape')
+    // A drop set: two drops in the editor, then the row with "Drop: … · …" under it.
+    await page
+      .getByRole('button', { name: /^Editar série 1:/ })
+      .first()
+      .click()
+    const editor = page.getByRole('dialog')
+    await editor.getByRole('button', { name: '+ Drop' }).click()
+    await editor.getByRole('button', { name: '+ Drop' }).click()
+    await check('set editor with drops')
+    await editor.getByRole('button', { name: 'Salvar' }).click()
+    await expect(page.getByText(/^Drop: .+ · /).first()).toBeVisible()
+    await check('set with drops')
     await back()
     await check('start workout')
 

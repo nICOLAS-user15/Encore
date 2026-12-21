@@ -1,17 +1,22 @@
 import { useState } from 'react'
-import type { ExerciseTraits, SetEntry } from '../../db/types'
+import type { ExerciseTraits, SetDrop, SetEntry } from '../../db/types'
 import { isAssisted } from '../../db/exerciseTraits'
 import { useI18n } from '../../i18n/context'
 import { Button } from '../../ui/Button'
+import { CloseIcon } from '../../ui/icons'
 import { NumberStepper } from '../../ui/NumberStepper'
 import { Sheet } from '../../ui/Sheet'
 import { MAX_LOAD_KG, MAX_REPS } from '../../lib/limits'
+import { canDrop, dropsOf, MAX_DROPS, nextDrop } from './dropSets'
 import { EFFORT_STEP } from './progression'
 import { platesPerSide, type PlateSetup } from './plates'
 import { RirPicker } from './RirPicker'
 import { isWorkingSet } from './workoutStats'
 
-export type SetValues = Pick<SetEntry, 'weightKg' | 'reps'> & { rir: number | null }
+export type SetValues = Pick<SetEntry, 'weightKg' | 'reps'> & {
+  rir: number | null
+  drops: SetDrop[]
+}
 
 type SetEditorProps = {
   /** Set being edited, or `null` with the panel closed. */
@@ -88,7 +93,8 @@ function SetEditorForm({
   const [weightKg, setWeightKg] = useState(set.weightKg)
   const [reps, setReps] = useState(set.reps)
   const [rir, setRir] = useState(set.rir ?? null)
-  const values: SetValues = { weightKg, reps, rir }
+  const [drops, setDrops] = useState(() => dropsOf(set))
+  const values: SetValues = { weightKg, reps, rir, drops }
   const completed = set.completedAt !== null
   const timed = traits.measure === 'time'
 
@@ -127,6 +133,15 @@ function SetEditorForm({
       {timed ? load : effort}
       {/* Warm-up is not a working effort: no reps in reserve. */}
       {isWorkingSet(set) && !timed && <RirPicker value={rir} onChange={setRir} />}
+      {canDrop(set, traits) && (
+        <DropsEditor
+          drops={drops}
+          onChange={setDrops}
+          // Each new drop starts from the last load on screen: the set's or the last drop's.
+          from={drops.at(-1) ?? { weightKg, reps }}
+          weightStepKg={weightStepKg}
+        />
+      )}
 
       <div className="flex flex-col gap-3">
         {!completed && (
@@ -143,6 +158,84 @@ function SetEditorForm({
           </Button>
         )}
       </div>
+    </div>
+  )
+}
+
+type DropsEditorProps = {
+  drops: SetDrop[]
+  onChange: (drops: SetDrop[]) => void
+  from: SetDrop
+  weightStepKg: number
+}
+
+/**
+ * The drops of a drop set: one group per drop (load and reps, with an × to take it out)
+ * and "+ Drop", which starts the new one 20% lighter with the same reps (`nextDrop`).
+ */
+function DropsEditor({ drops, onChange, from, weightStepKg }: DropsEditorProps) {
+  const { t } = useI18n()
+
+  function change(index: number, values: Partial<SetDrop>) {
+    onChange(drops.map((drop, at) => (at === index ? { ...drop, ...values } : drop)))
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {drops.map((drop, index) => (
+        // A named group: every drop has a "Carga" field, and the name tells them apart.
+        <div
+          key={index}
+          role="group"
+          aria-label={t.workout.drops.title(index + 1)}
+          className="flex flex-col gap-3 border-t border-line pt-3"
+        >
+          <div className="flex items-center justify-between">
+            <p className="font-display text-lg font-semibold">
+              {t.workout.drops.title(index + 1)}
+            </p>
+            <button
+              type="button"
+              onClick={() => onChange(drops.filter((_, at) => at !== index))}
+              aria-label={t.workout.drops.remove(index + 1)}
+              className="flex size-12 shrink-0 items-center justify-center text-muted hover:text-text active:text-text [&>svg]:size-5"
+            >
+              <CloseIcon />
+            </button>
+          </div>
+          <NumberStepper
+            label={t.workout.weight}
+            unit={t.common.kg}
+            step={weightStepKg}
+            min={0}
+            max={MAX_LOAD_KG}
+            decimal
+            value={drop.weightKg}
+            onChange={(value) => change(index, { weightKg: value })}
+          />
+          <NumberStepper
+            label={t.workout.reps}
+            step={EFFORT_STEP.reps}
+            min={1}
+            max={MAX_REPS}
+            value={drop.reps}
+            onChange={(value) => change(index, { reps: value })}
+          />
+        </div>
+      ))}
+      {drops.length < MAX_DROPS && (
+        <div className="flex flex-col gap-1">
+          <Button
+            fullWidth
+            onClick={() => onChange([...drops, nextDrop(from, weightStepKg)])}
+          >
+            {t.workout.drops.add}
+          </Button>
+          {drops.length === 0 && (
+            <p className="text-sm text-muted">{t.workout.drops.hint}</p>
+          )}
+        </div>
+      )}
     </div>
   )
 }

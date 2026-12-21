@@ -19,6 +19,7 @@ import {
   listWorkoutSets,
   type LastPerformance,
 } from './workoutQueries'
+import { cleanDrops } from './dropSets'
 import { pendingPlannedSets, type PlannedValues } from './progression'
 import {
   exerciseNoteOf,
@@ -478,13 +479,14 @@ export async function logPastWorkout(db: EncoreDB, past: PastWorkout): Promise<W
 export async function updateSet(
   db: EncoreDB,
   setId: ID,
-  changes: Partial<Pick<SetEntry, 'weightKg' | 'reps' | 'rir'>>,
+  changes: Partial<Pick<SetEntry, 'weightKg' | 'reps' | 'rir' | 'drops'>>,
 ): Promise<void> {
   // Whatever the screen sent, only values a backup accepts are written (see limits.ts).
   await updateRecord(db.setEntries, setId, {
     ...changes,
     ...(changes.weightKg !== undefined && { weightKg: clampLoadKg(changes.weightKg) }),
     ...(changes.reps !== undefined && { reps: clampReps(changes.reps) }),
+    ...('drops' in changes && { drops: cleanDrops(changes.drops) }),
   })
 }
 
@@ -664,7 +666,12 @@ export async function swapExercise(
         set.type === 'normal'
           ? pickValues(last, planned++, { weightKg: 0, reps: kept })
           : { weightKg: sameLoad ? set.weightKg : 0, reps: kept }
-      await updateRecord(db.setEntries, set.id, { exerciseId: toId, ...values })
+      // A drop set belongs to the exercise it was done on: the substitute starts clean.
+      await updateRecord(db.setEntries, set.id, {
+        exerciseId: toId,
+        ...values,
+        drops: undefined,
+      })
     }
     const swaps = workout.swaps ?? {}
     // Swapping a substitute again still points at the routine's original exercise.

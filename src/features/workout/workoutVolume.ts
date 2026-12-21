@@ -1,5 +1,6 @@
 import type { BodyWeight, ExerciseTraits, ID, SetEntry, Timestamp } from '../../db/types'
 import { completedWorkingSets } from './workoutStats'
+import { dropsOf } from './dropSets'
 
 /*
  * Volume (kg × reps), counted the same way for every exercise. The load logged is not
@@ -30,17 +31,19 @@ export function movedKg(
   return traits.loadType === 'bodyweight' ? body + load : load
 }
 
-/** Volume of the completed working sets of a workout. */
+/** Volume of the completed working sets of a workout, the drops of a drop set included. */
 export function workoutVolumeKg(
   sets: SetEntry[],
   traitsFor: (exerciseId: ID) => ExerciseTraits,
   bodyKg: number | null,
 ): number {
-  return completedWorkingSets(sets).reduce(
-    (total, set) =>
-      total + movedKg(set.weightKg, traitsFor(set.exerciseId), bodyKg) * set.reps,
-    0,
-  )
+  return completedWorkingSets(sets).reduce((total, set) => {
+    const traits = traitsFor(set.exerciseId)
+    return [set, ...dropsOf(set)].reduce(
+      (sum, part) => sum + movedKg(part.weightKg, traits, bodyKg) * part.reps,
+      total,
+    )
+  }, 0)
 }
 
 /**

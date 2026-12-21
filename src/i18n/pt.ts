@@ -169,6 +169,18 @@ export const pt = {
     previousSet: (summary: string) => `Última: ${summary}`,
     /** Accessible-name suffix of a set with a previous counterpart. */
     previousSetLabel: (summary: string) => `última vez ${summary}`,
+    /** Drop set: the load lowered right after the set, with no rest. */
+    drops: {
+      /** Under the set's numbers: "Drop: 45 kg × 8 · 30 kg × 8". */
+      line: (list: string) => `Drop: ${list}`,
+      /** Accessible-name part of a set with drops. */
+      label: (list: string) => `drop ${list}`,
+      add: '+ Drop',
+      hint: 'Baixe a carga e continue sem descanso.',
+      /** Heading of each drop in the set editor. */
+      title: (n: number) => `Drop ${n}`,
+      remove: (n: number) => `Remover drop ${n}`,
+    },
     addSet: '+ Série',
     /** Accessible name of a per-exercise button: the visible text first, then the exercise. */
     forExercise: (action: string, exercise: string) => `${action}: ${exercise}`,

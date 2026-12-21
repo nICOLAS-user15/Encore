@@ -9,9 +9,11 @@ import {
   type BaseRecord,
   type ExerciseTraits,
   type LoadedEquipment,
+  type SetDrop,
 } from '../../db/types'
 import { LEGACY_SPLIT_ID } from '../../db/migrations/v3'
 import { MAX_LOAD_KG, MAX_REPS, MAX_TARGET_SECONDS } from '../../lib/limits'
+import { MAX_DROPS } from '../workout/dropSets'
 import { cleanExerciseNote } from '../workout/workoutStats'
 
 /*
@@ -187,6 +189,28 @@ function swaps(value: unknown): { swaps?: Record<string, string> } {
   }
 }
 
+/**
+ * A set's optional drops: a list of loads and reps within the set's own limits. More than
+ * `MAX_DROPS` is a broken file (repairing keeps the first ones); missing stays missing.
+ */
+function drops(value: unknown): { drops?: SetDrop[] } {
+  if (value === undefined) {
+    return {}
+  }
+  if (!Array.isArray(value) || (value.length > MAX_DROPS && !repairing)) {
+    return fail()
+  }
+  return {
+    drops: value.slice(0, MAX_DROPS).map((drop: unknown) => {
+      const row = isRow(drop) ? drop : fail()
+      return {
+        weightKg: numIn(row.weightKg, 0, MAX_LOAD_KG),
+        reps: numIn(row.reps, 0, MAX_REPS, true),
+      }
+    }),
+  }
+}
+
 /** A set's optional reps in reserve: 0 to 3, or null. Missing stays missing. */
 function rir(value: unknown): { rir?: number | null } {
   if (value === undefined) {
@@ -327,6 +351,7 @@ function sanitizers(row: Row): Record<BackupTableName, () => BaseRecord> {
         reps: numIn(row.reps, 0, MAX_REPS, true),
         type: oneOf(row.type, SET_TYPES),
         ...rir(row.rir),
+        ...drops(row.drops),
         completedAt: timestampOrNull(row.completedAt),
       }) as BaseRecord,
     settings: () => settingsRow(row),

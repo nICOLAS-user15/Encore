@@ -51,6 +51,7 @@ import { FinishedBanner } from './FinishedBanner'
 import { MuscleBars } from './MuscleBars'
 import { musclesOfSets } from './weeklyVolume'
 import { SummaryStats } from './SummaryStats'
+import { dropsOf, dropsText } from '../workout/dropSets'
 
 /**
  * Detail of a history workout (route /historico/:workoutId). The sets can be corrected
@@ -265,6 +266,9 @@ export function WorkoutDetailScreen() {
                       const label = numbers[index] ?? t.workout.warmupShort
                       const isRecord = recordIds?.has(set.id) ?? false
                       const rir = set.rir == null ? null : t.workout.rir.value(set.rir)
+                      const drops = dropsText(dropsOf(set), (weightKg, reps) =>
+                        format.set(weightKg, reps, traits),
+                      )
                       return (
                         <li key={set.id} className="border-b border-line last:border-b-0">
                           <button
@@ -272,7 +276,7 @@ export function WorkoutDetailScreen() {
                             onClick={() => setEditingSetId(set.id)}
                             aria-label={t.workout.editSet(
                               label,
-                              `${name}, ${format.set(set.weightKg, set.reps, traits)}${rir ? `, ${rir}` : ''}${isRecord ? `, ${t.records.personalRecord}` : ''}`,
+                              `${name}, ${format.set(set.weightKg, set.reps, traits)}${rir ? `, ${rir}` : ''}${drops ? `, ${t.workout.drops.label(drops)}` : ''}${isRecord ? `, ${t.records.personalRecord}` : ''}`,
                             )}
                             className="flex min-h-12 w-full items-center gap-3 text-left hover:bg-surface-high active:bg-surface-high"
                           >
@@ -286,12 +290,19 @@ export function WorkoutDetailScreen() {
                             >
                               {label}
                             </span>
-                            <span className="font-display text-xl font-bold tabular-nums">
-                              {format.set(set.weightKg, set.reps, traits)}
-                              {rir && (
-                                <span className="text-base font-semibold text-muted">
-                                  {' '}
-                                  · {rir}
+                            <span className="flex min-w-0 flex-col py-1">
+                              <span className="font-display text-xl font-bold whitespace-nowrap tabular-nums">
+                                {format.set(set.weightKg, set.reps, traits)}
+                                {rir && (
+                                  <span className="text-base font-semibold text-muted">
+                                    {' '}
+                                    · {rir}
+                                  </span>
+                                )}
+                              </span>
+                              {drops && (
+                                <span className="text-xs text-muted tabular-nums">
+                                  {t.workout.drops.line(drops)}
                                 </span>
                               )}
                             </span>

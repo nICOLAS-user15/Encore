@@ -25,6 +25,8 @@ import {
   replaceWithBackup,
   saveBackupFile,
 } from './backup'
+import { repairRow } from './backupSchema'
+import { MAX_DROPS } from '../workout/dropSets'
 
 const databases: EncoreDB[] = []
 function newDatabase() {
@@ -533,6 +535,50 @@ describe('backup: the weekly goal kept on a workout', () => {
       backup.tables.workouts[0].weeklyGoal = invalid
       expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError)
     }
+  })
+})
+
+describe('backup: the drops of a drop set', () => {
+  it('travel with the set; a set without drops stays without them', async () => {
+    const workoutId = await trainOnce(phone)
+    const [first] = await listWorkoutSets(phone, workoutId)
+    await updateSet(phone, first.id, { drops: [{ weightKg: 20, reps: 8 }] })
+
+    const parsed = parseBackup(JSON.stringify(await exportBackup(phone)))
+    const sets = parsed.tables.setEntries
+    expect(sets.find((set) => set.id === first.id)).toMatchObject({
+      drops: [{ weightKg: 20, reps: 8 }],
+    })
+    expect(
+      sets.filter((set) => set.id !== first.id).every((set) => !('drops' in set)),
+    ).toBe(true)
+  })
+
+  it('rejects broken drops, and the export cuts a list that is too long', async () => {
+    const workoutId = await trainOnce(phone)
+    const backup = JSON.parse(JSON.stringify(await exportBackup(phone)))
+    const row = backup.tables.setEntries.find(
+      (set: { workoutId: string }) => set.workoutId === workoutId,
+    )
+    const tooMany = Array.from({ length: MAX_DROPS + 1 }, () => ({
+      weightKg: 10,
+      reps: 8,
+    }))
+    for (const invalid of [
+      'many',
+      [{ weightKg: -5, reps: 8 }],
+      [{ weightKg: 10, reps: 2.5 }],
+      [{ weightKg: 10 }],
+      [null],
+      tooMany,
+    ]) {
+      row.drops = invalid
+      expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError)
+    }
+
+    expect(repairRow('setEntries', { ...row, drops: tooMany })).toMatchObject({
+      drops: tooMany.slice(0, MAX_DROPS),
+    })
   })
 })
 

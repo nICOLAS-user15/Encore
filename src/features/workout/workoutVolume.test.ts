@@ -52,6 +52,41 @@ describe('workoutVolumeKg', () => {
   })
 })
 
+describe('workoutVolumeKg with drop sets', () => {
+  const set = (changes: Partial<SetEntry>) =>
+    ({ type: 'normal', completedAt: 1, exerciseId: 'a', ...changes }) as SetEntry
+
+  it('counts every drop with the rules of its exercise', () => {
+    const dropSet = set({
+      weightKg: 60,
+      reps: 10,
+      drops: [
+        { weightKg: 45, reps: 8 },
+        { weightKg: 30, reps: 8 },
+      ],
+    })
+    expect(workoutVolumeKg([dropSet], () => barbell, null)).toBe(600 + 360 + 240)
+    // One dumbbell logged: twice, drops included.
+    expect(workoutVolumeKg([dropSet], () => traits({ doubleLoad: true }), null)).toBe(
+      2 * (600 + 360 + 240),
+    )
+    // A weighted pull-up dropping to the body alone: the body counts in every part.
+    const pullUp = traits({ loadType: 'bodyweight', bodyweightShare: 1 })
+    const weighted = set({ weightKg: 10, reps: 5, drops: [{ weightKg: 0, reps: 4 }] })
+    expect(workoutVolumeKg([weighted], () => pullUp, 80)).toBe(90 * 5 + 80 * 4)
+  })
+
+  it('the drops of a set not completed do not count', () => {
+    const pending = set({
+      weightKg: 60,
+      reps: 10,
+      completedAt: null,
+      drops: [{ weightKg: 45, reps: 8 }],
+    })
+    expect(workoutVolumeKg([pending], () => barbell, null)).toBe(0)
+  })
+})
+
 describe('bodyWeightAt', () => {
   const entries = [
     { measuredAt: 100, weightKg: 80 },

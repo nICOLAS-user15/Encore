@@ -922,6 +922,46 @@ describe('"last time" from the same routine', () => {
   })
 })
 
+describe('the drops of a drop set', () => {
+  it('are saved with the set, within the limits; an empty list removes them', async () => {
+    const workout = await startWorkout(db, upperA)
+    const [first] = await listWorkoutSets(db, workout.id)
+
+    await updateSet(db, first.id, {
+      drops: [
+        { weightKg: 20, reps: 8 },
+        { weightKg: 5000, reps: 6 },
+      ],
+    })
+    expect((await db.setEntries.get(first.id))!.drops).toEqual([
+      { weightKg: 20, reps: 8 },
+      { weightKg: 1000, reps: 6 },
+    ])
+
+    await updateSet(db, first.id, { drops: [] })
+    expect((await db.setEntries.get(first.id))!.drops).toBeUndefined()
+    // Saving only the load leaves the drops alone.
+    await updateSet(db, first.id, { drops: [{ weightKg: 20, reps: 8 }] })
+    await updateSet(db, first.id, { weightKg: 30 })
+    expect((await db.setEntries.get(first.id))!.drops).toHaveLength(1)
+  })
+
+  it('stay behind when a pending set moves to a substitute exercise', async () => {
+    const routines = await listRoutinesWithExercises(db)
+    const substitute = routines.find((entry) => entry.routine.name === 'Lower A')!
+      .items[0].exerciseId
+    const workout = await startWorkout(db, upperA)
+    const bench = (await listWorkoutSets(db, workout.id)).filter(
+      (set) => set.exerciseId === benchPress,
+    )
+    await updateSet(db, bench[1].id, { drops: [{ weightKg: 20, reps: 8 }] })
+
+    await swapExercise(db, workout.id, benchPress, substitute)
+
+    expect((await db.setEntries.get(bench[1].id))!.drops).toBeUndefined()
+  })
+})
+
 describe('swapping an exercise (the machine is taken)', () => {
   it('moves only the pending sets, in place, and remembers the original for the target', async () => {
     const routines = await listRoutinesWithExercises(db)

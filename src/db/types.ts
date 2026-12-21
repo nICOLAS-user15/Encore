@@ -333,4 +333,14 @@ export type SetEntry = BaseRecord & {
    * Optional and only for working sets; `null`/absent = not logged (no index, no migration).
    */
   rir?: number | null
+  /**
+   * Drop set: the load lowered right after the set, with no rest, once or more (up to
+   * `MAX_DROPS`). Part of THIS set, not new sets: they count toward volume only, never
+   * toward the suggestion, records, the set count or "last time" pre-fill. Optional,
+   * absent = none (no index, no migration; `backupSchema` validates it).
+   */
+  drops?: SetDrop[]
 }
+
+/** One drop of a drop set: in kg, like every load. */
+export type SetDrop = { weightKg: number; reps: number }
