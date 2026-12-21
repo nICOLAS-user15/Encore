@@ -25,11 +25,14 @@ import { useSingleFlight } from '../../ui/useSingleFlight'
 import { ExercisePicker } from '../exercises/ExercisePicker'
 import { useExerciseMap } from '../exercises/useExerciseMap'
 import { SplitTabs } from '../splits/SplitTabs'
+import { listWorkoutSets } from '../workout/workoutQueries'
 import { useSplits } from '../splits/useSplits'
 import { deleteRoutine, restoreRoutine, saveRoutine } from './routineActions'
 import {
   blankDraft,
+  copyDraft,
   draftFromRoutine,
+  draftFromWorkout,
   isDraftDirty,
   moveDraftItem,
   newDraftItem,
@@ -51,6 +54,8 @@ const arrowButtonClasses =
  * Routine editor. Two routes use this screen:
  * - /rotinas/:routineId: edits an existing routine;
  * - /rotinas/nova?divisao=<id>: creates a new routine inside a split.
+ *   With `&copia=<routineId>` it starts as a copy of that routine ("Duplicar rotina"); with
+ *   `&treino=<workoutId>` it starts from what was done in that workout ("Salvar como rotina").
  *
  * Everything the user changes stays in a DRAFT and only goes to the database when
  * they tap "Salvar". A new routine only starts to exist at that moment.
@@ -59,6 +64,16 @@ export function RoutineEditorScreen() {
   const { t } = useI18n()
   const { routineId } = useParams()
   const [searchParams] = useSearchParams()
+  // A new routine may start from another routine or from a workout.
+  const copyId = routineId === undefined ? searchParams.get('copia') : null
+  const workoutId = routineId === undefined ? searchParams.get('treino') : null
+  const source = useLiveQuery(
+    async () => ({
+      copy: copyId ? await getRoutineWithExercises(db, copyId) : null,
+      sets: workoutId ? await listWorkoutSets(db, workoutId) : null,
+    }),
+    [copyId, workoutId],
+  )
   const { splits, active: activeSplit } = useSplits()
   const allRoutines = useLiveQuery(() => listRoutinesWithExercises(db), [])
   const exerciseMap = useExerciseMap()
@@ -69,7 +84,7 @@ export function RoutineEditorScreen() {
     [routineId],
   )
 
-  if (loaded === undefined || !allRoutines || !splits || !exerciseMap) {
+  if (loaded === undefined || !source || !allRoutines || !splits || !exerciseMap) {
     // Loading: the header already shows, so the screen does not "jump" when the content arrives.
     return <ScreenHeader title={t.routines.editorTitle} />
   }
@@ -91,6 +106,8 @@ export function RoutineEditorScreen() {
 
   // Starting point of the draft.
   let initial: RoutineDraft
+  // A new routine that already has content: leaving without saving must ask.
+  let prefilled = false
   if (loaded === 'new') {
     // The split comes from the URL (the one selected in the list); if invalid, the one selected in the tabs.
     const fromUrl = splits.find((split) => split.id === searchParams.get('divisao'))
@@ -100,6 +117,19 @@ export function RoutineEditorScreen() {
     }
     const count = allRoutines.filter((entry) => entry.routine.splitId === split.id).length
     initial = blankDraft(split.id, count)
+    const done = source.sets?.filter((set) => set.completedAt !== null) ?? []
+    if (source.copy) {
+      initial = copyDraft(
+        source.copy,
+        t.routines.copyName(source.copy.routine.name),
+        count,
+      )
+      prefilled = true
+    } else if (done.length > 0) {
+      const measureOf = (id: ID) => traitsOf(exerciseMap.get(id)).measure
+      initial = draftFromWorkout(done, measureOf, split.id, count)
+      prefilled = true
+    }
   } else {
     const siblings = allRoutines.filter(
       (entry) => entry.routine.splitId === loaded.routine.splitId,
@@ -114,9 +144,10 @@ export function RoutineEditorScreen() {
   return (
     // `key`: opening another routine (or a new one) restarts the draft from scratch.
     <RoutineEditorForm
-      key={routineId ?? 'nova'}
+      key={routineId ?? `nova:${copyId ?? ''}:${workoutId ?? ''}`}
       routineId={routineId ?? null}
       initial={initial}
+      prefilled={prefilled}
       splits={splits}
       allRoutines={allRoutines}
       exerciseMap={exerciseMap}
@@ -128,6 +159,8 @@ type RoutineEditorFormProps = {
   /** `null` = new routine (does not exist in the database yet). */
   routineId: ID | null
   initial: RoutineDraft
+  /** A new routine opened with content (a copy, or from a workout): it starts as a change. */
+  prefilled: boolean
   splits: Split[]
   allRoutines: RoutineWithExercises[]
   exerciseMap: Map<ID, Exercise>
@@ -136,6 +169,7 @@ type RoutineEditorFormProps = {
 function RoutineEditorForm({
   routineId,
   initial,
+  prefilled,
   splits,
   allRoutines,
   exerciseMap,
@@ -149,7 +183,10 @@ function RoutineEditorForm({
   const isNew = routineId === null
 
   // `baseline` = how it was on open (to know whether there is anything to save); `draft` = what is on screen.
-  const [baseline] = useState(initial)
+  // A prefilled new routine is measured against an empty one, so leaving asks before losing it.
+  const [baseline] = useState(() =>
+    prefilled ? blankDraft(initial.splitId, initial.position) : initial,
+  )
   const [draft, setDraft] = useState(initial)
   const [editingKey, setEditingKey] = useState<string | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -376,9 +413,22 @@ function RoutineEditorForm({
         </Section>
 
         {!isNew && (
-          <Button variant="ghost" fullWidth onClick={() => setConfirmDelete(true)}>
-            {t.routines.deleteRoutine}
-          </Button>
+          <div className="flex flex-col gap-4">
+            {/* A copy of the routine AS SAVED; unsaved changes here ask first (the blocker). */}
+            <Button
+              fullWidth
+              onClick={() =>
+                void navigate(
+                  `/rotinas/nova?divisao=${baseline.splitId}&copia=${routineId}`,
+                )
+              }
+            >
+              {t.routines.duplicate}
+            </Button>
+            <Button variant="ghost" fullWidth onClick={() => setConfirmDelete(true)}>
+              {t.routines.deleteRoutine}
+            </Button>
+          </div>
         )}
       </div>
 

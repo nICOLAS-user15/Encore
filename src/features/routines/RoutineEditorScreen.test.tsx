@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -6,6 +6,14 @@ import { routes } from '../../app/routes'
 import { db } from '../../db/db'
 import { SEED_EXERCISES, syncSeedExercises } from '../../db/seed'
 import { createSplit } from '../splits/splitActions'
+import {
+  addExerciseToWorkout,
+  addSet,
+  finishWorkout,
+  startWorkout,
+  toggleSetCompleted,
+  updateSet,
+} from '../workout/workoutActions'
 import { saveRoutine } from './routineActions'
 import { blankDraft, newDraftItem } from './routineDraft'
 
@@ -294,5 +302,100 @@ describe('delete the routine', () => {
       await screen.findByText('Nenhuma rotina nesta divisão ainda.'),
     ).toBeInTheDocument()
     expect((await db.routines.get(id))?.deletedAt).toBeTypeOf('number')
+  })
+})
+
+describe('duplicate the routine', () => {
+  it('opens a copy under a new name, which only exists after "Salvar"; the original stays', async () => {
+    const id = await createPush()
+    const router = renderAt(['/rotinas', `/rotinas/${id}`])
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Duplicar rotina' }))
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Nova rotina' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Nome' })).toHaveValue('Push (cópia)')
+    expect(
+      screen.getByRole('button', { name: 'Editar Supino reto com barra' }),
+    ).toBeInTheDocument()
+    expect(await db.routines.count()).toBe(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/rotinas'))
+    const routines = await db.routines.toArray()
+    expect(routines.map((routine) => routine.name).sort()).toEqual([
+      'Push',
+      'Push (cópia)',
+    ])
+    const copy = routines.find((routine) => routine.id !== id)!
+    expect(copy.splitId).toBe(splitId)
+    const items = await db.routineExercises.toArray()
+    expect(items.filter((item) => item.routineId === id)).toHaveLength(1)
+    expect(items.filter((item) => item.routineId === copy.id)).toHaveLength(1)
+  })
+
+  it('leaving the copy without saving asks first and creates nothing', async () => {
+    const id = await createPush()
+    const router = renderAt(['/rotinas', `/rotinas/${id}`])
+    fireEvent.click(await screen.findByRole('button', { name: 'Duplicar rotina' }))
+    await screen.findByRole('heading', { level: 1, name: 'Nova rotina' })
+    // The leave guard registers one render after the screen appears (a person is never faster).
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
+    fireEvent.click(
+      within(
+        await screen.findByRole('dialog', { name: 'Descartar alterações?' }),
+      ).getByRole('button', { name: 'Descartar' }),
+    )
+
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/rotinas/${id}`))
+    expect(await db.routines.count()).toBe(1)
+  })
+})
+
+describe('a routine from a workout', () => {
+  it('"Salvar como rotina" on a finished workout opens it as a new routine', async () => {
+    // A free workout: 2 sets of bench press, 10 and 8 reps.
+    const workout = await startWorkout(db, null)
+    const first = await addExerciseToWorkout(db, workout.id, bench)
+    const second = await addSet(db, workout.id, bench, 'normal')
+    await updateSet(db, first.id, { weightKg: 40, reps: 10 })
+    await updateSet(db, second.id, { weightKg: 40, reps: 8 })
+    await toggleSetCompleted(db, first.id)
+    await toggleSetCompleted(db, second.id)
+    await finishWorkout(db, workout.id)
+    const router = renderAt([`/historico/${workout.id}`])
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Salvar como rotina' }))
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Nova rotina' }),
+    ).toBeInTheDocument()
+    // findBy: the exercise names come from the database.
+    expect(
+      await screen.findByRole('button', { name: 'Editar Supino reto com barra' }),
+    ).toHaveTextContent('2 × 8–10')
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nome' }), {
+      target: { value: 'Peito de sábado' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/rotinas'))
+    const [routine] = await db.routines.toArray()
+    expect(routine).toMatchObject({ name: 'Peito de sábado', splitId })
+    const [item] = await db.routineExercises.toArray()
+    expect(item).toMatchObject({
+      exerciseId: bench,
+      targetSets: 2,
+      targetRepsMin: 8,
+      targetRepsMax: 10,
+    })
+    // The workout itself stays a free workout.
+    expect((await db.workouts.get(workout.id))?.routineId).toBeNull()
   })
 })

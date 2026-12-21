@@ -1,4 +1,8 @@
-import type { ID, Measure, Routine, RoutineExercise } from '../../db/types'
+import type { ID, Measure, Routine, RoutineExercise, SetEntry } from '../../db/types'
+import { MAX_TARGET_REPS, MAX_TARGET_SECONDS } from '../../lib/limits'
+import { MAX_NAME_LENGTH } from '../../lib/text'
+import { EFFORT_STEP } from '../workout/progression'
+import { groupSetsByExercise } from '../workout/workoutStats'
 
 /*
  * Draft of a routine: what the user is editing on screen BEFORE tapping
@@ -150,4 +154,73 @@ export function withValidRange<
   return item.targetRepsMin > item.targetRepsMax
     ? { ...item, targetRepsMin: item.targetRepsMax }
     : item
+}
+
+/** Most sets an item can have (the editor and the backup agree: 1–20). */
+const MAX_TARGET_SETS = 20
+
+/**
+ * "Duplicar rotina": a NEW routine with everything of `source` (exercises, targets,
+ * rest, warm-up, notes), under `name`, at the end of the same split. No item keeps its
+ * id: saving creates them all again, and the original is never touched.
+ */
+export function copyDraft(
+  source: { routine: Routine; items: RoutineExercise[] },
+  name: string,
+  routinesInSplit: number,
+): RoutineDraft {
+  const draft = draftFromRoutine(source.routine, source.items, routinesInSplit)
+  return {
+    ...draft,
+    name: name.slice(0, MAX_NAME_LENGTH),
+    items: draft.items.map((item) => {
+      const copy: DraftItem = { ...item, key: crypto.randomUUID() }
+      delete copy.id
+      return copy
+    }),
+  }
+}
+
+/**
+ * "Salvar como rotina": a NEW routine (no name yet) made from what was done in a workout.
+ * Exercises in the order they were done; per exercise, sets = its working sets (extras
+ * count only when there was nothing else; warm-ups never), range = the fewest to the most
+ * reps (or seconds) done. When every set had the same number, the range goes two steps up
+ * (10 → 10–12; 45 s → 45–55 s), because double progression needs room to climb. An
+ * exercise with no set left, or nothing but zeros, gets the default target.
+ */
+export function draftFromWorkout(
+  sets: SetEntry[],
+  measureOf: (exerciseId: ID) => Measure,
+  splitId: ID,
+  routinesInSplit: number,
+): RoutineDraft {
+  const items: DraftItem[] = []
+  for (const group of groupSetsByExercise(sets)) {
+    const normal = group.sets.filter((set) => set.type === 'normal')
+    const counted =
+      normal.length > 0 ? normal : group.sets.filter((set) => set.type === 'encore')
+    if (counted.length === 0) {
+      continue // only warm-ups: nothing to plan
+    }
+    const measure = measureOf(group.exerciseId)
+    const item = newDraftItem(group.exerciseId, measure)
+    const top = measure === 'time' ? MAX_TARGET_SECONDS : MAX_TARGET_REPS
+    const done = counted.map((set) => set.reps).filter((reps) => reps > 0)
+    let range = { targetRepsMin: item.targetRepsMin, targetRepsMax: item.targetRepsMax }
+    if (done.length > 0) {
+      const min = Math.min(top, Math.max(1, Math.min(...done)))
+      let max = Math.min(top, Math.max(...done))
+      if (max === min) {
+        max = Math.min(top, min + 2 * EFFORT_STEP[measure])
+      }
+      range = { targetRepsMin: min, targetRepsMax: max }
+    }
+    items.push({
+      ...item,
+      targetSets: Math.min(MAX_TARGET_SETS, counted.length),
+      ...range,
+    })
+  }
+  return { name: '', notes: '', splitId, position: routinesInSplit, items }
 }

@@ -354,6 +354,16 @@ export function WorkoutDetailScreen() {
           </Button>
 
           <div className="flex flex-col gap-4 lg:flex-row">
+            {/* What was done becomes a new routine (the editor opens; nothing is saved yet). */}
+            {groups.length > 0 && (
+              <Button
+                variant="ghost"
+                className="w-full lg:w-auto"
+                onClick={() => void navigate(`/rotinas/nova?treino=${workout.id}`)}
+              >
+                {t.history.saveAsRoutine}
+              </Button>
+            )}
             <Button
               variant="ghost"
               className="w-full lg:w-auto"

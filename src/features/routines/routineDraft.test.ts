@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import type { Measure, Routine, RoutineExercise, SetEntry, SetType } from '../../db/types'
 import {
+  copyDraft,
+  draftFromWorkout,
   newDraftItem,
   updateDraftItem,
   withValidRange,
@@ -42,5 +45,144 @@ describe('a new exercise in the draft', () => {
       targetRepsMin: 30,
       targetRepsMax: 60,
     })
+  })
+})
+
+describe('duplicating a routine', () => {
+  const routine = {
+    id: 'upper-a',
+    name: 'Upper A',
+    notes: 'Cardio no fim',
+    splitId: 'split',
+  } as Routine
+  const items = [
+    {
+      id: 'item-1',
+      exerciseId: 'bench',
+      targetSets: 4,
+      targetRepsMin: 6,
+      targetRepsMax: 8,
+      referenceWeightKg: 60,
+      referenceReps: 8,
+      notes: 'Pausa no peito',
+      restSeconds: 180,
+      warmupSets: 2,
+    },
+  ] as RoutineExercise[]
+
+  it('copies everything under the new name, at the end of the split, with no saved ids', () => {
+    const copy = copyDraft({ routine, items }, 'Upper A (cópia)', 3)
+
+    expect(copy).toMatchObject({
+      name: 'Upper A (cópia)',
+      notes: 'Cardio no fim',
+      splitId: 'split',
+      position: 3,
+    })
+    expect(copy.items).toHaveLength(1)
+    expect(copy.items[0]).toMatchObject({
+      exerciseId: 'bench',
+      targetSets: 4,
+      targetRepsMin: 6,
+      targetRepsMax: 8,
+      referenceWeightKg: 60,
+      notes: 'Pausa no peito',
+      restSeconds: 180,
+      warmupSets: 2,
+    })
+    // Saving creates new items: the original's are never touched.
+    expect(copy.items[0].id).toBeUndefined()
+    expect(copy.items[0].key).not.toBe('item-1')
+  })
+
+  it('cuts a name that would pass the limit', () => {
+    expect(copyDraft({ routine, items }, 'x'.repeat(200), 0).name).toHaveLength(80)
+  })
+})
+
+describe('a routine from a workout', () => {
+  let position = 0
+  function set(exerciseId: string, reps: number, type: SetType = 'normal'): SetEntry {
+    return {
+      id: `s${position}`,
+      exerciseId,
+      reps,
+      type,
+      position: position++,
+    } as SetEntry
+  }
+  const measureOf = (id: string): Measure => (id === 'plank' ? 'time' : 'reps')
+
+  it('takes the exercises in order, their working sets and the range of reps done', () => {
+    const draft = draftFromWorkout(
+      [
+        set('squat', 5, 'warmup'),
+        set('squat', 8),
+        set('squat', 6),
+        set('squat', 7),
+        set('squat', 12, 'encore'),
+        set('curl', 10),
+        set('curl', 10),
+        set('plank', 45),
+        set('plank', 45),
+      ],
+      measureOf,
+      'split',
+      2,
+    )
+
+    expect(draft).toMatchObject({ name: '', splitId: 'split', position: 2 })
+    expect(draft.items.map((item) => item.exerciseId)).toEqual(['squat', 'curl', 'plank'])
+    // Warm-up and extra left out: 3 sets of 6–8.
+    expect(draft.items[0]).toMatchObject({
+      targetSets: 3,
+      targetRepsMin: 6,
+      targetRepsMax: 8,
+    })
+    // Always the same number: two steps of room (10–12 reps, 45–55 seconds).
+    expect(draft.items[1]).toMatchObject({
+      targetSets: 2,
+      targetRepsMin: 10,
+      targetRepsMax: 12,
+    })
+    expect(draft.items[2]).toMatchObject({
+      targetSets: 2,
+      targetRepsMin: 45,
+      targetRepsMax: 55,
+    })
+  })
+
+  it('extras count when there is nothing else; warm-ups alone and zeros do not plan anything', () => {
+    const draft = draftFromWorkout(
+      [
+        set('dips', 12, 'encore'),
+        set('dips', 9, 'encore'),
+        set('row', 5, 'warmup'),
+        set('curl', 0),
+      ],
+      measureOf,
+      'split',
+      0,
+    )
+
+    expect(draft.items.map((item) => item.exerciseId)).toEqual(['dips', 'curl'])
+    expect(draft.items[0]).toMatchObject({
+      targetSets: 2,
+      targetRepsMin: 9,
+      targetRepsMax: 12,
+    })
+    // Nothing logged: the default target.
+    expect(draft.items[1]).toMatchObject({
+      targetSets: 1,
+      targetRepsMin: 8,
+      targetRepsMax: 12,
+    })
+  })
+
+  it('stays inside what the editor accepts', () => {
+    const many = Array.from({ length: 25 }, () => set('crunch', 150))
+    const [item] = draftFromWorkout(many, measureOf, 'split', 0).items
+
+    expect(item).toMatchObject({ targetSets: 20, targetRepsMin: 100, targetRepsMax: 100 })
   })
 })

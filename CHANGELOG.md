@@ -14,6 +14,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Forgot to log an exercise?** Open the workout in the history and choose "+ Add exercise": it comes with one set filled with what you did before that day, ready for you to fix the numbers, and "+ Set" adds the rest.
 - **Trained without your phone?** "Log a past workout" in the history asks for the day, the start, how long it took and the routine. It goes in already finished, on its own day, with the routine's sets filled from the time before, so you only fix the numbers. Your weekly goal, records and "last time" all place it on that day.
 - **The calendar opens your workouts:** choose a day you trained in the history calendar to open that workout. If you trained twice that day, it asks which one.
+- **Duplicate a routine:** "Duplicate routine" in the routine editor opens a copy with the same exercises, targets, rest and warm-up, ready to rename and change. Nothing is saved until you save it.
+- **Turn a workout into a routine:** "Save as a routine" on any finished workout opens a new routine with its exercises in the order you did them, as many sets as you did and a rep range from what you did. Give it a name and save.
 
 ### Changed
 

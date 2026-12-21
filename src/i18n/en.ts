@@ -383,6 +383,8 @@ export const en: Messages = {
     itemNotesPlaceholder: 'E.g. weight per side',
     removeFromRoutine: 'Remove from routine',
     deleteRoutine: 'Delete routine',
+    duplicate: 'Duplicate routine',
+    copyName: (name) => `${name} (copy)`,
     deleteTitle: 'Delete routine?',
     deleteDescription:
       'The routine leaves the list. Workouts already done with it stay in your history.',
@@ -523,6 +525,7 @@ export const en: Messages = {
     halfSets: 'Each set counts half for the muscles that only help.',
     /** Correcting how long a finished workout lasted. */
     fixDuration: 'Fix duration',
+    saveAsRoutine: 'Save as a routine',
     durationTitle: 'Workout duration',
     durationUnit: 'min',
     durationHint:

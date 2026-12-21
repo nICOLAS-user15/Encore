@@ -435,6 +435,9 @@ export const pt = {
     itemNotesPlaceholder: 'Ex.: carga por lado',
     removeFromRoutine: 'Remover da rotina',
     deleteRoutine: 'Excluir rotina',
+    duplicate: 'Duplicar rotina',
+    /** Name of a duplicated routine, to be changed. */
+    copyName: (name: string) => `${name} (cópia)`,
     deleteTitle: 'Excluir rotina?',
     deleteDescription:
       'A rotina sai da lista. Os treinos já feitos com ela continuam no histórico.',
@@ -585,6 +588,7 @@ export const pt = {
       'Abra uma série para corrigir a carga ou as repetições. Se anotou no exercício errado, use "Trocar exercício": as séries ficam como estão.',
     /** Correcting how long a finished workout lasted. */
     fixDuration: 'Corrigir duração',
+    saveAsRoutine: 'Salvar como rotina',
     durationTitle: 'Duração do treino',
     durationUnit: 'min',
     durationHint:
