@@ -188,6 +188,11 @@ export const pt = {
     encore: 'Extra',
     addWarmup: '+ Aquecimento',
     warmup: 'Aquecimento',
+    /** Exercises of a superset, drawn together in the active workout. */
+    superset: {
+      label: 'Superset',
+      hint: 'Alterne as séries. O descanso vem no fim de cada volta.',
+    },
     /** Short label in place of the warm-up set number. */
     warmupShort: 'Aquec.',
     /** "+ Aquecimento": the suggested ramp toward the first working set (`planWarmup`). */
@@ -447,6 +452,14 @@ export const pt = {
     warmupSets: 'Séries de aquecimento',
     warmupHint:
       'Geradas ao abrir o treino, em rampa até a carga da primeira série (sem descanso entre elas).',
+    /** Superset choice in the routine item sheet; the name is the NEXT exercise. */
+    superset: 'Superset',
+    supersetAlone: 'Sozinho',
+    supersetWith: (name: string) => `Junto com ${name}`,
+    supersetHint:
+      'Num superset, as séries se alternam entre os exercícios e o descanso só vem no fim de cada volta, com o tempo do último exercício. Mover um exercício desfaz o superset.',
+    /** Under an exercise of the next workout's card. */
+    supersetNext: (name: string) => `Superset com ${name}`,
     itemNotes: 'Observação',
     itemNotesPlaceholder: 'Ex.: carga por lado',
     removeFromRoutine: 'Remover da rotina',

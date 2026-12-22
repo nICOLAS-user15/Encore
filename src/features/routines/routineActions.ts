@@ -8,7 +8,12 @@ import {
 } from '../../db/repository'
 import type { ID, Routine, RoutineExercise } from '../../db/types'
 import { clampLoadKg } from '../../lib/limits'
-import { DEFAULT_TARGET, type RoutineDraft, withValidRange } from './routineDraft'
+import {
+  DEFAULT_TARGET,
+  type RoutineDraft,
+  withValidRange,
+  withValidSupersets,
+} from './routineDraft'
 import { listRoutineExercises } from './routineQueries'
 
 /*
@@ -159,6 +164,7 @@ export type RoutineItemChanges = Partial<
     | 'notes'
     | 'restSeconds'
     | 'warmupSets'
+    | 'supersetWithNext'
   >
 >
 
@@ -195,7 +201,8 @@ function itemChanged(
     old.referenceWeightKg !== fields.referenceWeightKg ||
     old.notes !== fields.notes ||
     restSecondsOf(old) !== fields.restSeconds ||
-    (old.warmupSets ?? 0) !== fields.warmupSets
+    (old.warmupSets ?? 0) !== fields.warmupSets ||
+    (old.supersetWithNext ?? false) !== fields.supersetWithNext
   )
 }
 
@@ -205,7 +212,8 @@ function itemChanged(
  * - `routineId === null`: new routine (created here; it does not exist before that).
  * - Routine data (name, notes) and the split.
  * - Exercises: those removed from the draft are deleted (soft delete), new ones
- *   are created and changed ones are updated, already in the draft's order.
+ *   are created and changed ones are updated, already in the draft's order (with their
+ *   superset links).
  * - Routine position in the split's sequence.
  *
  * All in one transaction: if something fails midway, nothing is left half done.
@@ -247,8 +255,10 @@ export async function saveRoutine(
       }
     }
 
-    // A range typed upside down (max < min) is fixed here too, whatever the screen did.
-    for (const [position, item] of draft.items.map(withValidRange).entries()) {
+    // A range typed upside down (max < min) is fixed here too, whatever the screen did,
+    // and so is a superset link on the last exercise.
+    const items = withValidSupersets(draft.items.map(withValidRange))
+    for (const [position, item] of items.entries()) {
       const fields = {
         position,
         targetSets: item.targetSets,
@@ -259,6 +269,7 @@ export async function saveRoutine(
         notes: item.notes,
         restSeconds: item.restSeconds,
         warmupSets: item.warmupSets,
+        supersetWithNext: item.supersetWithNext,
       }
       const old = item.id ? existingById.get(item.id) : undefined
       if (old) {

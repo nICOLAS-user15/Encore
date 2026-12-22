@@ -17,11 +17,11 @@ Encore is a PWA: it installs on the home screen (Android and iOS), opens full sc
 
 ## Features
 
-- **Active workout:** start from a routine or train freely; every set comes pre-filled with the last time (of the same routine), and a note left on an exercise shows up the next time. Workout timer with pause, automatic rest between sets (showing the next set and its plates), automatic warm-up ramps, swapping an exercise when the machine is taken, and an optional one-tap RIR (reps in reserve) for each set.
+- **Active workout:** start from a routine or train freely; every set comes pre-filled with the last time (of the same routine), and a note left on an exercise shows up the next time. Workout timer with pause, automatic rest between sets (showing the next set and its plates), automatic warm-up ramps, swapping an exercise when the machine is taken, drop sets, and an optional one-tap RIR (reps in reserve) for each set.
 - **Progression:** load suggestions through double progression, using each equipment's load step, and a deload suggestion when an exercise stalls; a plate calculator shows what goes on each side of the bar.
 - **Personal records:** a set that beats your heaviest load or your estimated 1RM (Epley) gets a PR badge the moment you complete it. Bodyweight, timed and assisted exercises have records too: more reps, more time, less assistance.
 - **Weekly goal:** one workout per routine of your split, or a number you pick; the Workout tab shows the week's progress and your streak of weeks on target.
-- **Routines and splits:** build splits (Upper/Lower, PPL, ABC...) with their routines, sets, rep ranges and per-exercise rest, and plan the week with a routine per weekday.
+- **Routines and splits:** build splits (Upper/Lower, PPL, ABC...) with their routines, sets, rep ranges, per-exercise rest and supersets (the sets alternate and rest comes at the end of each round), and plan the week with a routine per weekday.
 - **Exercises:** a library of 200 exercises, search by name, muscle or nickname, and custom exercises you can edit or delete.
 - **History:** duration, sets and volume for every workout, compared with the previous time, plus a monthly calendar of the days you trained and this week's volume by muscle group, with an 8-week view of sets per muscle. A month and year review sums it all up. Finishing a workout opens a short summary, and finished workouts can be corrected set by set.
 - **Progress:** each exercise has its own screen with personal bests and charts of the estimated 1RM and the heaviest load, session by session.

@@ -324,6 +324,12 @@ function sanitizers(row: Row): Record<BackupTableName, () => BaseRecord> {
         ...(row.warmupSets === undefined
           ? {}
           : { warmupSets: numIn(row.warmupSets, 0, 3, true) }),
+        ...(row.supersetWithNext === undefined
+          ? {}
+          : {
+              supersetWithNext:
+                typeof row.supersetWithNext === 'boolean' ? row.supersetWithNext : fail(),
+            }),
       }) as BaseRecord,
     workouts: () =>
       ({

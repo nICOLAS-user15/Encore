@@ -38,14 +38,46 @@ export function groupSetsByExercise(sets: SetEntry[]): ExerciseGroup[] {
 }
 
 /**
- * The next set to do ("where I am"): the first pending one AFTER the last
- * completed set (by timestamp). This way the highlight follows the user even if
- * they skip an exercise (busy machine); the skipped one comes back at the end, wrapping
- * around the list. With nothing completed, it is the first pending one. All done: `null`.
+ * The sets in the order they are done. `blocks` = the workout's exercises as they are done
+ * (`workoutBlocks`): one exercise alone keeps its sets as they are; a superset (two or more
+ * exercises) does every warm-up first, exercise by exercise, then the working sets in
+ * rounds: the 1st of each exercise, then the 2nd... An exercise with more sets than the
+ * others finishes alone at the end.
  */
-export function nextPendingSetId(groups: ExerciseGroup[]): ID | null {
-  const ordered = groups.flatMap((group) => group.sets)
+export function setsInDoingOrder(blocks: ExerciseGroup[][]): SetEntry[] {
+  return blocks.flatMap((block) => {
+    if (block.length === 1) {
+      return block[0].sets
+    }
+    const ordered = block.flatMap((group) =>
+      group.sets.filter((set) => !isWorkingSet(set)),
+    )
+    const working = block.map((group) => group.sets.filter(isWorkingSet))
+    const rounds = Math.max(0, ...working.map((list) => list.length))
+    for (let round = 0; round < rounds; round++) {
+      for (const list of working) {
+        if (round < list.length) {
+          ordered.push(list[round])
+        }
+      }
+    }
+    return ordered
+  })
+}
 
+/** Every exercise alone: the blocks of a workout without supersets. */
+export function aloneBlocks(groups: ExerciseGroup[]): ExerciseGroup[][] {
+  return groups.map((group) => [group])
+}
+
+/**
+ * The next set to do ("where I am"): the first pending one AFTER the last
+ * completed set (by timestamp), in doing order (`setsInDoingOrder`). This way the
+ * highlight follows the user even if they skip an exercise (busy machine); the skipped
+ * one comes back at the end, wrapping around the list. With nothing completed, it is the
+ * first pending one. All done: `null`.
+ */
+export function nextPendingSetId(ordered: SetEntry[]): ID | null {
   // Position of the last completed set (-1 = none yet).
   let lastIndex = -1
   let lastTime = Number.NEGATIVE_INFINITY

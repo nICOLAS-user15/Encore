@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { SetEntry } from '../../db/types'
 import {
+  aloneBlocks,
   groupSetsByExercise,
   hasWorkoutBegun,
   nextPendingSetId,
   previousSetsById,
+  setsInDoingOrder,
   suggestNextRoutineId,
   workoutDurationMs,
 } from './workoutStats'
@@ -120,7 +122,7 @@ describe('nextPendingSetId', () => {
         completedAt: done[id] ?? null,
       }),
     )
-    return groupSetsByExercise(sets)
+    return setsInDoingOrder(aloneBlocks(groupSetsByExercise(sets)))
   }
 
   it('with nothing done, it is the first set', () => {

@@ -27,6 +27,8 @@ export type DraftItem = {
   restSeconds: number | null
   /** Warm-up sets generated at the start of a workout (0–3). */
   warmupSets: number
+  /** Done together with the next item (superset). Moving or removing items unlinks them. */
+  supersetWithNext: boolean
 }
 
 export type RoutineDraft = {
@@ -76,6 +78,7 @@ export function draftFromRoutine(
       notes: item.notes,
       restSeconds: item.restSeconds ?? null,
       warmupSets: item.warmupSets ?? 0,
+      supersetWithNext: item.supersetWithNext ?? false,
     })),
   }
 }
@@ -91,6 +94,7 @@ export function newDraftItem(exerciseId: ID, measure: Measure = 'reps'): DraftIt
     notes: '',
     restSeconds: null,
     warmupSets: 0,
+    supersetWithNext: false,
   }
 }
 
@@ -99,7 +103,20 @@ export function isDraftDirty(draft: RoutineDraft, initial: RoutineDraft): boolea
   return JSON.stringify(draft) !== JSON.stringify(initial)
 }
 
-/** Swaps the exercise with its neighbor above (-1) or below (+1). */
+/** The items with the superset links at these positions undone. */
+function unlinkAt(items: DraftItem[], positions: number[]): DraftItem[] {
+  return items.map((item, index) =>
+    positions.includes(index) && item.supersetWithNext
+      ? { ...item, supersetWithNext: false }
+      : item,
+  )
+}
+
+/**
+ * Swaps the exercise with its neighbor above (-1) or below (+1). Moving breaks the
+ * supersets around the two: the pair and the item above them lose their link, so no
+ * exercise ends up joined to one it was never joined to (the user links again on purpose).
+ */
 export function moveDraftItem(
   items: DraftItem[],
   index: number,
@@ -111,7 +128,30 @@ export function moveDraftItem(
   }
   const next = [...items]
   ;[next[index], next[target]] = [next[target], next[index]]
-  return next
+  const top = Math.min(index, target)
+  return unlinkAt(next, [top - 1, top, top + 1])
+}
+
+/** Removes an exercise; the one above it no longer has a partner below it. */
+export function removeDraftItem(items: DraftItem[], key: string): DraftItem[] {
+  const index = items.findIndex((item) => item.key === key)
+  if (index === -1) {
+    return items
+  }
+  return unlinkAt(
+    items.filter((item) => item.key !== key),
+    [index - 1],
+  )
+}
+
+/** The last item has no one to join: its link (if any) is dropped. Applied on save. */
+export function withValidSupersets<T extends Pick<DraftItem, 'supersetWithNext'>>(
+  items: T[],
+): T[] {
+  const last = items.at(-1)
+  return last?.supersetWithNext
+    ? [...items.slice(0, -1), { ...last, supersetWithNext: false }]
+    : items
 }
 
 /**

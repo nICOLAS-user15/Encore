@@ -154,6 +154,10 @@ export const en: Messages = {
     encore: 'Extra',
     addWarmup: '+ Warm-up',
     warmup: 'Warm-up',
+    superset: {
+      label: 'Superset',
+      hint: 'Alternate the sets. Rest comes at the end of each round.',
+    },
     warmupShort: 'Warm.',
     warmupPlan: {
       working: (load) => `Working load: ${load}`,
@@ -389,6 +393,12 @@ export const en: Messages = {
     warmupSets: 'Warm-up sets',
     warmupHint:
       'Created when the workout opens, ramping up to the first working load (no rest between them).',
+    superset: 'Superset',
+    supersetAlone: 'Alone',
+    supersetWith: (name) => `Together with ${name}`,
+    supersetHint:
+      "In a superset the sets alternate between the exercises, and rest only comes at the end of each round, with the last exercise's time. Moving an exercise undoes the superset.",
+    supersetNext: (name) => `Superset with ${name}`,
     itemNotes: 'Note',
     itemNotesPlaceholder: 'E.g. weight per side',
     removeFromRoutine: 'Remove from routine',

@@ -399,3 +399,53 @@ describe('a routine from a workout', () => {
     expect((await db.workouts.get(workout.id))?.routineId).toBeNull()
   })
 })
+
+describe('supersets in the editor', () => {
+  it('joins an exercise with the next one, draws them together and saves the link', async () => {
+    const [, second, third] = SEED_EXERCISES
+    const id = await saveRoutine(db, null, {
+      ...blankDraft(splitId, 0),
+      name: 'Push',
+      items: [bench, second.id, third.id].map((exerciseId) => newDraftItem(exerciseId)),
+    })
+    renderAt(['/rotinas', `/rotinas/${id}`])
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Editar Supino reto com barra' }),
+    )
+    const sheet = await screen.findByRole('dialog', { name: 'Supino reto com barra' })
+    const choice = within(sheet).getByRole('group', { name: 'Superset' })
+    expect(within(choice).getByRole('button', { name: 'Sozinho' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    fireEvent.click(
+      within(choice).getByRole('button', { name: `Junto com ${second.names.pt}` }),
+    )
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Pronto' }))
+
+    // The pair is one entry of the list; the third exercise stays outside it.
+    const superset = await screen.findByRole('list', { name: 'Superset' })
+    expect(
+      within(superset)
+        .getAllByRole('button', { name: /^Editar / })
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['Editar Supino reto com barra', `Editar ${second.names.pt}`])
+
+    // The last exercise has no one to join: the choice is not offered.
+    fireEvent.click(screen.getByRole('button', { name: `Editar ${third.names.pt}` }))
+    const last = await screen.findByRole('dialog', { name: third.names.pt })
+    expect(
+      within(last).queryByRole('group', { name: 'Superset' }),
+    ).not.toBeInTheDocument()
+    fireEvent.click(within(last).getByRole('button', { name: 'Pronto' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(async () => {
+      const items = (await db.routineExercises.toArray()).sort(
+        (x, y) => x.position - y.position,
+      )
+      expect(items.map((item) => item.supersetWithNext)).toEqual([true, false, false])
+    })
+  })
+})

@@ -220,3 +220,58 @@ describe('draft (pure rules)', () => {
     expect(draft.items[0].restSeconds).toBeNull()
   })
 })
+
+describe('saveRoutine: supersets', () => {
+  it('saves the links, drops one on the last exercise, and the draft reads them back', async () => {
+    const id = await create('Push', [bench, incline, fly])
+    const draft = await draftOf(id)
+    let items = updateDraftItem(draft.items, draft.items[0].key, {
+      supersetWithNext: true,
+    })
+    items = updateDraftItem(items, items[2].key, { supersetWithNext: true })
+    await saveRoutine(db, id, { ...draft, items })
+
+    const entry = await getRoutineWithExercises(db, id)
+    expect(entry?.items.map((item) => item.supersetWithNext)).toEqual([
+      true,
+      false,
+      false,
+    ])
+    const reopened = await draftOf(id)
+    expect(reopened.items.map((item) => item.supersetWithNext)).toEqual([
+      true,
+      false,
+      false,
+    ])
+    // Nothing changed since the save: the editor has nothing to save.
+    expect(isDraftDirty(reopened, await draftOf(id))).toBe(false)
+  })
+
+  it('an item saved before supersets existed opens as alone, without a change', async () => {
+    const id = await create('Push', [bench, incline])
+    const entry = await getRoutineWithExercises(db, id)
+    // As an item written by an older version: no field at all.
+    await db.routineExercises.update(entry!.items[0].id, { supersetWithNext: undefined })
+
+    const draft = await draftOf(id)
+    expect(draft.items[0].supersetWithNext).toBe(false)
+    const before = (await db.routineExercises.get(entry!.items[0].id))!.updatedAt
+    await saveRoutine(db, id, draft)
+    expect((await db.routineExercises.get(entry!.items[0].id))!.updatedAt).toBe(before)
+  })
+
+  it('moving an exercise undoes the superset around it', async () => {
+    const id = await create('Push', [bench, incline, fly])
+    const draft = await draftOf(id)
+    const linked = updateDraftItem(draft.items, draft.items[0].key, {
+      supersetWithNext: true,
+    })
+    // fly goes up between bench and incline: bench must not end up joined to fly.
+    const moved = moveDraftItem(linked, 2, -1)
+    expect(moved.map((item) => [item.exerciseId, item.supersetWithNext])).toEqual([
+      [bench, false],
+      [fly, false],
+      [incline, false],
+    ])
+  })
+})

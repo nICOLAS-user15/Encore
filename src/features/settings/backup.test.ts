@@ -538,6 +538,27 @@ describe('backup: the weekly goal kept on a workout', () => {
   })
 })
 
+describe('backup: supersets of a routine', () => {
+  it('the link travels with the item; an old item stays without it; a non-boolean is rejected', async () => {
+    await importTestProgram(phone)
+    const backup = JSON.parse(JSON.stringify(await exportBackup(phone)))
+    const items = backup.tables.routineExercises
+    expect(
+      parseBackup(JSON.stringify(backup)).tables.routineExercises[0],
+    ).not.toHaveProperty('supersetWithNext')
+
+    items[0].supersetWithNext = true
+    expect(parseBackup(JSON.stringify(backup)).tables.routineExercises[0]).toMatchObject({
+      supersetWithNext: true,
+    })
+
+    for (const invalid of [1, 'true', null]) {
+      items[0].supersetWithNext = invalid
+      expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError)
+    }
+  })
+})
+
 describe('backup: the drops of a drop set', () => {
   it('travel with the set; a set without drops stays without them', async () => {
     const workoutId = await trainOnce(phone)

@@ -5,16 +5,19 @@ import { traitsOf } from '../../db/exerciseTraits'
 import { useI18n } from '../../i18n/context'
 import { ChevronRightIcon } from '../../ui/icons'
 import { useExerciseMap } from '../exercises/useExerciseMap'
+import { listRoutineExercises } from '../routines/routineQueries'
 import { plateSetupFor } from '../settings/settingsRepository'
 import { useSettings } from '../settings/useSettings'
 import { platesPerSide } from './plates'
 import { scrollToSet } from './scrollToSet'
+import { workoutBlocks } from './supersets'
 import { getActiveWorkout, listWorkoutSets } from './workoutQueries'
 import {
   groupSetsByExercise,
   isWorkingSet,
   nextPendingSetId,
   numberSets,
+  setsInDoingOrder,
 } from './workoutStats'
 
 /**
@@ -30,14 +33,23 @@ export function RestNext() {
   const exerciseMap = useExerciseMap()
   const data = useLiveQuery(async () => {
     const workout = await getActiveWorkout(db)
-    return workout ? { workout, sets: await listWorkoutSets(db, workout.id) } : null
+    if (!workout) {
+      return null
+    }
+    return {
+      workout,
+      sets: await listWorkoutSets(db, workout.id),
+      // The routine's supersets decide which set comes next.
+      targets: workout.routineId ? await listRoutineExercises(db, workout.routineId) : [],
+    }
   }, [])
 
   if (!data || !exerciseMap) {
     return null
   }
   const groups = groupSetsByExercise(data.sets)
-  const nextId = nextPendingSetId(groups)
+  const blocks = workoutBlocks(groups, data.targets, data.workout)
+  const nextId = nextPendingSetId(setsInDoingOrder(blocks))
   const group = groups.find((item) => item.sets.some((set) => set.id === nextId))
   const next = group?.sets.find((set) => set.id === nextId)
   if (!group || !next) {

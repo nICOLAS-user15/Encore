@@ -104,6 +104,7 @@ export function NextWorkoutCard({
             {items.map((item, index) => {
               const exercise = exerciseMap.get(item.exerciseId)
               const lastTime = lastTimeOf(item.exerciseId)
+              const partner = item.supersetWithNext ? items[index + 1] : undefined
               return (
                 <li
                   key={item.id}
@@ -115,6 +116,13 @@ export function NextWorkoutCard({
                 >
                   <span className="min-w-0">
                     <span className="block font-medium">{exerciseName(exercise)}</span>
+                    {partner && (
+                      <span className="block text-sm text-muted">
+                        {t.routines.supersetNext(
+                          exerciseName(exerciseMap.get(partner.exerciseId)),
+                        )}
+                      </span>
+                    )}
                     {lastTime && (
                       <span className="block text-sm text-muted tabular-nums">
                         {t.workout.previousSet(lastTime)}

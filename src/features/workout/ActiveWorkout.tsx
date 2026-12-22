@@ -29,6 +29,7 @@ import { useRest } from './restContext'
 import { SetEditor, type SetValues } from './SetEditor'
 import { WorkoutProgress } from './WorkoutProgress'
 import { scrollToSet } from './scrollToSet'
+import { goesStraightOn, nextSetInView, restExerciseId, workoutBlocks } from './supersets'
 import { WorkoutTimer } from './WorkoutTimer'
 import {
   addExerciseToWorkout,
@@ -52,8 +53,10 @@ import {
   groupSetsByExercise,
   isWorkingSet,
   nextPendingSetId,
+  setsInDoingOrder,
   targetFor,
   numberSets,
+  type ExerciseGroup,
 } from './workoutStats'
 
 /** Un-completing a set within this time of completing it is an accidental double tap. */
@@ -128,7 +131,9 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
   }
 
   const groups = groupSetsByExercise(sets)
-  const nextSetId = nextPendingSetId(groups)
+  // Exercises alone, or together in the routine's supersets (their sets alternate).
+  const blocks = workoutBlocks(groups, targets, workout)
+  const nextSetId = nextPendingSetId(setsInDoingOrder(blocks))
   const targetByExercise = new Map(targets.map((target) => [target.exerciseId, target]))
   const completedCount = sets.filter((set) => set.completedAt !== null).length
   const workingDone = completedWorkingSets(sets).length
@@ -197,37 +202,59 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
   /**
    * Starts the rest, if the user left that on in Settings. A working set also goes along,
    * so the rest bar can ask for its reps in reserve (warm-up and timed sets are not asked).
+   * In a superset the rest waits for the end of the round, with the last exercise's time.
    */
   function maybeStartRest(set: SetEntry) {
     // No rest after a warm-up set: light sets go back to back (tap "Descansar" if wanted).
-    if (settings.autoStartRest && isWorkingSet(set)) {
+    if (settings.autoStartRest && isWorkingSet(set) && !goesStraightOn(set, blocks)) {
       const timed = traitsFor(set.exerciseId).measure === 'time'
-      rest.start(restSecondsFor(set.exerciseId), timed ? undefined : set.id)
+      rest.start(
+        restSecondsFor(restExerciseId(set.exerciseId, blocks)),
+        timed ? undefined : set.id,
+      )
     }
   }
 
   /**
    * Keeps the next set in sight after one is completed (mid-workout, the thumb should not
-   * have to scroll). Within the same exercise the page only moves if the rest bar would
-   * cover it; after the LAST pending set, the next exercise slides to the middle.
+   * have to scroll). Within the same exercise (or superset) the page only moves if the
+   * rest bar would cover it; after the LAST pending set, the next exercise slides to the
+   * middle.
    */
   function showNextSet(set: SetEntry) {
-    const index = groups.findIndex((group) => group.exerciseId === set.exerciseId)
-    if (index === -1) {
-      return
-    }
-    const pendingIn = (list: SetEntry[]) =>
-      list.find((other) => other.id !== set.id && other.completedAt === null)
-    const sameExercise = pendingIn(groups[index].sets)
-    const next =
-      sameExercise ?? pendingIn(groups.slice(index + 1).flatMap((group) => group.sets))
+    const next = nextSetInView(set, blocks)
     if (next) {
       // The rest bar is still rising: its final height decides what is in sight.
       setTimeout(
-        () => scrollToSet(next.id, sameExercise ? 'nearest' : 'center'),
+        () => scrollToSet(next.set.id, next.sameBlock ? 'nearest' : 'center'),
         DOCK_SETTLE_MS,
       )
     }
+  }
+
+  function renderExercise(group: ExerciseGroup) {
+    return (
+      <ExerciseBlock
+        key={group.exerciseId}
+        workoutId={workout.id}
+        workoutStartedAt={workout.startedAt}
+        routineId={workout.routineId}
+        exerciseId={group.exerciseId}
+        name={nameOf(group.exerciseId)}
+        traits={traitsFor(group.exerciseId)}
+        sets={group.sets}
+        target={rangeTargetFor(group.exerciseId)}
+        note={exerciseNoteOf(workout, group.exerciseId)}
+        nextSetId={nextSetId}
+        progressionStepKg={progressionStepOf(group.exerciseId)}
+        warmup={warmupSetupOf(group.exerciseId)}
+        onEditSet={(set) => setEditingSetId(set.id)}
+        onToggleSet={(set) => void handleToggle(set)}
+        onSwap={() => setSwappingId(group.exerciseId)}
+        onCorrect={() => setCorrectingId(group.exerciseId)}
+        onRemove={() => setConfirmation({ kind: 'remove', exerciseId: group.exerciseId })}
+      />
+    )
   }
 
   /**
@@ -390,30 +417,26 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
           )}
 
           <div className="grid gap-4 empty:hidden md:grid-cols-2 md:items-start lg:grid-cols-1 xl:grid-cols-2">
-            {groups.map((group) => (
-              <ExerciseBlock
-                key={group.exerciseId}
-                workoutId={workout.id}
-                workoutStartedAt={workout.startedAt}
-                routineId={workout.routineId}
-                exerciseId={group.exerciseId}
-                name={nameOf(group.exerciseId)}
-                traits={traitsFor(group.exerciseId)}
-                sets={group.sets}
-                target={rangeTargetFor(group.exerciseId)}
-                note={exerciseNoteOf(workout, group.exerciseId)}
-                nextSetId={nextSetId}
-                progressionStepKg={progressionStepOf(group.exerciseId)}
-                warmup={warmupSetupOf(group.exerciseId)}
-                onEditSet={(set) => setEditingSetId(set.id)}
-                onToggleSet={(set) => void handleToggle(set)}
-                onSwap={() => setSwappingId(group.exerciseId)}
-                onCorrect={() => setCorrectingId(group.exerciseId)}
-                onRemove={() =>
-                  setConfirmation({ kind: 'remove', exerciseId: group.exerciseId })
-                }
-              />
-            ))}
+            {blocks.map((block) =>
+              block.length === 1 ? (
+                renderExercise(block[0])
+              ) : (
+                // A superset: its exercises together, joined by a line, with how it goes.
+                <section
+                  key={`superset:${block[0].exerciseId}`}
+                  aria-label={t.workout.superset.label}
+                  className="flex flex-col gap-3 border-l-2 border-text pl-3"
+                >
+                  <p className="text-sm text-muted">
+                    <span className="font-semibold text-text">
+                      {t.workout.superset.label}
+                    </span>{' '}
+                    · {t.workout.superset.hint}
+                  </p>
+                  {block.map(renderExercise)}
+                </section>
+              ),
+            )}
           </div>
 
           <Button

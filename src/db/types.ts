@@ -195,6 +195,13 @@ export type RoutineExercise = BaseRecord & {
    * load: `warmupRamp`). Optional: absent = 0 (no index, no migration).
    */
   warmupSets?: number
+  /**
+   * Superset: this exercise is done together with the NEXT one of the routine, their sets
+   * alternating, with rest only at the end of each round. A run of linked items is one
+   * superset (`linkedRuns`); the last item is never linked. Optional: absent = alone
+   * (no index, no migration).
+   */
+  supersetWithNext?: boolean
 }
 
 export type Workout = BaseRecord & {

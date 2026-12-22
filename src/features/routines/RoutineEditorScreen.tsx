@@ -36,10 +36,13 @@ import {
   isDraftDirty,
   moveDraftItem,
   newDraftItem,
+  removeDraftItem,
   updateDraftItem,
   withValidRange,
+  type DraftItem,
   type RoutineDraft,
 } from './routineDraft'
+import { linkedRuns } from '../workout/supersets'
 import { RoutineItemSheet } from './RoutineItemSheet'
 import {
   getRoutineWithExercises,
@@ -208,8 +211,11 @@ function RoutineEditorForm({
   const allowLeave = useRef(false)
   const blocker = useBlocker(() => dirtyRef.current && !allowLeave.current)
 
-  const editingItem = draft.items.find((item) => item.key === editingKey) ?? null
+  const editingIndex = draft.items.findIndex((item) => item.key === editingKey)
+  const editingItem = draft.items[editingIndex] ?? null
   const nameOf = (exerciseId: ID) => exerciseName(exerciseMap.get(exerciseId))
+  // The superset partner of the exercise being edited: the one after it.
+  const partner = editingItem ? draft.items[editingIndex + 1] : undefined
 
   // The OTHER routines of the split chosen in the draft: the position is among them.
   const othersInSplit = allRoutines.filter(
@@ -275,6 +281,52 @@ function RoutineEditorForm({
     void navigate('/rotinas', { replace: true })
   }
 
+  /** One exercise of the list: opens its sheet, with arrows to move it. */
+  function renderItem(item: DraftItem) {
+    const index = draft.items.indexOf(item)
+    const name = nameOf(item.exerciseId)
+    const traits = traitsOf(exerciseMap?.get(item.exerciseId))
+    const details = [
+      format.target(item.targetSets, item.targetRepsMin, item.targetRepsMax, traits),
+      item.referenceWeightKg !== null
+        ? t.routines.reference(
+            format.reference(item.referenceWeightKg, item.referenceReps, traits),
+          )
+        : null,
+    ].filter(Boolean)
+
+    return (
+      <li key={item.key} className="flex items-stretch gap-2">
+        <button
+          type="button"
+          onClick={() => setEditingKey(item.key)}
+          aria-label={t.routines.editItem(name)}
+          className="flex min-h-14 min-w-0 flex-1 flex-col justify-center rounded-sm border border-line-strong bg-surface px-3 py-2 text-left hover:border-text active:border-text"
+        >
+          <span className="font-medium">{name}</span>
+          <span className="text-sm text-muted tabular-nums">{details.join(' · ')}</span>
+        </button>
+        <button
+          type="button"
+          aria-label={t.routines.moveUp(name)}
+          disabled={index === 0}
+          onClick={() => change({ items: moveDraftItem(draft.items, index, -1) })}
+          className={arrowButtonClasses}
+        >
+          <ArrowUpIcon />
+        </button>
+        <button
+          type="button"
+          aria-label={t.routines.moveDown(name)}
+          disabled={index === draft.items.length - 1}
+          onClick={() => change({ items: moveDraftItem(draft.items, index, 1) })}
+          className={arrowButtonClasses}
+        >
+          <ArrowDownIcon />
+        </button>
+      </li>
+    )
+  }
   // Message next to the button: says WHY it is enabled or disabled.
   let status = t.routines.noChanges
   if (!nameFilled) {
@@ -320,65 +372,24 @@ function RoutineEditorForm({
             <p className="mb-3 text-muted">{t.routines.noExercises}</p>
           ) : (
             <ol className="mb-3 flex flex-col gap-2">
-              {draft.items.map((item, index) => {
-                const name = nameOf(item.exerciseId)
-                const traits = traitsOf(exerciseMap?.get(item.exerciseId))
-                const details = [
-                  format.target(
-                    item.targetSets,
-                    item.targetRepsMin,
-                    item.targetRepsMax,
-                    traits,
-                  ),
-                  item.referenceWeightKg !== null
-                    ? t.routines.reference(
-                        format.reference(
-                          item.referenceWeightKg,
-                          item.referenceReps,
-                          traits,
-                        ),
-                      )
-                    : null,
-                ].filter(Boolean)
-
-                return (
-                  <li key={item.key} className="flex items-stretch gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setEditingKey(item.key)}
-                      aria-label={t.routines.editItem(name)}
-                      className="flex min-h-14 min-w-0 flex-1 flex-col justify-center rounded-sm border border-line-strong bg-surface px-3 py-2 text-left hover:border-text active:border-text"
-                    >
-                      <span className="font-medium">{name}</span>
-                      <span className="text-sm text-muted tabular-nums">
-                        {details.join(' · ')}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={t.routines.moveUp(name)}
-                      disabled={index === 0}
-                      onClick={() =>
-                        change({ items: moveDraftItem(draft.items, index, -1) })
-                      }
-                      className={arrowButtonClasses}
-                    >
-                      <ArrowUpIcon />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={t.routines.moveDown(name)}
-                      disabled={index === draft.items.length - 1}
-                      onClick={() =>
-                        change({ items: moveDraftItem(draft.items, index, 1) })
-                      }
-                      className={arrowButtonClasses}
-                    >
-                      <ArrowDownIcon />
-                    </button>
+              {/* A superset is drawn as one entry: its exercises together, joined by a line. */}
+              {linkedRuns(draft.items, (item) => item.supersetWithNext).map((run) =>
+                run.length === 1 ? (
+                  renderItem(run[0])
+                ) : (
+                  <li
+                    key={`superset:${run[0].key}`}
+                    className="flex flex-col gap-2 border-l-2 border-text pl-3"
+                  >
+                    <p className="text-xs font-medium text-muted">
+                      {t.routines.superset}
+                    </p>
+                    <ol aria-label={t.routines.superset} className="flex flex-col gap-2">
+                      {run.map(renderItem)}
+                    </ol>
                   </li>
-                )
-              })}
+                ),
+              )}
             </ol>
           )}
           <Button fullWidth onClick={() => setPickerOpen(true)}>
@@ -447,13 +458,16 @@ function RoutineEditorForm({
       <RoutineItemSheet
         item={editingItem}
         exerciseName={editingItem ? nameOf(editingItem.exerciseId) : ''}
+        nextName={partner ? nameOf(partner.exerciseId) : null}
         traits={traitsOf(exerciseMap?.get(editingItem?.exerciseId ?? ''))}
         onChange={(changes, keepRange) =>
           editingKey !== null &&
           change({ items: updateDraftItem(draft.items, editingKey, changes, keepRange) })
         }
         onRemove={() => {
-          change({ items: draft.items.filter((item) => item.key !== editingKey) })
+          if (editingKey !== null) {
+            change({ items: removeDraftItem(draft.items, editingKey) })
+          }
           setEditingKey(null)
         }}
         onClose={() => {

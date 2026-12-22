@@ -3,9 +3,12 @@ import type { Measure, Routine, RoutineExercise, SetEntry, SetType } from '../..
 import {
   copyDraft,
   draftFromWorkout,
+  moveDraftItem,
   newDraftItem,
+  removeDraftItem,
   updateDraftItem,
   withValidRange,
+  withValidSupersets,
   type DraftItem,
 } from './routineDraft'
 
@@ -184,5 +187,35 @@ describe('a routine from a workout', () => {
     const [item] = draftFromWorkout(many, measureOf, 'split', 0).items
 
     expect(item).toMatchObject({ targetSets: 20, targetRepsMin: 100, targetRepsMax: 100 })
+  })
+})
+
+describe('supersets in the draft', () => {
+  const items = ['a', 'b', 'c', 'd'].map((key) => ({
+    ...newDraftItem(key),
+    key,
+    supersetWithNext: key === 'b',
+  }))
+  const links = (list: DraftItem[]) =>
+    list.map((item) => `${item.key}${item.supersetWithNext ? '+' : ''}`)
+
+  it('removing an exercise unlinks the one above it', () => {
+    expect(links(removeDraftItem(items, 'c'))).toEqual(['a', 'b', 'd'])
+    // Removing the first of the pair leaves its partner alone too.
+    expect(links(removeDraftItem(items, 'b'))).toEqual(['a', 'c', 'd'])
+  })
+
+  it('moving an item far from the pair leaves the pair alone', () => {
+    // d moves up past c: c is no longer under b, so the pair breaks.
+    expect(links(moveDraftItem(items, 3, -1))).toEqual(['a', 'b', 'd', 'c'])
+    const far = [...items, { ...newDraftItem('e'), key: 'e' }]
+    // e and d swap at the end: b+c stays.
+    expect(links(moveDraftItem(far, 4, -1))).toEqual(['a', 'b+', 'c', 'e', 'd'])
+  })
+
+  it('the last exercise never keeps a link', () => {
+    const lastLinked = items.map((item) => ({ ...item, supersetWithNext: true }))
+    expect(links(withValidSupersets(lastLinked))).toEqual(['a+', 'b+', 'c+', 'd'])
+    expect(withValidSupersets(items)).toBe(items)
   })
 })

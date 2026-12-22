@@ -18,6 +18,8 @@ type RoutineItemSheetProps = {
   /** Draft exercise being edited, or `null` with the sheet closed. */
   item: DraftItem | null
   exerciseName: string
+  /** Name of the exercise after this one (the superset partner); `null` = it is the last. */
+  nextName: string | null
   /** What the target means: a range in seconds, help instead of load, no warm-up ramp... */
   traits: ExerciseTraits
   /** Changes exercise fields IN THE DRAFT (nothing goes to the database before "Salvar"). */
@@ -36,6 +38,7 @@ type RoutineItemSheetProps = {
 export function RoutineItemSheet({
   item,
   exerciseName,
+  nextName,
   traits,
   onChange,
   onRemove,
@@ -46,6 +49,7 @@ export function RoutineItemSheet({
       {item && (
         <RoutineItemForm
           item={item}
+          nextName={nextName}
           traits={traits}
           onChange={onChange}
           onRemove={onRemove}
@@ -62,6 +66,7 @@ type RoutineItemFormProps = Omit<RoutineItemSheetProps, 'item' | 'exerciseName'>
 
 function RoutineItemForm({
   item,
+  nextName,
   traits,
   onChange,
   onRemove,
@@ -158,6 +163,33 @@ function RoutineItemForm({
             ))}
           </div>
           <p className="text-sm text-muted">{t.routines.warmupHint}</p>
+        </div>
+      )}
+      {/* A superset joins this exercise with the next one: the last one has no partner. */}
+      {nextName !== null && (
+        <div
+          role="group"
+          aria-label={t.routines.superset}
+          className="flex flex-col gap-2"
+        >
+          <p className="text-xs font-medium text-muted">{t.routines.superset}</p>
+          <div className="flex flex-col gap-2">
+            <ChoiceButton
+              selected={!item.supersetWithNext}
+              onClick={() => onChange({ supersetWithNext: false })}
+              className="py-2 text-left text-base"
+            >
+              {t.routines.supersetAlone}
+            </ChoiceButton>
+            <ChoiceButton
+              selected={item.supersetWithNext}
+              onClick={() => onChange({ supersetWithNext: true })}
+              className="py-2 text-left text-base"
+            >
+              {t.routines.supersetWith(nextName)}
+            </ChoiceButton>
+          </div>
+          <p className="text-sm text-muted">{t.routines.supersetHint}</p>
         </div>
       )}
       <TextField
