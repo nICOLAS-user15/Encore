@@ -75,10 +75,10 @@ Version 2 is in progress. It stays a personal, offline-first PWA (no app store).
 - [x] Fix the defects found in the v1 review (1.2.0)
 - [x] A richer exercise model: primary and secondary muscles, timed sets, per-side, bodyweight and assisted loads; a library of 200 exercises (1.3.0)
 - [x] Design refinement, with real tablet and desktop layouts (1.4.0)
-- [ ] Training features: add an exercise to a finished workout, log a past workout, duplicate a routine, save a free workout as a routine, supersets and drop sets, open a workout from the calendar, a stopwatch for timed sets, RIR in the load suggestion, a weekly streak that does not change when the goal does
+- [x] Training features: add an exercise to a finished workout, log a past workout, duplicate a routine, save a free workout as a routine, supersets and drop sets, open a workout from the calendar, RIR in the load suggestion, a weekly streak that does not change when the goal does (1.5.0)
 - [ ] Speed with years of history (month review, exercise progress)
 - [ ] Sign-in with Google or with email and password, and sync between devices (the engine is already in `src/features/sync/`)
-- [ ] Ready-made programs, body measurements, planned deload weeks, CSV export
+- [ ] Ready-made programs, body measurements, planned deload weeks, a stopwatch for timed sets, CSV export
 - [ ] Schedule a workout and send it to Google Calendar
 - [ ] Unit preference (kg/lb)
 

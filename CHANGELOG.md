@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-22
+
+The fourth step towards version 2: training features. Fix the history after the fact, build routines faster, and train with drop sets and supersets.
+
 ### Added
 
 - **A real welcome:** every time you open Encore, a band of light crosses the dark screen and lights up the logo, its red "RE" switches on like a gym light, and a curtain opens onto your workout. A tap skips it, and "reduce motion" on your phone turns it off.
@@ -227,7 +231,8 @@ First version.
 - Undo after deleting, backup export and import, and a reminder when the last backup is old.
 - Portuguese and English, screen kept awake during a workout and a sound when rest is over.
 
-[Unreleased]: https://github.com/nICOLAS-user15/Encore/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/nICOLAS-user15/Encore/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/nICOLAS-user15/Encore/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/nICOLAS-user15/Encore/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/nICOLAS-user15/Encore/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/nICOLAS-user15/Encore/compare/v1.1.0...v1.2.0

@@ -1,7 +1,7 @@
 {
   "name": "encore",
   "description": "Encore: an offline-first PWA for logging strength workouts.",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "license": "MIT",
   "homepage": "https://encore-nine-zeta.vercel.app",
