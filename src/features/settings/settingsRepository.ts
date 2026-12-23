@@ -3,6 +3,7 @@ import {
   nextUpdatedAt,
   SETTINGS_ID,
   type Equipment,
+  type ExerciseGoal,
   type ID,
   type Settings,
 } from '../../db/types'
@@ -22,7 +23,11 @@ export type AppSettings = Pick<
   | 'weeklyGoal'
   | 'barWeightKg'
   | 'platesKg'
-> & { doubleLoad: Record<ID, boolean>; wellhubShortcut: boolean }
+> & {
+  doubleLoad: Record<ID, boolean>
+  wellhubShortcut: boolean
+  exerciseGoals: Record<ID, ExerciseGoal>
+}
 
 /**
  * Preferences that belong to THIS device, not to the person: when the last backup was
@@ -68,6 +73,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   doubleLoad: {},
   // Off: only who uses Wellhub wants its shortcut on the Workout tab.
   wellhubShortcut: false,
+  exerciseGoals: {},
 }
 
 /** Rest duration options offered on the Settings screen (seconds). */
@@ -130,6 +136,7 @@ export async function getSettings(db: EncoreDB): Promise<AppSettings> {
     platesKg: row.platesKg ?? DEFAULT_SETTINGS.platesKg,
     doubleLoad: row.doubleLoad ?? DEFAULT_SETTINGS.doubleLoad,
     wellhubShortcut: row.wellhubShortcut ?? DEFAULT_SETTINGS.wellhubShortcut,
+    exerciseGoals: row.exerciseGoals ?? DEFAULT_SETTINGS.exerciseGoals,
   }
 }
 
@@ -177,5 +184,26 @@ export async function setDoubleLoad(
   await db.transaction('rw', db.settings, async () => {
     const { doubleLoad } = await getSettings(db)
     await updateSettings(db, { doubleLoad: { ...doubleLoad, [exerciseId]: value } })
+  })
+}
+
+/**
+ * Sets the goal of an exercise, or removes it (`null`). Read and written in one
+ * transaction: goals of two exercises changed in a row both stay.
+ */
+export async function setExerciseGoal(
+  db: EncoreDB,
+  exerciseId: ID,
+  goal: ExerciseGoal | null,
+): Promise<void> {
+  await db.transaction('rw', db.settings, async () => {
+    const { exerciseGoals } = await getSettings(db)
+    const goals = Object.fromEntries(
+      Object.entries(exerciseGoals).filter(([id]) => id !== exerciseId),
+    )
+    if (goal) {
+      goals[exerciseId] = goal
+    }
+    await updateSettings(db, { exerciseGoals: goals })
   })
 }

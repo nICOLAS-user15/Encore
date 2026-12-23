@@ -311,6 +311,21 @@ export type Settings = BaseRecord & {
    * Same: no index, no migration.
    */
   wellhubShortcut?: boolean
+  /**
+   * The user's goals, one per exercise (exercise id → goal), set on the exercise's progress
+   * screen. Here and not in the exercise because library rows follow the code. Read with
+   * `getSettings` (absent = none), written by `setExerciseGoal`. Same: no index, no migration.
+   */
+  exerciseGoals?: Record<ID, ExerciseGoal>
+}
+
+/** A goal for one exercise, on its ESTIMATED 1RM (rules in exerciseGoal.ts). */
+export type ExerciseGoal = {
+  /** The estimated 1RM to reach, in kg. */
+  targetKg: number
+  /** The best estimated 1RM when the goal was set (0 = none): where the progress bar starts. */
+  startKg: number
+  createdAt: Timestamp
 }
 
 /**

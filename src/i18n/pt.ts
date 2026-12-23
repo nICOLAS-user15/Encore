@@ -125,6 +125,18 @@ export const pt = {
     /** Opens the Wellhub app, where the gym check-in is made. */
     wellhubCheckIn: 'Check-in no Wellhub',
     wellhubCheckInHint: 'Abre o app do Wellhub',
+    /**
+     * The active workout against the last time of the same routine, set by set
+     * (`volume` already formatted: "120 kg").
+     */
+    ghost: {
+      ahead: (volume: string) => `${volume} à frente da última vez`,
+      behind: (volume: string) => `${volume} atrás da última vez`,
+      even: 'Igual à última vez',
+      /** Before the first set: only the number to beat is known. */
+      toBeat: 'Supere a última vez',
+      reference: (date: string, volume: string) => `Última vez (${date}): ${volume}`,
+    },
     inProgress: 'Treino em andamento',
     continue: 'Continuar',
     continueTo: (name: string) => `Continuar treino ${name}`,
@@ -501,6 +513,31 @@ export const pt = {
         ? '1 exercício encontrado fora dos filtros escolhidos.'
         : `${n} exercícios encontrados fora dos filtros escolhidos.`,
     clearFilters: 'Buscar em todos',
+    /** A goal for the exercise, on its estimated 1RM, with a forecast (exerciseGoal.ts). */
+    goal: {
+      title: 'Meta de 1RM estimado',
+      none: 'Defina aonde quer chegar e veja quanto falta.',
+      set: 'Definir meta',
+      change: 'Alterar meta',
+      remove: 'Remover meta',
+      another: 'Nova meta',
+      /** "92,5 kg de 100 kg" (both already formatted). */
+      progress: (current: string, target: string) => `${current} de ${target}`,
+      left: (kg: string) => `Faltam ${kg}`,
+      /** Accessible name of the progress bar. */
+      bar: (percent: number) => `${percent}% do caminho até a meta`,
+      /** `month` = "março de 2027". */
+      onPace: (month: string) => `Nesse ritmo: ${month}`,
+      flat: 'Sem avanço nas últimas semanas. A previsão volta quando o 1RM subir.',
+      far: 'No ritmo atual, longe demais para prever.',
+      tooFew: 'A previsão aparece com 4 sessões ao longo de 2 semanas ou mais.',
+      reached: (date: string) => `Meta batida em ${date}`,
+      editorTitle: 'Meta do exercício',
+      field: 'Meta',
+      hint: 'Vale pelo 1RM estimado, que sobe com mais carga e com mais repetições.',
+      /** Over the chart: "Meta: 100 kg". */
+      chart: (value: string) => `Meta: ${value}`,
+    },
     detail: {
       alsoWorks: 'Também trabalha',
       records: 'Recordes',
@@ -666,6 +703,17 @@ export const pt = {
       sessions: (n: number) => plural(n, 'treino', 'treinos'),
     },
     /** Sets per muscle over the last 8 weeks (/historico/volume). */
+    /** Which muscles are getting stronger, on the 8-week screen (muscleProgress.ts). */
+    progress: {
+      title: 'Evolução por músculo',
+      hint: 'O melhor das últimas 4 semanas contra o das 4 anteriores, exercício por exercício.',
+      states: {
+        rising: 'Subindo',
+        steady: 'Estável',
+        falling: 'Caindo',
+        noData: 'Sem comparação ainda',
+      },
+    },
     trend: {
       title: 'Séries por músculo',
       open: 'Ver as últimas 8 semanas',

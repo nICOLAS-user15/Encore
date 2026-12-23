@@ -27,6 +27,7 @@ import { useWeeklyGoal } from './useWeeklyGoal'
 import { ExerciseBlock, type WarmupSetup } from './ExerciseBlock'
 import { useRest } from './restContext'
 import { SetEditor, type SetValues } from './SetEditor'
+import { GhostLine } from './GhostLine'
 import { WorkoutProgress } from './WorkoutProgress'
 import { scrollToSet } from './scrollToSet'
 import { goesStraightOn, nextSetInView, restExerciseId, workoutBlocks } from './supersets'
@@ -399,6 +400,8 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
               )
             }}
           />
+
+          <GhostLine workout={workout} />
 
           {routine?.notes && (
             <p className="border-l-2 border-text pl-3 text-sm font-semibold">

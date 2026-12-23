@@ -97,6 +97,15 @@ export async function getPreviousSummary(
   db: EncoreDB,
   workout: Workout,
 ): Promise<WorkoutSummary | null> {
+  const previous = await findPreviousWorkout(db, workout)
+  return previous ? summarize(db, previous, await loadVolumeCounter(db)) : null
+}
+
+/** The finished workout of the same routine right before this one (`null` for a free one). */
+export async function findPreviousWorkout(
+  db: EncoreDB,
+  workout: Pick<Workout, 'routineId' | 'startedAt'>,
+): Promise<Workout | null> {
   if (workout.routineId === null) {
     return null
   }
@@ -107,7 +116,7 @@ export async function getPreviousSummary(
     .reverse()
     .filter((other) => isFinished(other) && other.routineId === workout.routineId)
     .first()
-  return previous ? summarize(db, previous, await loadVolumeCounter(db)) : null
+  return previous ?? null
 }
 
 /** A finished workout, or `null` if it does not exist / was deleted / is still in progress. */

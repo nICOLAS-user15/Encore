@@ -122,6 +122,13 @@ for (const phone of PHONES) {
     await back()
     await page.locator('main a[href="/historico/volume"]').click()
     await check('volume')
+    // Progress per muscle: a muscle with something to compare opens its exercises.
+    const muscle = page.locator('main button:has-text("%")').first()
+    if (await muscle.count()) {
+      await muscle.click()
+      await check('muscle progress exercises')
+      await page.keyboard.press('Escape')
+    }
     await back()
     // By address: the "workout in progress" notice is also a link with a routine's name.
     await page
@@ -141,6 +148,12 @@ for (const phone of PHONES) {
     await check('exercises')
     await page.getByRole('link', { name: /^Supino reto com barra/ }).click()
     await check('exercise')
+    // A goal: the editor, then the card with the bar and the forecast.
+    await page.getByRole('button', { name: 'Definir meta' }).click()
+    await check('goal editor')
+    await page.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click()
+    await expect(page.getByRole('button', { name: 'Alterar meta' })).toBeVisible()
+    await check('exercise with a goal')
 
     await tab('Rotinas')
     await check('routines')

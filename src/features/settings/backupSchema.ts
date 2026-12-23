@@ -489,6 +489,33 @@ function settingsRow(row: Row): BaseRecord {
   if (row.activeSplitId !== undefined) {
     record.activeSplitId = row.activeSplitId === null ? null : id(row.activeSplitId)
   }
+  if (row.exerciseGoals !== undefined) {
+    if (!isRow(row.exerciseGoals)) {
+      return fail()
+    }
+    const entries = Object.entries(row.exerciseGoals)
+    if (entries.length > MAX_LOAD_ANSWERS) {
+      return fail()
+    }
+    record.exerciseGoals = Object.fromEntries(
+      entries.map(([key, goal]) => {
+        if (!isRow(goal)) {
+          return fail()
+        }
+        const targetKg = numIn(goal.targetKg, 0, MAX_LOAD_KG)
+        return [
+          id(key),
+          {
+            // A goal of nothing is no goal: not repaired, the row fails.
+            targetKg: targetKg > 0 ? targetKg : fail(),
+            // An estimated 1RM goes past the heaviest load the app accepts.
+            startKg: numIn(goal.startKg, 0, MAX_LOAD_KG * 2),
+            createdAt: timestamp(goal.createdAt),
+          },
+        ]
+      }),
+    )
+  }
   return record as BaseRecord
 }
 

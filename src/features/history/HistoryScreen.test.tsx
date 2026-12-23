@@ -616,6 +616,40 @@ describe('sets per muscle over 8 weeks', () => {
   })
 })
 
+describe('progress per muscle over 8 weeks', () => {
+  it('says which muscle is rising and opens its exercises', async () => {
+    const [upperA] = await listRoutinesWithExercises(db)
+    const DAY = 86_400_000
+    // Bench at 25 kg five weeks ago, 30 kg today: +20% of estimated 1RM.
+    for (const [weightKg, daysAgo] of [
+      [25, 35],
+      [30, 0],
+    ]) {
+      const workout = await startWorkout(db, upperA.routine.id)
+      const [first] = await listWorkoutSets(db, workout.id)
+      await updateSet(db, first.id, { weightKg })
+      await toggleSetCompleted(db, first.id)
+      await finishWorkout(db, workout.id)
+      if (daysAgo > 0) {
+        const at = Date.now() - daysAgo * DAY
+        await db.workouts.update(workout.id, { startedAt: at, endedAt: at + 3_600_000 })
+        await db.setEntries.update(first.id, { completedAt: at + 60_000 })
+      }
+    }
+    renderAt('/historico/volume')
+
+    const chest = await screen.findByRole('button', { name: /^Peito/ })
+    expect(chest).toHaveTextContent('Subindo · +20%')
+    expect(chest).toHaveTextContent('Supino reto com barra')
+
+    fireEvent.click(chest)
+    const sheet = await screen.findByRole('dialog', { name: 'Peito' })
+    const link = within(sheet).getByRole('link', { name: /Supino reto com barra/ })
+    expect(link).toHaveTextContent('Subindo · +20%')
+    expect(link.getAttribute('href')).toMatch(/^\/exercicios\/.+/)
+  })
+})
+
 describe('month and year review', () => {
   it('counts the month, its records and the exercise done the most', async () => {
     const [upperA] = await listRoutinesWithExercises(db)

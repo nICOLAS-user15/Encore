@@ -26,6 +26,7 @@ import { SkeletonList } from '../../ui/Skeleton'
 import { useAction, useToast } from '../../ui/toastContext'
 import { listBodyWeights } from '../bodyweight/bodyWeightQueries'
 import { RecordBadge } from '../records/RecordBadge'
+import { usesOneRepMax } from '../records/recordsStats'
 import { setDoubleLoad } from '../settings/settingsRepository'
 import { useSettings } from '../settings/useSettings'
 import {
@@ -33,6 +34,7 @@ import {
   routinesUsingExercise,
   updateCustomExercise,
 } from './exerciseActions'
+import { ExerciseGoalCard } from './ExerciseGoalCard'
 import { listExerciseSessions, type ExerciseSession } from './exerciseHistory'
 import { NewExerciseForm } from './NewExerciseForm'
 
@@ -53,6 +55,7 @@ export function ExerciseDetailScreen() {
   // Charts default to the last year: years of sessions would squeeze the line flat.
   const [period, setPeriod] = useState<Period>('1y')
   const now = useNow(60_000)
+  const { settings, loaded: settingsLoaded } = useSettings()
 
   if (exercise === undefined || sessions === undefined) {
     return (
@@ -96,6 +99,9 @@ export function ExerciseDetailScreen() {
   const withOneRepMax = charted.filter((session) => session.oneRepMax > 0)
   const datesOf = (list: ExerciseSession[]) =>
     list.map((session) => format.workoutDate(session.date))
+  const goal = Object.hasOwn(settings.exerciseGoals, exercise.id)
+    ? settings.exerciseGoals[exercise.id]
+    : undefined
   const chartEmpty =
     sessions.length >= 2 ? t.common.period.tooFew : t.exercises.detail.needMore
 
@@ -145,6 +151,10 @@ export function ExerciseDetailScreen() {
             <BestsCard sessions={sessions} traits={traits} />
           )}
         </div>
+        {/* Only where there is an honest 1RM to aim at (an external load, in reps). */}
+        {usesOneRepMax(traits) && settingsLoaded && (
+          <ExerciseGoalCard exerciseId={exercise.id} goal={goal} sessions={sessions} />
+        )}
         {sessions.length > 0 && (
           <>
             {sessions.length >= 2 && <PeriodTabs value={period} onChange={setPeriod} />}
@@ -157,6 +167,7 @@ export function ExerciseDetailScreen() {
                   formatValue={kg}
                   emptyText={chartEmpty}
                   dates={datesOf(withOneRepMax)}
+                  goalKg={goal?.targetKg}
                 />
               )}
               {loaded && (
@@ -283,6 +294,8 @@ type ChartCardProps = {
   dates: string[]
   /** Which end is a personal record (`min` = the least help); absent = neither. */
   record: 'max' | 'min' | undefined
+  /** The exercise's goal, drawn across the chart (the 1RM chart only). */
+  goalKg?: number
 }
 
 function ChartCard({
@@ -292,6 +305,7 @@ function ChartCard({
   emptyText,
   dates,
   record,
+  goalKg,
 }: ChartCardProps) {
   const { t } = useI18n()
   return (
@@ -306,6 +320,11 @@ function ChartCard({
           dates={dates}
           // The record is the only red point.
           highlight={record}
+          goal={
+            goalKg === undefined
+              ? undefined
+              : { value: goalKg, label: t.exercises.goal.chart(formatValue(goalKg)) }
+          }
           label={t.exercises.detail.chartSummary(
             title,
             formatValue(values[0]),

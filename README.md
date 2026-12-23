@@ -24,7 +24,7 @@ Encore is a PWA: it installs on the home screen (Android and iOS), opens full sc
 - **Routines and splits:** build splits (Upper/Lower, PPL, ABC...) with their routines, sets, rep ranges, per-exercise rest and supersets (the sets alternate and rest comes at the end of each round), and plan the week with a routine per weekday. The next planned workout opens in Google Calendar, ready to save.
 - **Exercises:** a library of 200 exercises, search by name, muscle or nickname, and custom exercises you can edit or delete.
 - **History:** duration, sets and volume for every workout, compared with the previous time, plus a monthly calendar of the days you trained, where a day ahead opens its planned workout to add to Google Calendar, and this week's volume by muscle group, with an 8-week view of sets per muscle. A month and year review sums it all up. Finishing a workout opens a short summary, and finished workouts can be corrected set by set.
-- **Progress:** each exercise has its own screen with personal bests and charts of the estimated 1RM and the heaviest load, session by session.
+- **Progress:** each exercise has its own screen with personal bests and charts of the estimated 1RM and the heaviest load, session by session. Set a goal for an exercise and see when you should reach it at your pace; during a workout, see how far ahead of the last time you are; and over 8 weeks, which muscles are rising, steady or falling.
 - **Body weight:** log your weight and follow the 7-day average, its weekly change and a chart.
 - **Undo and backup:** deletions can be undone; export and import your data as a file to switch devices.
 - **Portuguese and English**, screen kept on during a workout and a sound when rest is over.
@@ -80,6 +80,7 @@ Version 2 is in progress. It stays a personal, offline-first PWA (no app store).
 - [ ] Sign-in with Google or with email and password, and sync between devices (the engine is already in `src/features/sync/`)
 - [ ] Ready-made programs, body measurements, planned deload weeks, a stopwatch for timed sets, CSV export
 - [x] Send the next planned workout to Google Calendar with a link (1.6.0)
+- [x] Follow your progress: goals per exercise with a forecast, the active workout against the last one, progress per muscle, and planned workouts from the History calendar (1.7.0)
 - [ ] Keep Google Calendar up to date on its own (after sign-in)
 - [ ] Unit preference (kg/lb)
 

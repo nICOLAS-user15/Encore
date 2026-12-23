@@ -26,6 +26,7 @@ import {
   saveBackupFile,
 } from './backup'
 import { repairRow } from './backupSchema'
+import { getSettings, setExerciseGoal } from './settingsRepository'
 import { MAX_DROPS } from '../workout/dropSets'
 
 const databases: EncoreDB[] = []
@@ -453,6 +454,55 @@ describe('backup: bar and plates', () => {
     ]) {
       backup.tables.settings = settingsWith(invalid)
       expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError)
+    }
+  })
+})
+
+describe('backup: exercise goals', () => {
+  const settingsWith = (exerciseGoals: unknown) =>
+    [
+      { id: 'app-settings', createdAt: 1, updatedAt: 1, deletedAt: null, exerciseGoals },
+    ] as never
+
+  it('keeps valid goals and rejects broken ones', async () => {
+    await trainOnce(phone)
+    const backup = JSON.parse(JSON.stringify(await exportBackup(phone)))
+    const goal = { targetKg: 100, startKg: 84, createdAt: 1_000 }
+
+    backup.tables.settings = settingsWith({ 'exercise-1': { ...goal, lixo: true } })
+    const [settings] = parseBackup(JSON.stringify(backup)).tables.settings
+    // Copied field by field: nothing unknown comes along.
+    expect(settings).toMatchObject({ exerciseGoals: { 'exercise-1': goal } })
+    expect(JSON.stringify(settings)).not.toContain('lixo')
+
+    for (const invalid of [
+      'cem',
+      { 'exercise-1': 100 },
+      { 'exercise-1': { ...goal, targetKg: 0 } },
+      { 'exercise-1': { ...goal, targetKg: 5000 } },
+      { 'exercise-1': { ...goal, startKg: -1 } },
+      { 'exercise-1': { ...goal, createdAt: 9e15 } },
+      { __proto__x: goal, 'bad id!': goal },
+    ]) {
+      backup.tables.settings = settingsWith(invalid)
+      expect(() => parseBackup(JSON.stringify(backup))).toThrow(BackupError)
+    }
+  })
+
+  it('go to the other device', async () => {
+    await setExerciseGoal(phone, 'exercise-1', {
+      targetKg: 100,
+      startKg: 84,
+      createdAt: Date.now(),
+    })
+    const newPhone = createDatabase(`encore-test-${crypto.randomUUID()}`)
+    try {
+      await importBackup(newPhone, parseBackup(JSON.stringify(await exportBackup(phone))))
+      expect((await getSettings(newPhone)).exerciseGoals['exercise-1']).toMatchObject({
+        targetKg: 100,
+      })
+    } finally {
+      await newPhone.delete()
     }
   })
 })

@@ -13,6 +13,8 @@ import { useChartPointer } from '../../ui/useChartPointer'
 import { useReveal } from '../../ui/useReveal'
 import { useExerciseMap } from '../exercises/useExerciseMap'
 import { listWorkoutSummariesBetween } from './historyQueries'
+import { muscleProgress } from './muscleProgress'
+import { MuscleProgressCard } from './MuscleProgressCard'
 import {
   TREND_WEEKS,
   weeklySetsByMuscle,
@@ -71,6 +73,15 @@ export function VolumeTrendScreen() {
     <>
       <ScreenHeader title={t.history.trend.title} />
       <div className="flex flex-col gap-4 px-4 py-6">
+        {/* Whether the work paid off, before how much of it there was. */}
+        {summaries && exerciseMap && summaries.length > 0 && (
+          <div className="lg:max-w-xl">
+            <MuscleProgressCard
+              muscles={muscleProgress(summaries, exerciseMap, now)}
+              exerciseMap={exerciseMap}
+            />
+          </div>
+        )}
         <p className="text-sm text-muted">
           {t.history.trend.hint(REFERENCE_MIN, REFERENCE_MAX)}
         </p>

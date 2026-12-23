@@ -22,6 +22,12 @@ type LineChartProps = {
    * where neither end is an achievement (body weight).
    */
   highlight?: 'max' | 'min'
+  /**
+   * A value to reach (the exercise's goal): a dashed line across the chart, which grows to
+   * fit it. `label` ("Meta: 100 kg") takes the place of the highest value over the chart
+   * while the goal is above every point.
+   */
+  goal?: { value: number; label: string }
 }
 
 /** Until the chart is measured (and in tests): a phone. */
@@ -49,14 +55,18 @@ export function LineChart({
   label,
   dates,
   highlight,
+  goal,
 }: LineChartProps) {
   const [measureRef, width] = useElementWidth(DEFAULT_WIDTH)
   const reveal = useReveal()
   const height = Math.round(Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, width * 0.375)))
   const min = Math.min(...values)
   const max = Math.max(...values)
+  // The scale goes up to the goal, so the distance still to cover can be seen.
+  const top = goal ? Math.max(max, goal.value) : max
+  const bottom = goal ? Math.min(min, goal.value) : min
   // A flat line (same value every time) still needs a range to be drawn in the middle.
-  const span = max - min || 1
+  const span = top - bottom || 1
   const innerWidth = width - PAD.left - PAD.right
   const innerHeight = height - PAD.top - PAD.bottom
 
@@ -65,8 +75,11 @@ export function LineChart({
     x:
       PAD.left +
       (values.length === 1 ? innerWidth / 2 : (index / (values.length - 1)) * innerWidth),
-    y: PAD.top + innerHeight - ((value - min) / span) * innerHeight,
+    y: PAD.top + innerHeight - ((value - bottom) / span) * innerHeight,
   }))
+  const goalY = goal
+    ? PAD.top + innerHeight - ((goal.value - bottom) / span) * innerHeight
+    : null
   const last = points[points.length - 1]
   // The first time the best value was reached is the record.
   const best = highlight === 'min' ? min : max
@@ -86,7 +99,9 @@ export function LineChart({
   return (
     // Other values (another period, a new measurement) are another drawing: it draws again.
     <div ref={measureRef} key={values.join(' ')} className="flex flex-col gap-1">
-      <p className="text-xs font-semibold text-muted tabular-nums">{formatValue(max)}</p>
+      <p className="text-xs font-semibold text-muted tabular-nums">
+        {goal && goal.value >= max ? goal.label : formatValue(max)}
+      </p>
       <div {...chartProps} className="relative cursor-crosshair touch-pan-y">
         <svg
           {...reveal}
@@ -108,6 +123,19 @@ export function LineChart({
               strokeDasharray="3 4"
             />
           ))}
+
+          {/* The goal: longer dashes and a stronger line than the guides, still not the accent. */}
+          {goalY !== null && (
+            <line
+              x1={PAD.left}
+              x2={width - PAD.right}
+              y1={goalY}
+              y2={goalY}
+              className="stroke-muted"
+              strokeWidth={1.5}
+              strokeDasharray="8 5"
+            />
+          )}
 
           <polyline
             pathLength={1}
@@ -183,9 +211,9 @@ export function LineChart({
           />
         )}
       </div>
-      {max !== min && (
+      {top !== bottom && (
         <p className="text-xs font-semibold text-muted tabular-nums">
-          {formatValue(min)}
+          {formatValue(bottom)}
         </p>
       )}
       <p className="flex justify-between gap-3 text-xs text-muted">

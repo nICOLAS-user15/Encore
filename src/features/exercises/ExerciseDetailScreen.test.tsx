@@ -67,6 +67,38 @@ describe('exercise detail', () => {
     expect(within(sessions[0]).getByText('70 kg × 6')).toBeInTheDocument()
   })
 
+  it('sets a goal, shows how far it is, and says when it is reached', async () => {
+    await trainBench(60, 10) // 1RM 80
+    await trainBench(70, 6) // 1RM 84
+    renderAt('/exercicios')
+    fireEvent.click(await screen.findByRole('link', { name: /Supino reto com barra/ }))
+
+    // The field starts at the next round number at least 5% above the best: 90 kg.
+    fireEvent.click(await screen.findByRole('button', { name: 'Definir meta' }))
+    const editor = await screen.findByRole('dialog', { name: 'Meta do exercício' })
+    fireEvent.click(within(editor).getByRole('button', { name: 'Salvar' }))
+
+    expect(await screen.findByText('84 kg de 90 kg')).toBeInTheDocument()
+    expect(screen.getByText('Faltam 6 kg')).toBeInTheDocument()
+    // 6 kg done of the... nothing yet: the goal starts from today's best.
+    expect(
+      screen.getByRole('progressbar', { name: '0% do caminho até a meta' }),
+    ).toBeInTheDocument()
+    // Two sessions are not a pace yet.
+    expect(
+      screen.getByText('A previsão aparece com 4 sessões ao longo de 2 semanas ou mais.'),
+    ).toBeInTheDocument()
+    // The goal is drawn over the 1RM chart.
+    expect(screen.getByText('Meta: 90 kg')).toBeInTheDocument()
+
+    await trainBench(80, 6) // 1RM 96: past the goal
+
+    expect(await screen.findByText(/^Meta batida em /)).toBeInTheDocument()
+    expect(screen.getByText('96 kg de 90 kg')).toBeInTheDocument()
+    expect(screen.queryByText(/^Faltam/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Nova meta' })).toBeInTheDocument()
+  })
+
   it('an exercise never trained shows an empty state instead of a chart', async () => {
     renderAt('/exercicios')
 

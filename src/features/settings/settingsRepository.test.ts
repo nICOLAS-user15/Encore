@@ -4,6 +4,7 @@ import { SETTINGS_ID, type Settings } from '../../db/types'
 import {
   DEFAULT_SETTINGS,
   getSettings,
+  setExerciseGoal,
   updateSettings,
   weightStepFor,
 } from './settingsRepository'
@@ -114,6 +115,30 @@ describe('device preferences and account preferences share a record', () => {
 
   it('a change that mixes both kinds is a new version', async () => {
     await updateSettings(db, { restSound: false, restSeconds: 60 })
+    expect((await db.settings.get(SETTINGS_ID))?.unsynced).toBe(1)
+  })
+})
+
+describe('exercise goals', () => {
+  const goal = (targetKg: number) => ({ targetKg, startKg: 80, createdAt: 1_000 })
+
+  it('settings from before goals existed have none', async () => {
+    expect((await getSettings(db)).exerciseGoals).toEqual({})
+  })
+
+  it('sets one per exercise, replaces it and removes it, leaving the others', async () => {
+    await setExerciseGoal(db, 'bench', goal(100))
+    await setExerciseGoal(db, 'squat', goal(140))
+    await setExerciseGoal(db, 'bench', goal(110))
+
+    expect((await getSettings(db)).exerciseGoals).toEqual({
+      bench: goal(110),
+      squat: goal(140),
+    })
+
+    await setExerciseGoal(db, 'bench', null)
+    expect((await getSettings(db)).exerciseGoals).toEqual({ squat: goal(140) })
+    // A goal is the person's, not the device's: it is a new version to sync.
     expect((await db.settings.get(SETTINGS_ID))?.unsynced).toBe(1)
   })
 })
