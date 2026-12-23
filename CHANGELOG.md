@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 
 - **Wellhub check-in:** if you train through Wellhub, turn on "Wellhub check-in on the Workout tab" in Settings → During the workout. A "Wellhub check-in" button then sits under your next workout and opens the Wellhub app, where you check in. It is off until you turn it on, and Encore sends nothing to Wellhub.
+- **Schedule a workout from the calendar:** in History, the calendar now goes up to a year ahead, and today and the days ahead can be opened. A day shows the workout your week plan has for it, with "Add to Google Calendar" for that date. On a rest day, or to swap a day, pick any other routine of the split.
 
 ### Changed
 

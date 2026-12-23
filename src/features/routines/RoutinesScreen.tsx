@@ -19,6 +19,7 @@ import { SplitSheet } from '../splits/SplitSheet'
 import { SplitTabs } from '../splits/SplitTabs'
 import { createSplit } from '../splits/splitActions'
 import { routinesOfSplit } from '../splits/splitUtils'
+import { useToCalendarRoutine } from '../splits/useCalendarRoutines'
 import { useSplits } from '../splits/useSplits'
 import { WeekPlanCard } from '../splits/WeekPlanCard'
 import { startOrSwitchWorkout } from '../workout/workoutActions'
@@ -31,8 +32,9 @@ import { listRoutinesWithExercises, type RoutineWithExercises } from './routineQ
  * rename, reorder and delete splits, and create routines inside the chosen one.
  */
 export function RoutinesScreen() {
-  const { t, format, exerciseName } = useI18n()
+  const { t } = useI18n()
   const routines = useLiveQuery(() => listRoutinesWithExercises(db), [])
+  const toCalendarRoutine = useToCalendarRoutine()
   // `?? null`: useLiveQuery uses `undefined` for "loading"; `null` = no workout in progress.
   // A workout that was only opened (nothing begun) does not count: its routine shows "Iniciar",
   // which reopens the same workout.
@@ -152,21 +154,7 @@ export function RoutinesScreen() {
         {currentSplit && visible.length > 0 && (
           <WeekPlanCard
             split={currentSplit}
-            routines={visible.map((entry) => ({
-              id: entry.routine.id,
-              name: entry.routine.name,
-              // "Supino reto · 3 × 8–12": the description of the calendar event.
-              exercises: entry.items.map((item) => {
-                const exercise = exerciseMap.get(item.exerciseId)
-                const target = format.target(
-                  item.targetSets,
-                  item.targetRepsMin,
-                  item.targetRepsMax,
-                  traitsOf(exercise),
-                )
-                return `${exerciseName(exercise)} · ${target}`
-              }),
-            }))}
+            routines={visible.map((entry) => toCalendarRoutine(entry, exerciseMap))}
           />
         )}
 

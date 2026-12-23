@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { useState, type ComponentProps } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { TrainingCalendar } from './TrainingCalendar'
+import { MAX_MONTHS_AHEAD, TrainingCalendar } from './TrainingCalendar'
 
 type Props = Omit<ComponentProps<typeof TrainingCalendar>, 'offset' | 'onOffsetChange'>
 
@@ -30,8 +30,20 @@ describe('TrainingCalendar', () => {
     expect(screen.getByText('2 treinos')).toBeInTheDocument()
     expect(screen.getByText(/3 de novembro: treinou/)).toBeInTheDocument()
     expect(screen.getByText(/20 de novembro: treinou/)).toBeInTheDocument()
-    // The future cannot be browsed.
-    expect(screen.getByRole('button', { name: 'Próximo mês' })).toBeDisabled()
+  })
+
+  it('the arrows go ahead too, up to a year', () => {
+    render(<Calendar workouts={[]} now={NOW} />)
+    const next = screen.getByRole('button', { name: 'Próximo mês' })
+
+    fireEvent.click(next)
+    expect(screen.getByRole('heading', { name: 'dezembro de 2026' })).toBeInTheDocument()
+
+    for (let month = 1; month < MAX_MONTHS_AHEAD; month++) {
+      fireEvent.click(next)
+    }
+    expect(screen.getByRole('heading', { name: 'novembro de 2027' })).toBeInTheDocument()
+    expect(next).toBeDisabled()
   })
 
   it('the arrows go back through the months', () => {
@@ -85,6 +97,55 @@ describe('opening a trained day', () => {
     expect(
       screen.queryByRole('button', { name: /3 de novembro: treinou/ }),
     ).not.toBeInTheDocument()
+  })
+})
+
+describe('opening a day ahead', () => {
+  it('today and the days ahead are buttons that give the day; past days are not', () => {
+    const onOpenPlanned = vi.fn()
+    render(
+      <Calendar
+        workouts={[]}
+        now={NOW}
+        plan={['ua', null, null, 'la', null, null, null]}
+        onOpenPlanned={onOpenPlanned}
+      />,
+    )
+
+    // Thursday the 26th has a workout in the plan; Saturday the 28th has none.
+    fireEvent.click(
+      screen.getByRole('button', { name: /26 de novembro: treino planejado/ }),
+    )
+    expect(onOpenPlanned).toHaveBeenLastCalledWith(new Date(2026, 10, 26))
+    fireEvent.click(screen.getByRole('button', { name: /28 de novembro: marcar treino/ }))
+    expect(onOpenPlanned).toHaveBeenLastCalledWith(new Date(2026, 10, 28))
+    // Today counts as ahead.
+    expect(
+      screen.getByRole('button', { name: /23 de novembro: treino planejado/ }),
+    ).toBeInTheDocument()
+    // The 20th is gone: nothing to schedule.
+    expect(
+      screen.queryByRole('button', { name: /20 de novembro/ }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('a trained day keeps opening its workout, even today', () => {
+    const onOpenDay = vi.fn()
+    const onOpenPlanned = vi.fn()
+    const today = { id: 'today', startedAt: new Date(2026, 10, 23, 7, 0).getTime() }
+    render(
+      <Calendar
+        workouts={[today]}
+        now={NOW}
+        onOpenDay={onOpenDay}
+        onOpenPlanned={onOpenPlanned}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /23 de novembro: treinou/ }))
+
+    expect(onOpenDay).toHaveBeenCalledWith([today])
+    expect(onOpenPlanned).not.toHaveBeenCalled()
   })
 })
 

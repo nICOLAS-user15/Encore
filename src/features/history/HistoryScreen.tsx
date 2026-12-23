@@ -28,6 +28,7 @@ import {
 } from './historyQueries'
 import { DayWorkoutsSheet } from './DayWorkoutsSheet'
 import { PastWorkoutSheet } from './PastWorkoutSheet'
+import { PlannedDaySheet } from './PlannedDaySheet'
 import { SummaryStats } from './SummaryStats'
 import { TrainingCalendar } from './TrainingCalendar'
 import { WeeklyVolumeCard } from './WeeklyVolumeCard'
@@ -162,6 +163,8 @@ function HistoryOverview({
   const navigate = useNavigate()
   // A day with several workouts asks which one.
   const [dayWorkouts, setDayWorkouts] = useState<Workout[] | null>(null)
+  // A day ahead: its planned workout, to put in the user's calendar.
+  const [plannedDay, setPlannedDay] = useState<Date | null>(null)
 
   function openDay(workouts: Workout[]) {
     if (workouts.length === 1) {
@@ -184,8 +187,10 @@ function HistoryOverview({
         plan={plan}
         onOffsetChange={onCalendarOffsetChange}
         onOpenDay={openDay}
+        onOpenPlanned={setPlannedDay}
       />
       <DayWorkoutsSheet workouts={dayWorkouts} onClose={() => setDayWorkouts(null)} />
+      <PlannedDaySheet day={plannedDay} onClose={() => setPlannedDay(null)} />
       {exerciseMap && weekSummaries && (
         <WeeklyVolumeCard week={summarizeWeek(weekSummaries, exerciseMap, now)}>
           <NavRow to="/historico/volume">{t.history.trend.open}</NavRow>

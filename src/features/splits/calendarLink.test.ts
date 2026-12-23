@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_DETAILS_LENGTH, nextWorkoutLink, type CalendarRoutine } from './calendarLink'
+import {
+  MAX_DETAILS_LENGTH,
+  nextWorkoutLink,
+  workoutLinkOn,
+  type CalendarRoutine,
+} from './calendarLink'
 import type { WeekPlan } from './schedule'
 
 // Upper/Lower 4x: Mon Upper A, Tue Lower A, Thu Upper B, Fri Lower B.
@@ -20,6 +25,42 @@ const ONLY_MONDAY: WeekPlan = ['ua', null, null, null, null, null, null]
 const at = (day: number, hour = 12) => new Date(2026, 10, day, hour).getTime()
 
 const paramsOf = (url: string | undefined) => new URL(url ?? '').searchParams
+
+describe('workoutLinkOn', () => {
+  const upperA = ROUTINES[0]
+
+  it('is the routine on the chosen day, at 18:00 for one hour, whatever its hour', () => {
+    // Chosen on the 23rd: Monday, December 28 (the calendar gives the day at midnight).
+    const url = workoutLinkOn(upperA, new Date(2026, 11, 28), at(23))
+
+    expect(paramsOf(url).get('text')).toBe('Upper A')
+    expect(paramsOf(url).get('dates')).toBe('20261228T180000/20261228T190000')
+    expect(paramsOf(url).get('details')).toBe('Supino reto · 3 × 8–12\nRemada · 3 × 8–12')
+    expect(paramsOf(url).has('recur')).toBe(false)
+  })
+
+  it('today, before 18:00, keeps the default hour', () => {
+    const url = workoutLinkOn(upperA, new Date(2026, 10, 23), at(23, 9))
+
+    expect(paramsOf(url).get('dates')).toBe('20261123T180000/20261123T190000')
+  })
+
+  it('today, once 18:00 has come, starts at the next whole hour', () => {
+    const now = new Date(2026, 10, 23, 19, 20).getTime()
+
+    expect(
+      paramsOf(workoutLinkOn(upperA, new Date(2026, 10, 23), now)).get('dates'),
+    ).toBe('20261123T200000/20261123T210000')
+  })
+
+  it('late at night, never starts on the next day', () => {
+    const now = new Date(2026, 10, 23, 23, 40).getTime()
+
+    expect(
+      paramsOf(workoutLinkOn(upperA, new Date(2026, 10, 23), now)).get('dates'),
+    ).toBe('20261123T230000/20261124T000000')
+  })
+})
 
 describe('nextWorkoutLink', () => {
   it('opens the Google Calendar "create event" page with the routine and its exercises', () => {

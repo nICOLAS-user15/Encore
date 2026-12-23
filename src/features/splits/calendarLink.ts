@@ -71,6 +71,55 @@ function detailsOf(exercises: ReadonlyArray<string>): string {
   return lines.join('\n')
 }
 
+/** The last hour an event of today may start at: one that began tomorrow would be another day's. */
+const LAST_START_MINUTES = 23 * 60
+
+/**
+ * The "create event" address of `routine` on the day of `day` (its hour is ignored), for a
+ * day chosen in the History calendar. It starts at the default hour; when that hour has
+ * already come (the day is today, in the evening), at the next whole hour instead: an
+ * event in the past helps nobody.
+ *
+ * Built from calendar fields (not by adding milliseconds), so a daylight-saving change
+ * between today and that day does not move the hour.
+ */
+export function workoutLinkOn(
+  routine: CalendarRoutine,
+  day: Date,
+  now: Timestamp,
+): string {
+  const dateAt = (minutes: number) =>
+    new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minutes)
+  let startMinutes = DEFAULT_START_MINUTES
+  if (dateAt(startMinutes).getTime() <= now) {
+    const current = new Date(now)
+    const sameDay =
+      current.getFullYear() === day.getFullYear() &&
+      current.getMonth() === day.getMonth() &&
+      current.getDate() === day.getDate()
+    if (sameDay) {
+      startMinutes = Math.min((current.getHours() + 1) * 60, LAST_START_MINUTES)
+    }
+  }
+  const start = dateAt(startMinutes)
+  const end = dateAt(startMinutes + DEFAULT_DURATION_MINUTES)
+
+  const params = [
+    ['action', 'TEMPLATE'],
+    ['text', routine.name],
+    ['dates', `${localStamp(start)}/${localStamp(end)}`],
+  ]
+  const details = detailsOf(routine.exercises ?? [])
+  if (details) {
+    params.push(['details', details])
+  }
+  // encodeURIComponent (not URLSearchParams): a space becomes %20, never "+".
+  const query = params
+    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+    .join('&')
+  return `${CREATE_EVENT_URL}?${query}`
+}
+
 /**
  * The "create event" address of the next planned workout: today's while its default hour
  * has not come yet, otherwise the next planned day (the same weekday of next week when it
@@ -91,41 +140,27 @@ export function nextWorkoutLink(
     if (routineId === null || !routine) {
       continue
     }
-    // Built from calendar fields (not by adding milliseconds), so a daylight-saving
-    // change between today and that day does not move the hour.
-    const dateAt = (minutes: number) =>
-      new Date(
-        today.getFullYear(),
-        today.getMonth(),
-        today.getDate() + daysAhead,
-        0,
-        minutes,
-      )
-    const start = dateAt(DEFAULT_START_MINUTES)
+    const day = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate() + daysAhead,
+    )
+    const start = new Date(
+      day.getFullYear(),
+      day.getMonth(),
+      day.getDate(),
+      0,
+      DEFAULT_START_MINUTES,
+    )
     if (start.getTime() <= now) {
-      continue // today's hour has passed: an event in the past helps nobody
+      continue // today's hour has passed: the NEXT workout is another day's
     }
-    const end = dateAt(DEFAULT_START_MINUTES + DEFAULT_DURATION_MINUTES)
-
-    const params = [
-      ['action', 'TEMPLATE'],
-      ['text', routine.name],
-      ['dates', `${localStamp(start)}/${localStamp(end)}`],
-    ]
-    const details = detailsOf(routine.exercises ?? [])
-    if (details) {
-      params.push(['details', details])
-    }
-    // encodeURIComponent (not URLSearchParams): a space becomes %20, never "+".
-    const query = params
-      .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
-      .join('&')
 
     return {
       weekday,
       routineId,
       routineName: routine.name,
-      url: `${CREATE_EVENT_URL}?${query}`,
+      url: workoutLinkOn(routine, day, now),
     }
   }
 

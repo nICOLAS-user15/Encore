@@ -101,6 +101,22 @@ for (const phone of PHONES) {
 
     await tab('Histórico')
     await check('history')
+    // A day ahead: next month, so there is always one. Its sheet offers Google Calendar.
+    await page.getByRole('button', { name: 'Próximo mês' }).click()
+    await check('calendar of a month ahead')
+    await page
+      .getByRole('button', { name: /: (treino planejado|marcar treino)$/ })
+      .first()
+      .click()
+    await expect(
+      page
+        .getByRole('dialog')
+        .getByRole('link', { name: /Google Agenda/ })
+        .first(),
+    ).toBeVisible()
+    await check('planned day')
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Mês anterior' }).click()
     await page.locator('main a[href="/historico/resumo"]').click()
     await check('review')
     await back()

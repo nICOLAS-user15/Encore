@@ -20,7 +20,15 @@ type TrainingCalendarProps<W extends CalendarWorkout> = {
   plan?: WeekPlan | null
   /** A trained day was chosen: its workouts, earliest first. Without it, days are not buttons. */
   onOpenDay?: (workouts: W[]) => void
+  /**
+   * A day from today on with no workout yet was chosen (to put its workout in the user's
+   * calendar). Without it, those days are not buttons.
+   */
+  onOpenPlanned?: (day: Date) => void
 }
+
+/** How far ahead the arrows go: a year is plenty to plan, and the months have an end. */
+export const MAX_MONTHS_AHEAD = 12
 
 const arrowClasses =
   'flex size-12 items-center justify-center rounded-sm border border-line-strong text-text hover:border-text active:border-text disabled:opacity-30 [&>svg]:size-5'
@@ -28,9 +36,12 @@ const arrowClasses =
 /**
  * The month at a glance: trained days are filled in (the same inverted look as a
  * completed ✓; the accent stays reserved for records), today has an outline. A trained
- * day is a button that opens its workout (`onOpenDay`). Rows are 48px tall; on a 320px
- * phone a column is about 41px wide, the one place under 48px, accepted by the author (the
- * list below opens every workout too). Arrows go back through the months (never into the future).
+ * day is a button that opens its workout (`onOpenDay`); a day from today on without one is
+ * a button too (`onOpenPlanned`), in the text colour, while the past days with nothing
+ * step back (muted, not buttons). Rows are 48px tall; on a 320px phone a column is about
+ * 41px wide, the one place under 48px, accepted by the author (the list below opens every
+ * workout too). Arrows go back through the months and up to `MAX_MONTHS_AHEAD` ahead (the
+ * author asked for a real calendar: it used to stop at the current month).
  */
 export function TrainingCalendar<W extends CalendarWorkout>({
   workouts,
@@ -39,6 +50,7 @@ export function TrainingCalendar<W extends CalendarWorkout>({
   onOffsetChange,
   plan = null,
   onOpenDay,
+  onOpenPlanned,
 }: TrainingCalendarProps<W>) {
   const { t, format } = useI18n()
   const { year, month, start } = monthSpan(now, offset)
@@ -87,7 +99,7 @@ export function TrainingCalendar<W extends CalendarWorkout>({
           type="button"
           className={arrowClasses}
           onClick={() => onOffsetChange(offset + 1)}
-          disabled={offset >= 0}
+          disabled={offset >= MAX_MONTHS_AHEAD}
           aria-label={t.history.calendar.nextMonth}
         >
           <ArrowRightIcon />
@@ -117,9 +129,17 @@ export function TrainingCalendar<W extends CalendarWorkout>({
           const trained = dayWorkouts !== undefined
           // Planned and not trained yet (today keeps its solid outline).
           const isPlanned = planned.has(day) && !trained
+          // From today on, a day with no workout yet can get one in the user's calendar.
+          const canPlan = !trained && day >= today && onOpenPlanned !== undefined
+          let tone = 'text-muted'
+          if (trained) {
+            tone = 'animate-pop bg-text font-bold text-background'
+          } else if (canPlan) {
+            tone = 'text-text'
+          }
           const cell = cn(
             'flex h-12 w-full items-center justify-center rounded-sm font-display text-base tabular-nums',
-            trained ? 'animate-pop bg-text font-bold text-background' : 'text-muted',
+            tone,
             day === today && 'border-2 border-text',
             isPlanned && day !== today && 'border-2 border-dashed border-line-strong',
           )
@@ -137,6 +157,11 @@ export function TrainingCalendar<W extends CalendarWorkout>({
                   {t.history.calendar.plannedDay(format.longDate(date.getTime()))}
                 </span>
               )}
+              {canPlan && !isPlanned && (
+                <span className="sr-only">
+                  {t.history.calendar.openDay(format.longDate(date.getTime()))}
+                </span>
+              )}
             </>
           )
           if (dayWorkouts && onOpenDay) {
@@ -147,6 +172,20 @@ export function TrainingCalendar<W extends CalendarWorkout>({
                   className={cn(cell, 'hover:bg-muted active:bg-muted')}
                   style={style}
                   onClick={() => onOpenDay(dayWorkouts)}
+                >
+                  {content}
+                </button>
+              </li>
+            )
+          }
+          if (canPlan) {
+            return (
+              <li key={day}>
+                <button
+                  type="button"
+                  className={cn(cell, 'hover:bg-surface-high active:bg-surface-high')}
+                  style={style}
+                  onClick={() => onOpenPlanned(date)}
                 >
                   {content}
                 </button>

@@ -611,6 +611,18 @@ export const en: Messages = {
       monthCount: (n) => plural(n, 'workout', 'workouts'),
       trainedDay: (date) => `${date}: trained`,
       plannedDay: (date) => `${date}: workout planned`,
+      openDay: (date) => `${date}: schedule a workout`,
+    },
+    planned: {
+      label: 'Planned workout',
+      rest: 'A rest day in your week plan.',
+      noPlan: 'This split has no week plan yet.',
+      noRoutines: 'Create a routine to put workouts in your calendar.',
+      addHint: 'You set the time and the repetition in Google',
+      other: 'Schedule another workout',
+      choose: 'Choose the workout to schedule',
+      setUpPlan: 'Set up the week plan',
+      toRoutines: 'Go to Routines',
     },
     finished: {
       title: 'Workout complete',

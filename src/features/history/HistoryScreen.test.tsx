@@ -11,6 +11,7 @@ import { BottomDockProvider } from '../../ui/BottomDock'
 import { ToastProvider } from '../../ui/Toast'
 import { listRoutinesWithExercises } from '../routines/routineQueries'
 import { getSettings, updateSettings } from '../settings/settingsRepository'
+import { setScheduleDay } from '../splits/splitActions'
 import {
   finishWorkout,
   startWorkout,
@@ -105,6 +106,49 @@ describe('from workout to history', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Lower A' }),
     ).toBeInTheDocument()
+  })
+
+  it('a day ahead shows its planned workout, ready for Google Calendar', async () => {
+    const [upperA, lowerA] = await listRoutinesWithExercises(db)
+    // The calendar only shows with a history.
+    const workout = await startWorkout(db, upperA.routine.id)
+    const [first] = await listWorkoutSets(db, workout.id)
+    await toggleSetCompleted(db, first.id)
+    await finishWorkout(db, workout.id)
+    // Lower A every day but Sunday, so the 15th of next month is planned or a rest day.
+    for (let weekday = 0; weekday < 6; weekday++) {
+      await setScheduleDay(db, lowerA.routine.splitId, weekday, lowerA.routine.id)
+    }
+    renderAt('/historico')
+
+    // Next month: every day is still ahead, whatever today is.
+    fireEvent.click(await screen.findByRole('button', { name: 'Próximo mês' }))
+    const days = await screen.findAllByRole('button', { name: /: treino planejado$/ })
+    fireEvent.click(days[0])
+
+    const sheet = await screen.findByRole('dialog')
+    expect(await within(sheet).findByText('Treino previsto')).toBeInTheDocument()
+    expect(within(sheet).getByRole('heading', { name: 'Lower A' })).toBeInTheDocument()
+    const link = within(sheet).getByRole('link', { name: /^Adicionar ao Google Agenda/ })
+    const params = new URL(link.getAttribute('href') ?? '').searchParams
+    expect(params.get('text')).toBe('Lower A')
+    expect(params.get('dates')).toMatch(/^\d{8}T180000\/\d{8}T190000$/)
+    expect(link).toHaveAttribute('target', '_blank')
+    // The other routines of the split can take the day too.
+    const other = within(sheet).getByRole('link', { name: /^Upper A/ })
+    expect(new URL(other.getAttribute('href') ?? '').searchParams.get('text')).toBe(
+      'Upper A',
+    )
+
+    // A rest day says so and offers every routine.
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Voltar' }))
+    const free = await screen.findAllByRole('button', { name: /: marcar treino$/ })
+    fireEvent.click(free[0])
+    const rest = await screen.findByRole('dialog')
+    expect(
+      await within(rest).findByText('Dia de descanso na sua agenda da semana.'),
+    ).toBeInTheDocument()
+    expect(within(rest).getByRole('link', { name: /^Lower A/ })).toBeInTheDocument()
   })
 
   it('a day with one workout opens it directly', async () => {

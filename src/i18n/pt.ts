@@ -691,6 +691,23 @@ export const pt = {
       trainedDay: (date: string) => `${date}: treinou`,
       /** A day ahead with a workout in the week plan. */
       plannedDay: (date: string) => `${date}: treino planejado`,
+      /** A day ahead with nothing planned: it still opens, to put a workout in the calendar. */
+      openDay: (date: string) => `${date}: marcar treino`,
+    },
+    /** The sheet of a day ahead chosen in the calendar: its workout, to send to Google Calendar. */
+    planned: {
+      label: 'Treino previsto',
+      rest: 'Dia de descanso na sua agenda da semana.',
+      noPlan: 'Esta divisão ainda não tem agenda da semana.',
+      noRoutines: 'Crie uma rotina para marcar treinos no seu calendário.',
+      /** Under "Adicionar ao Google Agenda": what is left to Google's own screen. */
+      addHint: 'A hora e a repetição você ajusta no Google',
+      /** Heading of the other routines, when the day already has one. */
+      other: 'Marcar outro treino',
+      /** Heading of the routines, when the day has none. */
+      choose: 'Escolha o treino para marcar',
+      setUpPlan: 'Montar a agenda da semana',
+      toRoutines: 'Ir para Rotinas',
     },
     /** Post-workout summary, right after finishing. */
     finished: {
