@@ -5,14 +5,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-23
+
+The three features below were announced with 1.7.0 but were missing from it.
+
+### Added
+
+- **Race against your last workout:** during a workout from a routine, a line under the timer says how far ahead of (or behind) the last time of that routine you are, set by set, and the total to beat.
+- **Goals per exercise:** on an exercise's progress screen, set a goal for its estimated 1RM. You see how much is left, a bar of the way covered, the goal drawn on the chart, and when you should reach it at your current pace. Once reached, it says when and offers the next one.
+- **Progress per muscle:** the 8-week screen in History now starts with the body drawing lit by progress: each muscle rising, steady or falling, comparing the last 4 weeks with the 4 before. Open a muscle to see its exercises.
+
 ## [1.7.0] - 2026-12-23
 
 ### Added
 
 - **Wellhub check-in:** if you train through Wellhub, turn on "Wellhub check-in on the Workout tab" in Settings → During the workout. A "Wellhub check-in" button then sits under your next workout and opens the Wellhub app, where you check in. It is off until you turn it on, and Encore sends nothing to Wellhub.
-- **Race against your last workout:** during a workout from a routine, a line under the timer says how far ahead of (or behind) the last time of that routine you are, set by set, and the total to beat.
-- **Goals per exercise:** on an exercise's progress screen, set a goal for its estimated 1RM. You see how much is left, a bar of the way covered, the goal drawn on the chart, and when you should reach it at your current pace. Once reached, it says when and offers the next one.
-- **Progress per muscle:** the 8-week screen in History now starts with the body drawing lit by progress: each muscle rising, steady or falling, comparing the last 4 weeks with the 4 before. Open a muscle to see its exercises.
 - **Schedule a workout from the calendar:** in History, the calendar now goes up to a year ahead, and today and the days ahead can be opened. A day shows the workout your week plan has for it, with "Add to Google Calendar" for that date. On a rest day, or to swap a day, pick any other routine of the split.
 
 ### Changed
@@ -251,7 +258,8 @@ First version.
 - Undo after deleting, backup export and import, and a reminder when the last backup is old.
 - Portuguese and English, screen kept awake during a workout and a sound when rest is over.
 
-[Unreleased]: https://github.com/nICOLAS-user15/Encore/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/nICOLAS-user15/Encore/compare/v1.7.1...HEAD
+[1.7.1]: https://github.com/nICOLAS-user15/Encore/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/nICOLAS-user15/Encore/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/nICOLAS-user15/Encore/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/nICOLAS-user15/Encore/compare/v1.4.0...v1.5.0

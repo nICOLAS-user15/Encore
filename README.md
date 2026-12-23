@@ -80,7 +80,7 @@ Version 2 is in progress. It stays a personal, offline-first PWA (no app store).
 - [ ] Sign-in with Google or with email and password, and sync between devices (the engine is already in `src/features/sync/`)
 - [ ] Ready-made programs, body measurements, planned deload weeks, a stopwatch for timed sets, CSV export
 - [x] Send the next planned workout to Google Calendar with a link (1.6.0)
-- [x] Follow your progress: goals per exercise with a forecast, the active workout against the last one, progress per muscle, and planned workouts from the History calendar (1.7.0)
+- [x] Follow your progress: goals per exercise with a forecast, the active workout against the last one, progress per muscle, and planned workouts from the History calendar (1.7.0 and 1.7.1)
 - [ ] Keep Google Calendar up to date on its own (after sign-in)
 - [ ] Unit preference (kg/lb)
 
