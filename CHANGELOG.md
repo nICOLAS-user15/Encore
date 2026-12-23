@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-23
+
 ### Added
 
 - **Your next workout in Google Calendar:** with a weekly plan set, "Add to Google Calendar" on the Routines tab opens Google Calendar with your next planned workout filled in: the routine's name, its exercises and the day, at 18:00 for one hour. Change the time, how long it lasts and whether it repeats right there, then save. The line beside the button says which workout it sends. It needs a connection only at that moment.
@@ -235,7 +237,8 @@ First version.
 - Undo after deleting, backup export and import, and a reminder when the last backup is old.
 - Portuguese and English, screen kept awake during a workout and a sound when rest is over.
 
-[Unreleased]: https://github.com/nICOLAS-user15/Encore/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/nICOLAS-user15/Encore/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/nICOLAS-user15/Encore/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/nICOLAS-user15/Encore/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/nICOLAS-user15/Encore/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/nICOLAS-user15/Encore/compare/v1.2.0...v1.3.0
