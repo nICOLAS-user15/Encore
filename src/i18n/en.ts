@@ -335,6 +335,15 @@ export const en: Messages = {
         'Sunday',
       ],
     },
+    calendar: {
+      button: 'Add to Google Calendar',
+      title: 'Google Calendar',
+      hint: 'Each day opens Google Calendar with the workout filled in, repeating every week. Check it and save it there. Needs a connection.',
+      start: 'Start',
+      opened: 'opened',
+      changed:
+        'Changed the weekly plan? Delete the old series in Google Calendar and add it again.',
+    },
   },
   routines: {
     deleted: 'Routine deleted',

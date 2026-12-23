@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **Your week in Google Calendar:** with a weekly plan set, "Add to Google Calendar" on the Routines tab asks for the start time and how long you train, and lists your planned days. Each one opens Google Calendar with the workout filled in (the routine's name, its exercises, repeating every week on that day), and you save it there. It needs a connection only at that moment. If you change the plan, delete the old series in Google Calendar and add it again.
+
 ## [1.5.0] - 2026-12-22
 
 The fourth step towards version 2: training features. Fix the history after the fact, build routines faster, and train with drop sets and supersets.

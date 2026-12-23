@@ -4,17 +4,23 @@ import type { ID, Split } from '../../db/types'
 import { useI18n } from '../../i18n/context'
 import { cn } from '../../lib/cn'
 import { useNow } from '../../lib/useNow'
+import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
 import { ChevronRightIcon } from '../../ui/icons'
 import { Sheet } from '../../ui/Sheet'
 import { useAction } from '../../ui/toastContext'
+import type { CalendarRoutine } from './calendarLink'
+import { CalendarLinksSheet } from './CalendarLinksSheet'
 import { DAYS_IN_WEEK, planOf, weekdayIndex } from './schedule'
 import { setScheduleDay } from './splitActions'
 
 type WeekPlanCardProps = {
   split: Split
-  /** The routines of the split, in order: the choices of each day. */
-  routines: ReadonlyArray<{ id: ID; name: string }>
+  /**
+   * The routines of the split, in order: the choices of each day. Their `exercises`
+   * (one line each) become the description of the calendar events.
+   */
+  routines: ReadonlyArray<CalendarRoutine>
 }
 
 /**
@@ -29,6 +35,7 @@ export function WeekPlanCard({ split, routines }: WeekPlanCardProps) {
   const now = useNow(60_000)
   const today = weekdayIndex(now)
   const [editingDay, setEditingDay] = useState<number | null>(null)
+  const [calendarOpen, setCalendarOpen] = useState(false)
 
   const plan =
     planOf(
@@ -94,6 +101,18 @@ export function WeekPlanCard({ split, routines }: WeekPlanCardProps) {
           )
         })}
       </ol>
+
+      {hasPlan && (
+        <Button className="mt-2 self-start" onClick={() => setCalendarOpen(true)}>
+          {t.splits.calendar.button}
+        </Button>
+      )}
+      <CalendarLinksSheet
+        open={calendarOpen}
+        plan={plan}
+        routines={routines}
+        onClose={() => setCalendarOpen(false)}
+      />
 
       <Sheet
         open={editingDay !== null}

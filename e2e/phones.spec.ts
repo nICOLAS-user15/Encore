@@ -128,6 +128,16 @@ for (const phone of PHONES) {
 
     await tab('Rotinas')
     await check('routines')
+    // A planned day, so the week plan offers its calendar links.
+    await page.getByRole('button', { name: 'Segunda: Descanso' }).click()
+    await page
+      .getByRole('dialog', { name: 'Segunda' })
+      .getByRole('button', { name: /Push|Pull|Legs/ })
+      .first()
+      .click()
+    await page.getByRole('button', { name: 'Adicionar ao Google Agenda' }).click()
+    await check('calendar links')
+    await page.keyboard.press('Escape')
     await page.getByRole('link', { name: 'Editar' }).first().click()
     await check('routine editor')
     await back()
