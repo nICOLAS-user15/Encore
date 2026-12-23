@@ -76,7 +76,11 @@ for (const phone of PHONES) {
       await page.waitForTimeout(700)
       expect(await cutOff(page), screen).toEqual([])
     }
-    const back = () => page.getByRole('button', { name: 'Voltar' }).click()
+    const back = async () => {
+      // A panel just closed stays painted while it leaves, with a "Voltar" of its own.
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await page.getByRole('button', { name: 'Voltar' }).click()
+    }
     const tab = (name: string) => page.getByRole('link', { name, exact: true }).click()
 
     await page.getByRole('link', { name: 'Configurações' }).click()
