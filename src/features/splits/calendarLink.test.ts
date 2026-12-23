@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  calendarLinks,
-  MAX_DETAILS_LENGTH,
-  parseTimeOfDay,
-  type CalendarRoutine,
-} from './calendarLink'
+import { MAX_DETAILS_LENGTH, nextWorkoutLink, type CalendarRoutine } from './calendarLink'
 import type { WeekPlan } from './schedule'
 
 // Upper/Lower 4x: Mon Upper A, Tue Lower A, Thu Upper B, Fri Lower B.
@@ -19,109 +14,79 @@ const ROUTINES: CalendarRoutine[] = [
   { id: 'ub', name: 'Upper B' },
   { id: 'lb', name: 'Lower B' },
 ]
+const ONLY_MONDAY: WeekPlan = ['ua', null, null, null, null, null, null]
 
 /** A moment of November 2026: the 23rd is a Monday. */
 const at = (day: number, hour = 12) => new Date(2026, 10, day, hour).getTime()
 
-/** 18:00, one hour, seen from Wednesday the 25th. */
-const OPTIONS = { startMinutes: 18 * 60, durationMinutes: 60, now: at(25) }
+const paramsOf = (url: string | undefined) => new URL(url ?? '').searchParams
 
-const paramsOf = (url: string) => new URL(url).searchParams
+describe('nextWorkoutLink', () => {
+  it('opens the Google Calendar "create event" page with the routine and its exercises', () => {
+    const link = nextWorkoutLink(UPPER_LOWER, ROUTINES, at(23))
 
-describe('parseTimeOfDay', () => {
-  it('reads a time field as minutes after midnight', () => {
-    expect(parseTimeOfDay('00:00')).toBe(0)
-    expect(parseTimeOfDay('18:30')).toBe(18 * 60 + 30)
-    expect(parseTimeOfDay('23:59')).toBe(23 * 60 + 59)
-  })
-
-  it('refuses what is not a time', () => {
-    expect(parseTimeOfDay('')).toBeNull()
-    expect(parseTimeOfDay('24:00')).toBeNull()
-    expect(parseTimeOfDay('12:60')).toBeNull()
-    expect(parseTimeOfDay('6:00')).toBeNull()
-  })
-})
-
-describe('calendarLinks', () => {
-  it('gives one link per planned day, Monday first, and none for rest days', () => {
-    const links = calendarLinks(UPPER_LOWER, ROUTINES, OPTIONS)
-
-    expect(links.map((link) => [link.weekday, link.routineName])).toEqual([
-      [0, 'Upper A'],
-      [1, 'Lower A'],
-      [3, 'Upper B'],
-      [4, 'Lower B'],
-    ])
-  })
-
-  it('opens the Google Calendar "create event" page with the routine as the title', () => {
-    const [monday] = calendarLinks(UPPER_LOWER, ROUTINES, OPTIONS)
-
-    expect(monday.url).toMatch(/^https:\/\/calendar\.google\.com\/calendar\/render\?/)
-    expect(paramsOf(monday.url).get('action')).toBe('TEMPLATE')
-    expect(paramsOf(monday.url).get('text')).toBe('Upper A')
-    expect(paramsOf(monday.url).get('details')).toBe(
+    expect(link).toMatchObject({ weekday: 0, routineId: 'ua', routineName: 'Upper A' })
+    expect(link?.url).toMatch(/^https:\/\/calendar\.google\.com\/calendar\/render\?/)
+    expect(paramsOf(link?.url).get('action')).toBe('TEMPLATE')
+    expect(paramsOf(link?.url).get('text')).toBe('Upper A')
+    expect(paramsOf(link?.url).get('details')).toBe(
       'Supino reto · 3 × 8–12\nRemada · 3 × 8–12',
     )
   })
 
-  it('starts each event on the next date of its weekday, in local time', () => {
-    const dates = calendarLinks(UPPER_LOWER, ROUTINES, OPTIONS).map((link) =>
-      paramsOf(link.url).get('dates'),
-    )
+  it('is a single event: repeating is set in Google Calendar', () => {
+    const link = nextWorkoutLink(UPPER_LOWER, ROUTINES, at(23))
 
-    // Seen from Wednesday the 25th: Thursday and Friday are this week, Monday and
-    // Tuesday the next one.
-    expect(dates).toEqual([
-      '20261130T180000/20261130T190000',
-      '20261201T180000/20261201T190000',
-      '20261126T180000/20261126T190000',
-      '20261127T180000/20261127T190000',
-    ])
+    expect(paramsOf(link?.url).has('recur')).toBe(false)
   })
 
-  it('starts today when today is the planned day, even after the hour', () => {
-    const [monday] = calendarLinks(UPPER_LOWER, ROUTINES, { ...OPTIONS, now: at(23, 22) })
+  it("is today's workout, at 18:00 for one hour, while that hour has not come", () => {
+    const link = nextWorkoutLink(UPPER_LOWER, ROUTINES, at(23, 9))
 
-    expect(paramsOf(monday.url).get('dates')).toBe('20261123T180000/20261123T190000')
+    expect(paramsOf(link?.url).get('dates')).toBe('20261123T180000/20261123T190000')
   })
 
-  it('repeats every week on its own weekday', () => {
-    const rules = calendarLinks(UPPER_LOWER, ROUTINES, OPTIONS).map((link) =>
-      paramsOf(link.url).get('recur'),
-    )
+  it("moves to the next planned day once today's hour has passed", () => {
+    const link = nextWorkoutLink(UPPER_LOWER, ROUTINES, at(23, 18))
 
-    expect(rules).toEqual([
-      'RRULE:FREQ=WEEKLY;BYDAY=MO',
-      'RRULE:FREQ=WEEKLY;BYDAY=TU',
-      'RRULE:FREQ=WEEKLY;BYDAY=TH',
-      'RRULE:FREQ=WEEKLY;BYDAY=FR',
-    ])
+    expect(link?.routineName).toBe('Lower A')
+    expect(paramsOf(link?.url).get('dates')).toBe('20261124T180000/20261124T190000')
   })
 
-  it('ends on the next day when the workout crosses midnight', () => {
-    const [monday] = calendarLinks(UPPER_LOWER, ROUTINES, {
-      startMinutes: 23 * 60 + 30,
-      durationMinutes: 90,
-      now: at(23),
-    })
+  it('skips rest days', () => {
+    // Wednesday is a rest day: Thursday's Upper B is next.
+    const link = nextWorkoutLink(UPPER_LOWER, ROUTINES, at(25))
 
-    expect(paramsOf(monday.url).get('dates')).toBe('20261123T233000/20261124T010000')
+    expect(link).toMatchObject({ weekday: 3, routineName: 'Upper B' })
+    expect(paramsOf(link?.url).get('dates')).toBe('20261126T180000/20261126T190000')
+  })
+
+  it('wraps into next week', () => {
+    // Saturday the 28th: the next workout is Monday the 30th.
+    const link = nextWorkoutLink(UPPER_LOWER, ROUTINES, at(28))
+
+    expect(link?.routineName).toBe('Upper A')
+    expect(paramsOf(link?.url).get('dates')).toBe('20261130T180000/20261130T190000')
+  })
+
+  it('with a single planned day already past its hour, is that day next week', () => {
+    const link = nextWorkoutLink(ONLY_MONDAY, ROUTINES, at(23, 20))
+
+    expect(paramsOf(link?.url).get('dates')).toBe('20261130T180000/20261130T190000')
   })
 
   it('keeps a name with "&", accents, commas and spaces whole', () => {
     const name = 'Peito & Tríceps, pesado #1'
-    const [link] = calendarLinks(
+    const link = nextWorkoutLink(
       ['x', null, null, null, null, null, null],
       [{ id: 'x', name }],
-      OPTIONS,
+      at(23),
     )
 
-    expect(paramsOf(link.url).get('text')).toBe(name)
+    expect(paramsOf(link?.url).get('text')).toBe(name)
     // A space is %20: a "+" could be shown as a plus sign.
-    expect(link.url).toContain('text=Peito%20%26%20Tr%C3%ADceps%2C%20pesado%20%231')
-    expect(paramsOf(link.url).has('details')).toBe(false)
+    expect(link?.url).toContain('text=Peito%20%26%20Tr%C3%ADceps%2C%20pesado%20%231')
+    expect(paramsOf(link?.url).has('details')).toBe(false)
   })
 
   it('cuts a very long description on a whole line', () => {
@@ -129,26 +94,24 @@ describe('calendarLinks', () => {
       { length: 40 },
       (_, index) => `Exercício ${index} · 3 × 8–12`,
     )
-    const [link] = calendarLinks(
-      ['x', null, null, null, null, null, null],
-      [{ id: 'x', name: 'Longo', exercises }],
-      OPTIONS,
+    const link = nextWorkoutLink(
+      ONLY_MONDAY,
+      [{ id: 'ua', name: 'Longo', exercises }],
+      at(23),
     )
 
-    const details = paramsOf(link.url).get('details') ?? ''
+    const details = paramsOf(link?.url).get('details') ?? ''
     const lines = details.split('\n')
     expect(details.length).toBeLessThanOrEqual(MAX_DETAILS_LENGTH)
     expect(lines.at(-1)).toBe('…')
     expect(lines.slice(0, -1)).toEqual(exercises.slice(0, lines.length - 1))
   })
 
-  it('skips a day whose routine is unknown', () => {
-    const links = calendarLinks(
-      ['gone', 'la', null, null, null, null, null],
-      ROUTINES,
-      OPTIONS,
-    )
-
-    expect(links.map((link) => link.routineId)).toEqual(['la'])
+  it('has nothing to offer without a planned routine it knows', () => {
+    const empty: WeekPlan = [null, null, null, null, null, null, null]
+    expect(nextWorkoutLink(empty, ROUTINES, at(23))).toBeNull()
+    expect(
+      nextWorkoutLink(['gone', null, null, null, null, null, null], ROUTINES, at(23)),
+    ).toBeNull()
   })
 })

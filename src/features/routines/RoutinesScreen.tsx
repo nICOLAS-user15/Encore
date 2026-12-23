@@ -155,7 +155,7 @@ export function RoutinesScreen() {
             routines={visible.map((entry) => ({
               id: entry.routine.id,
               name: entry.routine.name,
-              // "Supino reto · 3 × 8–12": the description of the calendar events.
+              // "Supino reto · 3 × 8–12": the description of the calendar event.
               exercises: entry.items.map((item) => {
                 const exercise = exerciseMap.get(item.exerciseId)
                 const target = format.target(

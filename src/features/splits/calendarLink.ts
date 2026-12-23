@@ -2,18 +2,24 @@ import type { ID, Timestamp } from '../../db/types'
 import { DAYS_IN_WEEK, weekdayIndex, type WeekPlan } from './schedule'
 
 /*
- * The week plan as Google Calendar events. Pure rules, no network.
+ * The next planned workout as a Google Calendar event. Pure rules, no network.
  *
  * The app never talks to Google: it builds the public "create event" address, which opens
  * Google Calendar (app or browser) with the event filled in, and the user saves it there.
  * It is plain navigation, so the Content-Security-Policy stays closed and there is no
- * sign-in or key. One address per planned day, each repeating every week.
+ * sign-in or key.
+ *
+ * The event is a single one at a default hour: the hour, the duration and whether it
+ * repeats are the user's to set on Google Calendar's own screen (decided by the author: a
+ * panel in Encore asking for them, with one weekly event per day, was tried first and
+ * dropped).
  */
 
 const CREATE_EVENT_URL = 'https://calendar.google.com/calendar/render'
 
-/** RFC 5545 weekday codes, Monday first like `WeekPlan`. */
-const BYDAY = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const
+/** Where the event starts and how long it is until the user changes it: 18:00, one hour. */
+export const DEFAULT_START_MINUTES = 18 * 60
+export const DEFAULT_DURATION_MINUTES = 60
 
 /**
  * The most text sent as the event's description. An address has a practical size limit
@@ -29,30 +35,12 @@ export type CalendarRoutine = {
   exercises?: ReadonlyArray<string>
 }
 
-export type CalendarOptions = {
-  /** Start of the workout, in minutes after local midnight (18:00 = 1080). */
-  startMinutes: number
-  durationMinutes: number
-  now: Timestamp
-}
-
 export type CalendarLink = {
   /** Monday = 0 ... Sunday = 6. */
   weekday: number
   routineId: ID
   routineName: string
   url: string
-}
-
-/** "HH:MM" (a native time field) → minutes after midnight, or `null` when it is not a time. */
-export function parseTimeOfDay(text: string): number | null {
-  const match = /^(\d{2}):(\d{2})$/.exec(text)
-  if (!match) {
-    return null
-  }
-  const hours = Number(match[1])
-  const minutes = Number(match[2])
-  return hours < 24 && minutes < 60 ? hours * 60 + minutes : null
 }
 
 /**
@@ -84,28 +72,27 @@ function detailsOf(exercises: ReadonlyArray<string>): string {
 }
 
 /**
- * One "create event" address per planned day, Monday first. Rest days and routines that
- * are not in `routines` produce nothing. Each event starts on the next date of its weekday
- * (today included) and repeats weekly.
+ * The "create event" address of the next planned workout: today's while its default hour
+ * has not come yet, otherwise the next planned day (the same weekday of next week when it
+ * is the only one). `null` when no day has a routine of `routines`.
  */
-export function calendarLinks(
+export function nextWorkoutLink(
   plan: WeekPlan,
   routines: ReadonlyArray<CalendarRoutine>,
-  { startMinutes, durationMinutes, now }: CalendarOptions,
-): CalendarLink[] {
+  now: Timestamp,
+): CalendarLink | null {
   const today = new Date(now)
   const todayIndex = weekdayIndex(now)
-  const links: CalendarLink[] = []
 
-  plan.forEach((routineId, weekday) => {
+  for (let daysAhead = 0; daysAhead <= DAYS_IN_WEEK; daysAhead++) {
+    const weekday = (todayIndex + daysAhead) % DAYS_IN_WEEK
+    const routineId = plan[weekday]
     const routine = routines.find((entry) => entry.id === routineId)
     if (routineId === null || !routine) {
-      return
+      continue
     }
-    const daysAhead = (weekday - todayIndex + DAYS_IN_WEEK) % DAYS_IN_WEEK
     // Built from calendar fields (not by adding milliseconds), so a daylight-saving
-    // change between today and that day does not move the hour. Minutes past 59 roll
-    // over on their own, including into the next day.
+    // change between today and that day does not move the hour.
     const dateAt = (minutes: number) =>
       new Date(
         today.getFullYear(),
@@ -114,14 +101,16 @@ export function calendarLinks(
         0,
         minutes,
       )
-    const start = dateAt(startMinutes)
-    const end = dateAt(startMinutes + durationMinutes)
+    const start = dateAt(DEFAULT_START_MINUTES)
+    if (start.getTime() <= now) {
+      continue // today's hour has passed: an event in the past helps nobody
+    }
+    const end = dateAt(DEFAULT_START_MINUTES + DEFAULT_DURATION_MINUTES)
 
     const params = [
       ['action', 'TEMPLATE'],
       ['text', routine.name],
       ['dates', `${localStamp(start)}/${localStamp(end)}`],
-      ['recur', `RRULE:FREQ=WEEKLY;BYDAY=${BYDAY[weekday]}`],
     ]
     const details = detailsOf(routine.exercises ?? [])
     if (details) {
@@ -132,13 +121,13 @@ export function calendarLinks(
       .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
       .join('&')
 
-    links.push({
+    return {
       weekday,
       routineId,
       routineName: routine.name,
       url: `${CREATE_EVENT_URL}?${query}`,
-    })
-  })
+    }
+  }
 
-  return links
+  return null
 }

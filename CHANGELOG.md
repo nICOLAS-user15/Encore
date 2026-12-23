@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
-- **Your week in Google Calendar:** with a weekly plan set, "Add to Google Calendar" on the Routines tab asks for the start time and how long you train, and lists your planned days. Each one opens Google Calendar with the workout filled in (the routine's name, its exercises, repeating every week on that day), and you save it there. It needs a connection only at that moment. If you change the plan, delete the old series in Google Calendar and add it again.
+- **Your next workout in Google Calendar:** with a weekly plan set, "Add to Google Calendar" on the Routines tab opens Google Calendar with your next planned workout filled in: the routine's name, its exercises and the day, at 18:00 for one hour. Change the time, how long it lasts and whether it repeats right there, then save. The line beside the button says which workout it sends. It needs a connection only at that moment.
 
 ## [1.5.0] - 2026-12-22
 

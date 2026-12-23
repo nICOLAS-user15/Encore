@@ -126,40 +126,30 @@ describe('weekly plan', () => {
     ).toBeInTheDocument()
   })
 
-  it('offers the planned days as Google Calendar links, at the chosen hour', async () => {
+  it('links straight to Google Calendar with the next planned workout', async () => {
     renderRoutines()
 
     // Without a plan there is nothing to send.
     await screen.findByRole('button', { name: 'Segunda: Descanso' })
     expect(
-      screen.queryByRole('button', { name: 'Adicionar ao Google Agenda' }),
+      screen.queryByRole('link', { name: 'Adicionar ao Google Agenda' }),
     ).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Segunda: Descanso' }))
     const day = await screen.findByRole('dialog', { name: 'Segunda' })
     fireEvent.click(within(day).getByRole('button', { name: 'Upper A' }))
 
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Adicionar ao Google Agenda' }),
-    )
-    const sheet = await screen.findByRole('dialog', { name: 'Google Agenda' })
-    const links = within(sheet).getAllByRole('link')
-    expect(links).toHaveLength(1)
-    expect(links[0]).toHaveTextContent('Segunda')
-    expect(links[0]).toHaveTextContent('Upper A')
-    expect(links[0]).toHaveAttribute('target', '_blank')
+    // A link, not a panel: it leaves for Google Calendar at once.
+    const link = await screen.findByRole('link', { name: 'Adicionar ao Google Agenda' })
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(screen.getByText('Próximo treino: Segunda, Upper A')).toBeInTheDocument()
 
-    const params = () =>
-      new URL(within(sheet).getByRole('link').getAttribute('href') ?? '').searchParams
-    expect(params().get('text')).toBe('Upper A')
-    expect(params().get('recur')).toBe('RRULE:FREQ=WEEKLY;BYDAY=MO')
-    expect(params().get('dates')).toMatch(/^\d{8}T180000\/\d{8}T190000$/)
+    const params = new URL(link.getAttribute('href') ?? '').searchParams
+    expect(params.get('text')).toBe('Upper A')
+    expect(params.get('dates')).toMatch(/^\d{8}T180000\/\d{8}T190000$/)
     // The routine's exercises are the description.
-    expect(params().get('details')).toMatch(/ · \d/)
-
-    fireEvent.change(within(sheet).getByLabelText('Início'), {
-      target: { value: '06:30' },
-    })
-    expect(params().get('dates')).toMatch(/^\d{8}T063000\/\d{8}T073000$/)
+    expect(params.get('details')).toMatch(/ · \d/)
+    // Repeating is set in Google Calendar.
+    expect(params.has('recur')).toBe(false)
   })
 })

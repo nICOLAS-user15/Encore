@@ -393,15 +393,11 @@ export const pt = {
       /** Monday first, like every week in the app. */
       days: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'],
     },
-    /** The week plan as weekly events in Google Calendar ("Google Agenda" in Brazil). */
+    /** The next planned workout as a Google Calendar event ("Google Agenda" in Brazil). */
     calendar: {
       button: 'Adicionar ao Google Agenda',
-      title: 'Google Agenda',
-      hint: 'Cada dia abre o Google Agenda com o treino pronto, repetido toda semana. Confira e salve por lá. Precisa de internet.',
-      start: 'Início',
-      opened: 'aberto',
-      changed:
-        'Mudou a agenda da semana? Apague a série antiga no Google Agenda e adicione de novo.',
+      /** Which workout the button sends: "Próximo treino: Quinta, Upper B". */
+      next: (day: string, routine: string) => `Próximo treino: ${day}, ${routine}`,
     },
   },
   routines: {

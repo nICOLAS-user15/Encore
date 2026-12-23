@@ -4,13 +4,12 @@ import type { ID, Split } from '../../db/types'
 import { useI18n } from '../../i18n/context'
 import { cn } from '../../lib/cn'
 import { useNow } from '../../lib/useNow'
-import { Button } from '../../ui/Button'
+import { buttonClasses } from '../../ui/buttonStyles'
 import { Card } from '../../ui/Card'
 import { ChevronRightIcon } from '../../ui/icons'
 import { Sheet } from '../../ui/Sheet'
 import { useAction } from '../../ui/toastContext'
-import type { CalendarRoutine } from './calendarLink'
-import { CalendarLinksSheet } from './CalendarLinksSheet'
+import { nextWorkoutLink, type CalendarRoutine } from './calendarLink'
 import { DAYS_IN_WEEK, planOf, weekdayIndex } from './schedule'
 import { setScheduleDay } from './splitActions'
 
@@ -18,7 +17,7 @@ type WeekPlanCardProps = {
   split: Split
   /**
    * The routines of the split, in order: the choices of each day. Their `exercises`
-   * (one line each) become the description of the calendar events.
+   * (one line each) become the description of the calendar event.
    */
   routines: ReadonlyArray<CalendarRoutine>
 }
@@ -35,7 +34,6 @@ export function WeekPlanCard({ split, routines }: WeekPlanCardProps) {
   const now = useNow(60_000)
   const today = weekdayIndex(now)
   const [editingDay, setEditingDay] = useState<number | null>(null)
-  const [calendarOpen, setCalendarOpen] = useState(false)
 
   const plan =
     planOf(
@@ -43,6 +41,7 @@ export function WeekPlanCard({ split, routines }: WeekPlanCardProps) {
       routines.map((routine) => routine.id),
     ) ?? Array.from({ length: DAYS_IN_WEEK }, () => null)
   const hasPlan = plan.some((id) => id !== null)
+  const nextLink = nextWorkoutLink(plan, routines, now)
   const nameOf = (id: ID | null) =>
     routines.find((routine) => routine.id === id)?.name ?? t.splits.schedule.rest
 
@@ -102,17 +101,27 @@ export function WeekPlanCard({ split, routines }: WeekPlanCardProps) {
         })}
       </ol>
 
-      {hasPlan && (
-        <Button className="mt-2 self-start" onClick={() => setCalendarOpen(true)}>
-          {t.splits.calendar.button}
-        </Button>
+      {/* Straight to Google Calendar, with the next planned workout filled in: the hour,
+          the duration and the repetition are set there. A plain link, the app makes no
+          request. */}
+      {nextLink && (
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <a
+            href={nextLink.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonClasses('secondary', false)}
+          >
+            {t.splits.calendar.button}
+          </a>
+          <p className="text-sm text-muted">
+            {t.splits.calendar.next(
+              t.splits.schedule.days[nextLink.weekday],
+              nextLink.routineName,
+            )}
+          </p>
+        </div>
       )}
-      <CalendarLinksSheet
-        open={calendarOpen}
-        plan={plan}
-        routines={routines}
-        onClose={() => setCalendarOpen(false)}
-      />
 
       <Sheet
         open={editingDay !== null}

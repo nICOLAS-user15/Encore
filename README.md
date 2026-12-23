@@ -21,7 +21,7 @@ Encore is a PWA: it installs on the home screen (Android and iOS), opens full sc
 - **Progression:** load suggestions through double progression, using each equipment's load step, and a deload suggestion when an exercise stalls; a plate calculator shows what goes on each side of the bar.
 - **Personal records:** a set that beats your heaviest load or your estimated 1RM (Epley) gets a PR badge the moment you complete it. Bodyweight, timed and assisted exercises have records too: more reps, more time, less assistance.
 - **Weekly goal:** one workout per routine of your split, or a number you pick; the Workout tab shows the week's progress and your streak of weeks on target.
-- **Routines and splits:** build splits (Upper/Lower, PPL, ABC...) with their routines, sets, rep ranges, per-exercise rest and supersets (the sets alternate and rest comes at the end of each round), and plan the week with a routine per weekday. The week plan can be added to Google Calendar as weekly events.
+- **Routines and splits:** build splits (Upper/Lower, PPL, ABC...) with their routines, sets, rep ranges, per-exercise rest and supersets (the sets alternate and rest comes at the end of each round), and plan the week with a routine per weekday. The next planned workout opens in Google Calendar, ready to save.
 - **Exercises:** a library of 200 exercises, search by name, muscle or nickname, and custom exercises you can edit or delete.
 - **History:** duration, sets and volume for every workout, compared with the previous time, plus a monthly calendar of the days you trained and this week's volume by muscle group, with an 8-week view of sets per muscle. A month and year review sums it all up. Finishing a workout opens a short summary, and finished workouts can be corrected set by set.
 - **Progress:** each exercise has its own screen with personal bests and charts of the estimated 1RM and the heaviest load, session by session.
@@ -79,7 +79,7 @@ Version 2 is in progress. It stays a personal, offline-first PWA (no app store).
 - [ ] Speed with years of history (month review, exercise progress)
 - [ ] Sign-in with Google or with email and password, and sync between devices (the engine is already in `src/features/sync/`)
 - [ ] Ready-made programs, body measurements, planned deload weeks, a stopwatch for timed sets, CSV export
-- [x] Add the week plan to Google Calendar, one link per planned day (1.6.0)
+- [x] Send the next planned workout to Google Calendar with a link (1.6.0)
 - [ ] Keep Google Calendar up to date on its own (after sign-in)
 - [ ] Unit preference (kg/lb)
 
