@@ -132,7 +132,7 @@ describe('weekly plan', () => {
     // Without a plan there is nothing to send.
     await screen.findByRole('button', { name: 'Segunda: Descanso' })
     expect(
-      screen.queryByRole('link', { name: 'Adicionar ao Google Agenda' }),
+      screen.queryByRole('link', { name: /Adicionar ao Google Agenda/ }),
     ).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Segunda: Descanso' }))
@@ -140,7 +140,7 @@ describe('weekly plan', () => {
     fireEvent.click(within(day).getByRole('button', { name: 'Upper A' }))
 
     // A link, not a panel: it leaves for Google Calendar at once.
-    const link = await screen.findByRole('link', { name: 'Adicionar ao Google Agenda' })
+    const link = await screen.findByRole('link', { name: /Adicionar ao Google Agenda/ })
     expect(link).toHaveAttribute('target', '_blank')
     expect(screen.getByText('Próximo treino: Segunda, Upper A')).toBeInTheDocument()
 

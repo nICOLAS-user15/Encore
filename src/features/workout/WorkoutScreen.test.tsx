@@ -59,14 +59,16 @@ describe('Workout tab', () => {
       />,
     )
     await screen.findByRole('region', { name: 'Upper A' })
-    expect(screen.queryByRole('link', { name: 'Abrir Wellhub' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('link', { name: /Check-in no Wellhub/ }),
+    ).not.toBeInTheDocument()
     unmount()
 
     await updateSettings(db, { wellhubShortcut: true })
     renderAt('/treino')
 
-    // Not an Android phone here: the site, in a new tab.
-    const link = await screen.findByRole('link', { name: 'Abrir Wellhub' })
+    // Not a phone here: the site, in a new tab.
+    const link = await screen.findByRole('link', { name: /Check-in no Wellhub/ })
     expect(link).toHaveAttribute('href', 'https://wellhub.com/')
     expect(link).toHaveAttribute('target', '_blank')
   })

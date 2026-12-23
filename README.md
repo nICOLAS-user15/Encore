@@ -85,7 +85,7 @@ Version 2 is in progress. It stays a personal, offline-first PWA (no app store).
 
 ## Privacy and security
 
-The app makes no network requests other than downloading itself, and it collects no data. "Open Wellhub" (off unless you turn it on) only opens that app. "Add to Google Calendar" is a link you choose to open: Google Calendar receives the event (the routine's name, its exercises and the time) from your browser, and the app itself sends nothing. The backup file is plain text (not encrypted): keep it like any personal data. To report a vulnerability, see [SECURITY.md](SECURITY.md).
+The app makes no network requests other than downloading itself, and it collects no data. "Wellhub check-in" (off unless you turn it on) only opens that app. "Add to Google Calendar" is a link you choose to open: Google Calendar receives the event (the routine's name, its exercises and the time) from your browser, and the app itself sends nothing. The backup file is plain text (not encrypted): keep it like any personal data. To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## License
 

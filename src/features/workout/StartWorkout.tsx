@@ -8,7 +8,6 @@ import { useI18n } from '../../i18n/context'
 import { cn } from '../../lib/cn'
 import { useNow } from '../../lib/useNow'
 import { Button, ButtonLink } from '../../ui/Button'
-import { buttonClasses } from '../../ui/buttonStyles'
 import { ConfirmSheet } from '../../ui/ConfirmSheet'
 import { EmptyState } from '../../ui/EmptyState'
 import { BarbellIcon, ChevronRightIcon } from '../../ui/icons'
@@ -37,7 +36,7 @@ import { startOrSwitchWorkout } from './workoutActions'
 import { getWorkoutInProgress, listFinishedWorkouts } from './workoutQueries'
 import { WeeklyGoalCard } from './WeeklyGoalCard'
 import { useWeeklyGoal } from './useWeeklyGoal'
-import { wellhubLink } from './wellhub'
+import { WellhubCheckIn } from './WellhubCheckIn'
 import { weeklyGoalProgress } from './weeklyGoal'
 import { suggestNextRoutineId } from './workoutStats'
 
@@ -89,7 +88,6 @@ export function StartWorkout() {
   // `loaded`: without it, the default ("never backed up") would make the reminder flash on open.
   const { settings, loaded: settingsLoaded } = useSettings()
   const weeklyGoal = useWeeklyGoal()
-  const wellhub = wellhubLink(navigator.userAgent)
   const showBackupReminder =
     settingsLoaded &&
     history !== undefined &&
@@ -235,17 +233,9 @@ export function StartWorkout() {
             />
           )}
           {/* For who trains through Wellhub (off by default, Settings → workout): the
-              check-in is made in its app, so the shortcut sits by the workout to start.
-              A plain link: Encore sends nothing. */}
+              check-in is made in its app, so it sits by the workout to start. */}
           {settings.wellhubShortcut && (
-            <a
-              href={wellhub.url}
-              {...(wellhub.newTab && { target: '_blank', rel: 'noopener noreferrer' })}
-              className={cn(buttonClasses('secondary', true), welcomeIn)}
-              style={at(520)}
-            >
-              {t.workout.openWellhub}
-            </a>
+            <WellhubCheckIn className={welcomeIn} style={at(520)} />
           )}
         </div>
 

@@ -105,7 +105,8 @@ export const en: Messages = {
     missed: (name, day) => `You skipped ${name} on ${day}.`,
     catchUp: (name) => `Make up ${name}`,
     freeWorkout: 'Free workout',
-    openWellhub: 'Open Wellhub',
+    wellhubCheckIn: 'Wellhub check-in',
+    wellhubCheckInHint: 'Opens the Wellhub app',
     inProgress: 'Workout in progress',
     continue: 'Resume',
     continueTo: (name) => `Resume workout ${name}`,
@@ -642,7 +643,7 @@ export const en: Messages = {
     off: 'Off',
     duringWorkout: 'During the workout',
     keepScreenOn: 'Keep the screen on',
-    wellhubShortcut: 'Wellhub shortcut on the Workout tab',
+    wellhubShortcut: 'Wellhub check-in on the Workout tab',
     restSound: 'Beep when rest is over',
     weightSteps: 'Weight steps',
     weightStepsHint:

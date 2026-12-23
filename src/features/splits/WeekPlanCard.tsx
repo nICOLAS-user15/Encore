@@ -4,9 +4,9 @@ import type { ID, Split } from '../../db/types'
 import { useI18n } from '../../i18n/context'
 import { cn } from '../../lib/cn'
 import { useNow } from '../../lib/useNow'
-import { buttonClasses } from '../../ui/buttonStyles'
 import { Card } from '../../ui/Card'
-import { ChevronRightIcon } from '../../ui/icons'
+import { ExternalLinkRow } from '../../ui/ExternalLinkRow'
+import { CalendarIcon, ChevronRightIcon } from '../../ui/icons'
 import { Sheet } from '../../ui/Sheet'
 import { useAction } from '../../ui/toastContext'
 import { nextWorkoutLink, type CalendarRoutine } from './calendarLink'
@@ -105,22 +105,16 @@ export function WeekPlanCard({ split, routines }: WeekPlanCardProps) {
           the duration and the repetition are set there. A plain link, the app makes no
           request. */}
       {nextLink && (
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <a
-            href={nextLink.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonClasses('secondary', false)}
-          >
-            {t.splits.calendar.button}
-          </a>
-          <p className="text-sm text-muted">
-            {t.splits.calendar.next(
-              t.splits.schedule.days[nextLink.weekday],
-              nextLink.routineName,
-            )}
-          </p>
-        </div>
+        <ExternalLinkRow
+          href={nextLink.url}
+          icon={<CalendarIcon />}
+          title={t.splits.calendar.button}
+          hint={t.splits.calendar.next(
+            t.splits.schedule.days[nextLink.weekday],
+            nextLink.routineName,
+          )}
+          className="mt-3"
+        />
       )}
 
       <Sheet

@@ -67,7 +67,7 @@ describe('Settings', () => {
     fireEvent.click(await screen.findByRole('button', { name: '3:00' }))
     fireEvent.click(screen.getByRole('switch', { name: 'Manter a tela ligada' }))
     fireEvent.click(
-      screen.getByRole('switch', { name: 'Atalho do Wellhub na aba Treino' }),
+      screen.getByRole('switch', { name: 'Check-in do Wellhub na aba Treino' }),
     )
     await waitFor(async () =>
       expect((await db.settings.toArray())[0]).toMatchObject({
