@@ -51,6 +51,26 @@ describe('Workout tab', () => {
     )
   })
 
+  it('shows the Wellhub shortcut only when it is turned on in Settings', async () => {
+    await importTestProgram(db)
+    const { unmount } = render(
+      <RouterProvider
+        router={createMemoryRouter(routes, { initialEntries: ['/treino'] })}
+      />,
+    )
+    await screen.findByRole('region', { name: 'Upper A' })
+    expect(screen.queryByRole('link', { name: 'Abrir Wellhub' })).not.toBeInTheDocument()
+    unmount()
+
+    await updateSettings(db, { wellhubShortcut: true })
+    renderAt('/treino')
+
+    // Not an Android phone here: the site, in a new tab.
+    const link = await screen.findByRole('link', { name: 'Abrir Wellhub' })
+    expect(link).toHaveAttribute('href', 'https://wellhub.com/')
+    expect(link).toHaveAttribute('target', '_blank')
+  })
+
   it('starts Upper A with the planned sets and the reference', async () => {
     await importTestProgram(db)
     renderAt('/treino')

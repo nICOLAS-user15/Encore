@@ -305,6 +305,12 @@ export type Settings = BaseRecord & {
    * `ExerciseTraits.doubleLoad`. Same: no index, no migration.
    */
   doubleLoad?: Record<ID, boolean>
+  /**
+   * Show the "Abrir Wellhub" shortcut on the Workout tab (a gym pass whose check-in is
+   * made in its own app). Absent = off. A preference of the device (`DEVICE_SETTINGS_KEYS`).
+   * Same: no index, no migration.
+   */
+  wellhubShortcut?: boolean
 }
 
 /**

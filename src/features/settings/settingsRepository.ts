@@ -22,7 +22,7 @@ export type AppSettings = Pick<
   | 'weeklyGoal'
   | 'barWeightKg'
   | 'platesKg'
-> & { doubleLoad: Record<ID, boolean> }
+> & { doubleLoad: Record<ID, boolean>; wellhubShortcut: boolean }
 
 /**
  * Preferences that belong to THIS device, not to the person: when the last backup was
@@ -34,6 +34,8 @@ export const DEVICE_SETTINGS_KEYS = [
   'lastBackupAt',
   'keepScreenOn',
   'restSound',
+  // Which apps this phone has is the phone's business.
+  'wellhubShortcut',
 ] as const satisfies ReadonlyArray<keyof AppSettings>
 
 function isDeviceOnly(changes: Partial<AppSettings>): boolean {
@@ -64,6 +66,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   barWeightKg: 20,
   platesKg: [25, 20, 15, 10, 5, 2.5, 1.25],
   doubleLoad: {},
+  // Off: only who uses Wellhub wants its shortcut on the Workout tab.
+  wellhubShortcut: false,
 }
 
 /** Rest duration options offered on the Settings screen (seconds). */
@@ -125,6 +129,7 @@ export async function getSettings(db: EncoreDB): Promise<AppSettings> {
     barWeightKg: row.barWeightKg ?? DEFAULT_SETTINGS.barWeightKg,
     platesKg: row.platesKg ?? DEFAULT_SETTINGS.platesKg,
     doubleLoad: row.doubleLoad ?? DEFAULT_SETTINGS.doubleLoad,
+    wellhubShortcut: row.wellhubShortcut ?? DEFAULT_SETTINGS.wellhubShortcut,
   }
 }
 

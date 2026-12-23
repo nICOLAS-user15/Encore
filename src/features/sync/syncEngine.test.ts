@@ -8,7 +8,11 @@ import { importTestProgram } from '../../test/fixtures'
 import { logBodyWeight } from '../bodyweight/bodyWeightActions'
 import { createCustomExercise } from '../exercises/exerciseActions'
 import { exportBackup, importBackup, parseBackup } from '../settings/backup'
-import { getSettings, updateSettings } from '../settings/settingsRepository'
+import {
+  DEVICE_SETTINGS_KEYS,
+  getSettings,
+  updateSettings,
+} from '../settings/settingsRepository'
 import {
   addExerciseToWorkout,
   deleteWorkout,
@@ -89,7 +93,7 @@ async function sharedData(db: EncoreDB): Promise<Record<string, unknown[]>> {
       .filter((row) => name !== 'exercises' || row.isCustom === true)
       .map((row) => {
         const copy = { ...row }
-        for (const key of ['unsynced', 'lastBackupAt', 'keepScreenOn', 'restSound']) {
+        for (const key of ['unsynced', ...DEVICE_SETTINGS_KEYS]) {
           delete copy[key]
         }
         return copy

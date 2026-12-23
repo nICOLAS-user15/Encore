@@ -81,6 +81,11 @@ export function WorkoutPanel() {
           checked={settings.keepScreenOn}
           onChange={(keepScreenOn) => save({ keepScreenOn })}
         />
+        <ToggleRow
+          label={t.settings.wellhubShortcut}
+          checked={settings.wellhubShortcut}
+          onChange={(wellhubShortcut) => save({ wellhubShortcut })}
+        />
       </div>
     </>
   )

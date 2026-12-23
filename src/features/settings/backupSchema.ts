@@ -412,7 +412,12 @@ function settingsRow(row: Row): BaseRecord {
   if (row.restSeconds !== undefined) {
     record.restSeconds = numIn(row.restSeconds, 0, 3600, true)
   }
-  for (const key of ['autoStartRest', 'keepScreenOn', 'restSound'] as const) {
+  for (const key of [
+    'autoStartRest',
+    'keepScreenOn',
+    'restSound',
+    'wellhubShortcut',
+  ] as const) {
     if (row[key] !== undefined) {
       if (typeof row[key] !== 'boolean') {
         return fail()

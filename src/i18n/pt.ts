@@ -122,6 +122,8 @@ export const pt = {
       `Você pulou o ${name} de ${day.toLowerCase()}.`,
     catchUp: (name: string) => `Repor ${name}`,
     freeWorkout: 'Treino livre',
+    /** Opens the Wellhub app, where the gym check-in is made. */
+    openWellhub: 'Abrir Wellhub',
     inProgress: 'Treino em andamento',
     continue: 'Continuar',
     continueTo: (name: string) => `Continuar treino ${name}`,
@@ -724,6 +726,7 @@ export const pt = {
     off: 'Desligado',
     duringWorkout: 'Durante o treino',
     keepScreenOn: 'Manter a tela ligada',
+    wellhubShortcut: 'Atalho do Wellhub na aba Treino',
     restSound: 'Bipe no fim do descanso',
     weightSteps: 'Saltos de carga',
     weightStepsHint:

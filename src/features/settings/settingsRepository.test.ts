@@ -90,12 +90,14 @@ describe('device preferences and account preferences share a record', () => {
       lastBackupAt: 9_000,
       keepScreenOn: false,
       restSound: false,
+      wellhubShortcut: true,
     })
 
     const row = await db.settings.get(SETTINGS_ID)
     expect(row).toMatchObject({
       lastBackupAt: 9_000,
       keepScreenOn: false,
+      wellhubShortcut: true,
       updatedAt: 500,
     })
     expect(row).not.toHaveProperty('unsynced')
